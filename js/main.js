@@ -9,6 +9,13 @@
     state.money += amount;
     state.totalEarned += amount;
     SNOW.ui.addEarning(amount, x, z);
+    SNOW.quests.onEarn(amount);
+  };
+  // workers' earnings: no big floater / coins
+  SNOW.earnQuiet = function (amount) {
+    state.money += amount;
+    state.totalEarned += amount;
+    SNOW.quests.onEarn(amount);
   };
 
   function step(msg, fn) {
@@ -34,6 +41,9 @@
     W.applyQuality(W.quality);
     SNOW.player.init();
     SNOW.ui.init();
+    SNOW.workers.sync();
+    SNOW.quests.refresh();
+    if (state.refunded) SNOW.ui.toast('Upgrades are now per machine! Your old Warm Boots / Better Grip were refunded: +' + SNOW.ui.fmt(state.refunded), true);
     SNOW.ui.showHint(!hadSave);
     window.addEventListener('resize', W.resize);
     window.addEventListener('orientationchange', () => setTimeout(W.resize, 200));
@@ -78,6 +88,7 @@
 
     SNOW.input.update();
     SNOW.player.update(dt, time, SNOW.input.move);
+    SNOW.workers.update(dt, time);
     W.updateCamera(dt, SNOW.player.pos);
     const r = W.visibleRect();
     SNOW.snow.updateVisible(r.x0 - 4, r.z0 - 4, r.x1 + 4, r.z1 + 4, 8);
@@ -86,6 +97,7 @@
     W.updateFlakes(dt, time);
     SNOW.ui.updateMoney();
     SNOW.ui.tickFloaters(dt);
+    SNOW.quests.update(dt, time);
 
     slowAcc += dt;
     if (slowAcc > 0.5) {

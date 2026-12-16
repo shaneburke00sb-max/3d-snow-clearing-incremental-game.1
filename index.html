@@ -36,13 +36,28 @@
 
   <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
   <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
+  <button id="msg-btn" type="button" aria-label="Messages">💬<i id="msg-badge" hidden>0</i></button>
+  <div id="notify" role="status"></div>
+  <div id="quest-arrows"></div>
 
   <div id="joystick"><i id="joy-knob"></i></div>
 
   <div id="shop" class="overlay" hidden>
     <div class="panel wide">
       <div class="panel-head"><h2>Shop</h2><button id="shop-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <div class="tabs" role="tablist">
+        <button type="button" data-tab="tools" class="on">Equipment</button><button type="button" data-tab="upgrades">Upgrades<i class="dot" hidden></i></button><button type="button" data-tab="workers">Workers<i class="dot" hidden></i></button>
+      </div>
       <div id="shop-list"></div>
+      <div id="shop-upgrades" hidden></div>
+      <div id="shop-workers" hidden></div>
+    </div>
+  </div>
+
+  <div id="messages" class="overlay" hidden>
+    <div class="panel wide">
+      <div class="panel-head"><h2>Messages</h2><button id="msg-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <div id="msg-list"></div>
     </div>
   </div>
 
@@ -87,8 +102,10 @@
   <script src="js/snow.js"></script>
   <script src="js/save.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/workers.js"></script>
   <script src="js/input.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/quests.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

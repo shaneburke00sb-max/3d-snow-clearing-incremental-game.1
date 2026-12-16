@@ -55,6 +55,18 @@
     const mitt = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), mat(MITT));
     mitt.position.y = -0.3; a.children[0].add(mitt);
   });
+  legL.name = 'legL'; legR.name = 'legR'; armL.name = 'armL'; armR.name = 'armR';
+  // A copy of the character for workers, with its own coat and hat colours (geometry is shared)
+  function makePerson(coat, hat) {
+    const c = person.clone();
+    c.traverse(o => {
+      if (!o.isMesh) return;
+      if (o.material === mat(COAT)) o.material = mat(coat);
+      else if (o.material === mat(HAT)) o.material = mat(hat);
+    });
+    c.position.set(0, 0, 0); c.scale.set(1, 1, 1); c.visible = true;
+    return c;
+  }
   let popT = 0;            // squash-and-stretch "pop" when you equip something new
   function pop() { popT = 0.6; }
 
@@ -364,7 +376,6 @@
   const tmp = { x: 0, z: 0 };
 
   function tool() { return SNOW.tool(); }
-  function mult(stat) { return SNOW.upgradeMult(stat); }
 
   function equipVisuals() {
     const t = tool();
@@ -372,6 +383,9 @@
     const inside = t.kind === 'vehicle';
     person.visible = !inside;
     person.position.set(0, t.kind === 'ride' ? 0.75 : 0, t.kind === 'ride' ? -0.55 : 0);
+    // Width upgrades make machines a little wider (walking tools stay as they are)
+    const wm = SNOW.toolStats().width / t.width;
+    models[t.id].scale.x = t.kind === 'walk' || t.kind === 'orbital' ? 1 : 1 + (wm - 1) * 0.5;
     W.setView(t.view);
   }
 
@@ -419,20 +433,21 @@
     const body = BODY[tl.id];
     let slow = 1;
     if (mag > 0.08) {
-      const power = tl.power * mult('power') * dt;
+      const st = SNOW.toolStats();
+      const power = st.power * dt;
       let earned;
       if (tl.kind === 'orbital') {
-        earned = SNOW.snow.clearFootprint('circle', pos.x, pos.z, 0, 1, tl.width, tl.width, power, onPuff);
+        earned = SNOW.snow.clearFootprint('circle', pos.x, pos.z, 0, 1, st.width, st.width, power, onPuff);
       } else {
         const fd = BLADE[tl.id];
-        earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, tl.width, tl.length, power, onPuff);
+        earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, st.width, tl.length, power, onPuff);
       }
       if (earned > 0) SNOW.earn(earned, pos.x + hx * body * 2, pos.z + hz * body * 2);
       slow = 1 / (1 + SNOW.snow.stats.avgDepth / tl.push);
     }
     // facing alignment: vehicles must turn before they drive off
     const align = mag > 0.08 ? Math.max(0, hx * dirX + hz * dirZ) : 0;
-    const target = tl.speed * mult('speed') * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
+    const target = SNOW.toolStats().speed * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
     speed += (target - speed) * Math.min(1, dt * 8);
     if (speed > 0.01) {
       pos.x += hx * speed * dt;
@@ -509,5 +524,24 @@
     if (zi !== zoneIdx) { if (zoneIdx !== -1) SNOW.ui.zoneBanner(zi); zoneIdx = zi; }
   }
 
-  SNOW.player = { init, update, equipVisuals, pop, pos, get zone() { return zoneIdx; } };
+  // Copy of an equipment model for a worker, merged into a single mesh (one draw call; its parts don't move)
+  const mergedCache = {};
+  const workerMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  function cloneModel(id) {
+    if (!mergedCache[id]) {
+      const m = models[id];
+      const sx = m.scale.x; m.scale.x = 1;
+      m.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+      const parts = [];
+      m.traverse(o => {
+        if (!o.isMesh || o.material.transparent) return;
+        parts.push({ geo: o.geometry, m: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), c: o.material.color.getHex() });
+      });
+      m.scale.x = sx;
+      mergedCache[id] = W.merge(parts);
+    }
+    return new THREE.Mesh(mergedCache[id], workerMat);
+  }
+  SNOW.player = { init, update, equipVisuals, pop, pos, makePerson, cloneModel, BODY, BLADE, get zone() { return zoneIdx; }, get heading() { return heading; } };
 })();

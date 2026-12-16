@@ -8,7 +8,9 @@
     totalEarned: 0,
     owned: { hands: true },
     equipped: 'hands',
-    up: { boots: 0, grip: 0 },
+    toolUp: {},              // per-machine upgrade levels: { truck: { speed: 2, power: 1, width: 0 } }
+    workers: {},             // hired workers per kind: { kid: 2 }
+    quests: { active: [], next: 25, story: 0, done: 0, inbox: [] },
     x: T0, z: T0 + 12, heading: Math.PI,
     playTime: 0,
     zonesDone: [],
@@ -16,12 +18,19 @@
   };
 
   function tool(id) { return C.tools.find(t => t.id === (id || state.equipped)) || C.tools[0]; }
-  function upgradeMult(stat) {
-    let m = 1;
-    C.upgrades.forEach(u => { if (u.stat === stat) m *= Math.pow(u.per, state.up[u.id] || 0); });
-    return m;
+  // ---------- per-machine upgrades ----------
+  function upLevel(toolId, upId) { const u = state.toolUp[toolId]; return u ? (u[upId] | 0) : 0; }
+  // The machine's stats including its upgrades
+  function toolStats(id) {
+    const t = tool(id), m = {};
+    C.toolUpgrades.forEach(u => { m[u.id] = 1 + u.per * upLevel(t.id, u.id); });
+    return { speed: t.speed * m.speed, power: t.power * m.power, width: t.width * m.width, length: t.length, push: t.push };
   }
-  function upgradeCost(u) { return Math.round(u.base * Math.pow(u.growth, state.up[u.id] || 0)); }
+  function toolUpCost(toolId, upId) {
+    const t = tool(toolId), u = C.toolUpgrades.find(x => x.id === upId);
+    return Math.round(Math.max(C.toolUpgradeMinBase, t.price) * u.base * Math.pow(u.growth, upLevel(toolId, upId)));
+  }
+  function workerCost(w) { return Math.round(w.price * Math.pow(w.growth, state.workers[w.id] | 0)); }
 
   // ---------- IndexedDB ----------
   let db = null;
@@ -62,7 +71,25 @@
         state.owned = { hands: true };
         (meta.owned || []).forEach(id => { if (C.tools.some(t => t.id === id)) state.owned[id] = true; });
         state.equipped = state.owned[meta.equipped] ? meta.equipped : 'hands';
-        C.upgrades.forEach(u => { state.up[u.id] = Math.max(0, Math.min(u.max, (meta.up && meta.up[u.id]) | 0)); });
+        // Per-machine upgrades and workers (new in v3 of the game; older saves simply have none)
+        state.toolUp = {};
+        if (meta.toolUp) C.tools.forEach(t => {
+          const src = meta.toolUp[t.id]; if (!src) return;
+          const o = {}; C.toolUpgrades.forEach(u => { o[u.id] = Math.max(0, Math.min(u.max, src[u.id] | 0)); });
+          state.toolUp[t.id] = o;
+        });
+        state.workers = {};
+        if (meta.workers) C.workers.forEach(w => { state.workers[w.id] = Math.max(0, Math.min(w.max, meta.workers[w.id] | 0)); });
+        if (meta.quests && Array.isArray(meta.quests.active)) {
+          const q = meta.quests;
+          state.quests = { active: q.active.slice(0, 6), next: +q.next || 20, story: q.story | 0, done: q.done | 0, inbox: Array.isArray(q.inbox) ? q.inbox.slice(-30) : [] };
+        }
+        // The old global upgrades (Warm Boots, Better Grip) were replaced by per-machine upgrades: refund them
+        if (meta.up) {
+          let refund = 0;
+          [['boots', 50], ['grip', 100]].forEach(([id, base]) => { for (let l = 0; l < (meta.up[id] | 0); l++) refund += base * Math.pow(5, l); });
+          if (refund > 0) { state.money += refund; state.refunded = refund; }
+        }
         if (isFinite(meta.x) && isFinite(meta.z)) { state.x = meta.x; state.z = meta.z; }
         if (isFinite(meta.heading)) state.heading = meta.heading;
         state.playTime = +meta.playTime || 0;
@@ -85,7 +112,7 @@
       tx.objectStore('meta').put({
         version: C.saveVersion, money: state.money, totalEarned: state.totalEarned,
         owned: Object.keys(state.owned).filter(k => state.owned[k]), equipped: state.equipped,
-        up: state.up, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
+        toolUp: state.toolUp, workers: state.workers, quests: state.quests, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
         zonesDone: state.zonesDone, won: state.won, savedAt: Date.now()
       }, 'progress');
       const store = tx.objectStore('chunks');
@@ -109,8 +136,10 @@
 
   SNOW.state = state;
   SNOW.tool = tool;
-  SNOW.upgradeMult = upgradeMult;
-  SNOW.upgradeCost = upgradeCost;
+  SNOW.upLevel = upLevel;
+  SNOW.toolStats = toolStats;
+  SNOW.toolUpCost = toolUpCost;
+  SNOW.workerCost = workerCost;
   SNOW.load = load;
   SNOW.save = save;
   SNOW.resetSave = reset;

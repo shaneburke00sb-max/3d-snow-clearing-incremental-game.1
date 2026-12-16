@@ -16,11 +16,11 @@ SNOW.CONFIG = {
   zones: [
     { id: 'yard',    name: 'Your Yard',          rMax: 26,   depth: 0.30, value: 20,     map: '#9fb98a' },
     { id: 'maple',   name: 'Maple Street',       rMax: 95,   depth: 0.50, value: 50,     map: '#8f9aa6' },
-    { id: 'park',    name: 'Frozen Park',        rMax: 165,  depth: 0.70, value: 100,    map: '#7fae86' },
-    { id: 'town',    name: 'Town Square',        rMax: 245,  depth: 1.00, value: 320,    map: '#b59a83' },
-    { id: 'rail',    name: 'Rail Yard',          rMax: 335,  depth: 1.30, value: 1000,   map: '#8b7d6e' },
-    { id: 'airport', name: 'Airport',            rMax: 435,  depth: 1.80, value: 3200,   map: '#7c8794' },
-    { id: 'glacier', name: 'The Glacier Fields', rMax: 9999, depth: 2.60, value: 10000,  map: '#9db4c8' }
+    { id: 'park',    name: 'Frozen Park',        rMax: 165,  depth: 0.70, value: 130,    map: '#7fae86' },
+    { id: 'town',    name: 'Town Square',        rMax: 245,  depth: 1.00, value: 450,    map: '#b59a83' },
+    { id: 'rail',    name: 'Rail Yard',          rMax: 335,  depth: 1.30, value: 2200,   map: '#8b7d6e' },
+    { id: 'airport', name: 'Airport',            rMax: 435,  depth: 1.80, value: 11000,   map: '#7c8794' },
+    { id: 'glacier', name: 'The Glacier Fields', rMax: 9999, depth: 2.60, value: 100000,  map: '#9db4c8' }
   ],
   zoneBonusFraction: 0.05, // finishing a zone pays this fraction of the zone's total snow value
   zoneCompleteAt: 0.995,   // fraction cleared that counts as "zone cleared"
@@ -34,22 +34,35 @@ SNOW.CONFIG = {
   tools: [
     { id: 'hands',   name: 'Bare Hands',          price: 0,     width: 0.6, length: 0.5, speed: 1.6, power: 0.3,  push: 0.45, kind: 'walk',    view: 28 },
     { id: 'shovel',  name: 'Hand Shovel',         price: 25,    width: 0.9, length: 0.5, speed: 1.8, power: 0.45, push: 0.6,  kind: 'walk',    view: 30 },
-    { id: 'wide',    name: 'Wide Shovel',         price: 250,   width: 1.6, length: 0.6, speed: 1.9, power: 0.45, push: 0.6,  kind: 'walk',    view: 34 },
-    { id: 'blower',  name: 'Snow Blower',         price: 2500,  width: 2.4, length: 0.8, speed: 2.0, power: 0.8,  push: 1.0,  kind: 'walk',    view: 40 },
-    { id: 'rider',   name: 'Ride-on Plow',        price: 25e3,  width: 3.5, length: 1.2, speed: 3.0, power: 1.2,  push: 1.5,  kind: 'ride',    view: 54 },
-    { id: 'truck',   name: 'Plow Truck',          price: 250e3, width: 5.0, length: 1.6, speed: 4.5, power: 2.0,  push: 2.5,  kind: 'vehicle', view: 64 },
-    { id: 'rotary',  name: 'Rotary Snow Blaster', price: 2.5e6, width: 7.0, length: 2.0, speed: 5.0, power: 3.0,  push: 3.5,  kind: 'vehicle', view: 74 },
-    { id: 'jet',     name: 'Jet Engine Blaster',  price: 25e6,  width: 10,  length: 3.0, speed: 5.5, power: 4.5,  push: 5,    kind: 'vehicle', view: 86 },
-    { id: 'melter',  name: 'Snow Melter Megarig', price: 250e6, width: 14,  length: 4.0, speed: 5.0, power: 6.0,  push: 7,    kind: 'vehicle', view: 100 },
-    { id: 'titan',   name: 'Tundra Titan',        price: 1.5e9, width: 20,  length: 6.0, speed: 6.0, power: 9.0,  push: 10,   kind: 'vehicle', view: 120 },
-    { id: 'orbital', name: 'Orbital Heat Lance',  price: 5e9,   width: 32,  length: 32,  speed: 7.0, power: 14,   push: 1000, kind: 'orbital', view: 140 }
+    { id: 'wide',    name: 'Wide Shovel',         price: 400,   width: 1.6, length: 0.6, speed: 1.9, power: 0.45, push: 0.6,  kind: 'walk',    view: 34 },
+    { id: 'blower',  name: 'Snow Blower',         price: 6000,  width: 2.4, length: 0.8, speed: 2.0, power: 0.8,  push: 1.0,  kind: 'walk',    view: 40 },
+    { id: 'rider',   name: 'Ride-on Plow',        price: 100e3,  width: 3.5, length: 1.2, speed: 3.0, power: 1.2,  push: 1.5,  kind: 'ride',    view: 54 },
+    { id: 'truck',   name: 'Plow Truck',          price: 1.5e6, width: 5.0, length: 1.6, speed: 4.5, power: 2.0,  push: 2.5,  kind: 'vehicle', view: 64 },
+    { id: 'rotary',  name: 'Rotary Snow Blaster', price: 20e6, width: 7.0, length: 2.0, speed: 5.0, power: 3.0,  push: 3.5,  kind: 'vehicle', view: 74 },
+    { id: 'jet',     name: 'Jet Engine Blaster',  price: 300e6,  width: 10,  length: 3.0, speed: 5.5, power: 4.5,  push: 5,    kind: 'vehicle', view: 86 },
+    { id: 'melter',  name: 'Snow Melter Megarig', price: 3e9, width: 12,  length: 4.0, speed: 5.0, power: 5.0,  push: 7,    kind: 'vehicle', view: 100 },
+    { id: 'titan',   name: 'Tundra Titan',        price: 15e9, width: 15,  length: 6.0, speed: 5.5, power: 6.5,  push: 10,   kind: 'vehicle', view: 120 },
+    { id: 'orbital', name: 'Orbital Heat Lance',  price: 30e9,   width: 32,  length: 32,  speed: 7.0, power: 14,   push: 1000, kind: 'orbital', view: 140 }
   ],
 
-  // Repeatable upgrades: each level multiplies the stat by `per`; cost = base * growth^level.
-  upgrades: [
-    { id: 'boots', name: 'Warm Boots',  desc: 'Move faster',          stat: 'speed', per: 1.06, base: 50,  growth: 5,   max: 10 },
-    { id: 'grip',  name: 'Better Grip', desc: 'Clear deeper per pass', stat: 'power', per: 1.15, base: 100, growth: 5,   max: 10 }
+  // Per-machine upgrades. Each tool has its own levels. Level L adds `per` x L to the stat
+  // (e.g. power +20% per level). Cost of the next level = max(price, toolUpgradeMinBase) * base * growth^L.
+  toolUpgrades: [
+    { id: 'speed', name: 'Speed', desc: 'Move faster',            per: 0.10, base: 0.10, growth: 1.8, max: 5 },
+    { id: 'power', name: 'Power', desc: 'Clear deeper per pass',  per: 0.20, base: 0.14, growth: 1.8, max: 5 },
+    { id: 'width', name: 'Width', desc: 'Clear a wider strip',    per: 0.08, base: 0.18, growth: 1.8, max: 5 }
   ],
+  toolUpgradeMinBase: 20,
+
+  // Workers clear snow near you while the game is open (never while it's closed).
+  // tool: which machine's stats/model they use. Each extra hire of a kind costs `growth` times more.
+  workers: [
+    { id: 'kid',    name: 'Neighbour Kid',  desc: 'Shovels snow near you',        tool: 'shovel', price: 300,    growth: 3, max: 3, eff: 1 },
+    { id: 'teen',   name: 'Blower Crew',    desc: 'Snow-blows paths near you',    tool: 'blower', price: 60e3,   growth: 3, max: 3, eff: 1 },
+    { id: 'driver', name: 'Plow Driver',    desc: 'Drives a plow truck near you', tool: 'truck',  price: 15e6,   growth: 3, max: 3, eff: 1 },
+    { id: 'jetcrew', name: 'Jet Crew',      desc: 'Runs a jet blaster near you',  tool: 'jet',    price: 4e9,    growth: 3, max: 3, eff: 1 }
+  ],
+  workerRange: 28,       // metres from you that workers look for snow
 
   // ---------- saving ----------
   saveVersion: 2,
