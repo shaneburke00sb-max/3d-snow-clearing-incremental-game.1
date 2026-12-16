@@ -55,11 +55,11 @@
   const rows = [];
   const tabBtns = Array.from(shop.querySelectorAll('.tabs button'));
   function closeShop() { shopOpen = false; shop.hidden = true; }
-  function openShop() { shopOpen = true; shopKey = ''; refreshShop(); openPanel(shop); }
+  function openShop() { shopOpen = true; shopKey = ''; $('shop-btn').classList.remove('new'); refreshShop(); openPanel(shop); }
   tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
   function setTab(t) {
     tab = t;
-    tabBtns.forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    tabBtns.forEach(b => { b.classList.toggle('on', b.dataset.tab === t); if (b.dataset.tab === t) b.classList.remove('new'); });
     shopList.hidden = t !== 'tools'; upEl.hidden = t !== 'upgrades'; wkEl.hidden = t !== 'workers'; $('shop-gadgets').hidden = t !== 'gadgets';
     if (t === 'upgrades') upTool = state.equipped;
     shopKey = '';
@@ -83,6 +83,8 @@
         equip(t.id);
         toast('Bought the ' + t.name + '!');
         SNOW.audio.buy();
+        celebrate(t);
+        if (Object.keys(state.owned).length <= 4) closeShop(); // early on: straight back out to try it
         SNOW.save();
       });
       shopList.appendChild(r);
@@ -137,14 +139,16 @@
         (nx ? ' · next: ' + nx.name : after && needs ? ' · their ' + after.name + ' unlocks when you own a ' + needs.name : after ? ' · already on the best machine they can use' : ' · the best there is!') + '</small></span>' +
         '<button type="button" data-gear="' + state.staff.indexOf(m) + '" class="' + (nx && state.money >= cost ? 'buy' : '') + '"' + (!nx || state.money < cost ? ' disabled' : '') + '>' + (nx ? '⬆ ' + fmt(cost) : 'Top gear') + '</button></div>';
     });
-    html += '<h3 class="sub">Specialists</h3>';
-    SF.roles.forEach(r => {
+    const shown = SF.roles.filter(r => SNOW.unlocks.role(r.id)), nextRole = SF.roles.find(r => !SNOW.unlocks.role(r.id));
+    if (shown.length || nextRole) html += '<h3 class="sub">Specialists</h3>';
+    shown.forEach(r => {
       const n = SNOW.staffCount(r.id), cost = SNOW.hireCost(r.id), max = n >= r.max;
       let dots = ''; for (let i = 0; i < r.max; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
       html += '<div class="row-item' + (!max && state.money < cost ? ' dim' : '') + '"><span class="tier wk">' + r.icon + '</span>' +
         '<span class="info"><b>' + r.name + ' <span class="lv">' + dots + '</span></b><small>' + r.desc + '</small></span>' +
         '<button type="button" data-hire="' + r.id + '" class="' + (max ? '' : state.money >= cost ? 'buy' : '') + '"' + (max || state.money < cost ? ' disabled' : '') + '>' + (max ? 'Hired' : 'Hire ' + fmt(cost)) + '</button></div>';
     });
+    if (nextRole) html += '<div class="row-item locked"><span class="tier wk">❔</span><span class="info"><b>A new specialist</b><small>' + SNOW.unlocks.roleHint(nextRole.id) + '</small></span><button type="button" disabled>🔒</button></div>';
     wkEl.innerHTML = html;
     wkEl.querySelectorAll('button[data-hire]').forEach(b => b.addEventListener('click', () => hire(b.dataset.hire)));
     wkEl.querySelectorAll('button[data-gear]').forEach(b => b.addEventListener('click', () => upgradeCrew(+b.dataset.gear)));
@@ -183,12 +187,14 @@
   const gdEl = $('shop-gadgets');
   function renderGadgets() {
     let html = '<p class="small">Gadgets are fun extras: buy one and a button appears on the left of the screen (or press its number key). After use they recharge.</p>';
-    C.gadgets.forEach(g => {
+    C.gadgets.filter(SNOW.unlocks.gadgetShown).forEach(g => {
       const own = !!state.gadgets[g.id];
       html += '<div class="row-item' + (!own && state.money < g.price ? ' dim' : '') + '"><span class="tier wk">' + g.icon + '</span>' +
         '<span class="info"><b>' + g.name + '</b><small>' + g.desc + ' · recharges in ' + g.cooldown + ' s</small></span>' +
         '<button type="button" data-g="' + g.id + '" class="' + (own ? 'own' : state.money >= g.price ? 'buy' : '') + '"' + (own || state.money < g.price ? ' disabled' : '') + '>' + (own ? 'Owned' : fmt(g.price)) + '</button></div>';
     });
+    const hiddenN = C.gadgets.filter(g => !SNOW.unlocks.gadgetShown(g)).length;
+    if (hiddenN) html += '<p class="small teaser">🔒 ' + hiddenN + ' more gadget' + (hiddenN > 1 ? 's' : '') + ' to discover. Buy one to reveal the next!</p>';
     gdEl.innerHTML = html;
     gdEl.querySelectorAll('button[data-g]').forEach(b => b.addEventListener('click', () => {
       const g = C.gadgets.find(x => x.id === b.dataset.g);
@@ -198,6 +204,13 @@
       shopKey = ''; updateMoney(true); refreshShop();
     }));
   }
+  // a little party when you buy a new machine
+  function celebrate(t) {
+    const p = SNOW.player.pos;
+    SNOW.permits.confetti();
+    SNOW.gadgets.bubble('NEW GEAR!', p.x, 3.5, p.z, 'gear');
+    shop.classList.remove('bought'); void shop.offsetWidth; shop.classList.add('bought');
+  }
   function equip(id) {
     state.equipped = id;
     SNOW.player.equipVisuals();
@@ -206,10 +219,11 @@
   }
   function affordable() {
     const tools = C.tools.some(t => !state.owned[t.id] && state.money >= t.price);
-    const ups = C.toolUpgrades.some(u => SNOW.upLevel(state.equipped, u.id) < u.max && state.money >= SNOW.toolUpCost(state.equipped, u.id));
-    const wks = ['crew'].concat(C.staff.roles.map(r => r.id)).some(r => SNOW.staffCount(r) < SNOW.staffMax(r) && state.money >= SNOW.hireCost(r)) ||
-      state.staff.some(m => m.role === 'crew' && SNOW.nextGear(m) && state.money >= SNOW.gearCost(SNOW.nextGear(m)));
-    const gds = C.gadgets.some(g => !state.gadgets[g.id] && state.money >= g.price);
+    const U = state.unlocks;
+    const ups = U.upgrades && C.toolUpgrades.some(u => SNOW.upLevel(state.equipped, u.id) < u.max && state.money >= SNOW.toolUpCost(state.equipped, u.id));
+    const wks = U.staff && ['crew'].concat(C.staff.roles.filter(r => SNOW.unlocks.role(r.id)).map(r => r.id)).some(r => SNOW.staffCount(r) < SNOW.staffMax(r) && state.money >= SNOW.hireCost(r)) ||
+      U.staff && state.staff.some(m => m.role === 'crew' && SNOW.nextGear(m) && state.money >= SNOW.gearCost(SNOW.nextGear(m)));
+    const gds = U.gadgets && C.gadgets.some(g => !state.gadgets[g.id] && SNOW.unlocks.gadgetShown(g) && state.money >= g.price);
     return { tools, ups, wks, gds, any: tools || ups || wks || gds };
   }
   function refreshShop() {
@@ -227,7 +241,7 @@
     // rebuild the upgrade / worker lists only when something on them changes (not every frame)
     let key = tab;
     if (tab === 'upgrades') key += upTool + JSON.stringify(state.toolUp[upTool] || {}) + C.toolUpgrades.map(u => state.money >= SNOW.toolUpCost(upTool, u.id) ? 1 : 0).join('');
-    if (tab === 'workers') key += JSON.stringify(state.staff) + Object.keys(state.owned).length + ['crew'].concat(C.staff.roles.map(r => r.id)).map(r => state.money >= SNOW.hireCost(r) ? 1 : 0).join('') +
+    if (tab === 'workers') key += JSON.stringify(state.staff) + Object.keys(state.owned).length + C.staff.roles.map(r => SNOW.unlocks.role(r.id) ? 1 : 0).join('') + ['crew'].concat(C.staff.roles.map(r => r.id)).map(r => state.money >= SNOW.hireCost(r) ? 1 : 0).join('') +
       state.staff.map(m => m.role === 'crew' && SNOW.nextGear(m) && state.money >= SNOW.gearCost(SNOW.nextGear(m)) ? 1 : 0).join('');
     if (tab === 'gadgets') key += JSON.stringify(state.gadgets) + C.gadgets.map(g => state.money >= g.price ? 1 : 0).join('');
     if (key === shopKey) return;
@@ -601,6 +615,7 @@
   }
   function refreshTreasureCount(pop) {
     trCount.textContent = SNOW.treasures.foundCount;
+    trBtn.hidden = !SNOW.treasures.foundCount;
     if (pop) { trBtn.classList.remove('pop'); void trBtn.offsetWidth; trBtn.classList.add('pop'); }
   }
   function renderBook() {

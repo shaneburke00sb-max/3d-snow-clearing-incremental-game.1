@@ -18,7 +18,8 @@
     rosa:    { name: 'Rosa the Baker',       face: '🥐', color: '#ffd25e' },
     ike:     { name: 'Stationmaster Ike',    face: '🚂', color: '#e07a5a' },
     lu:      { name: 'Captain Lu',           face: '✈️', color: '#6fc3ff' },
-    aurora:  { name: 'Dr. Aurora Vale',      face: '🔬', color: '#9be0ff' }
+    aurora:  { name: 'Dr. Aurora Vale',      face: '🔬', color: '#9be0ff' },
+    gus:     { name: 'Uncle Gus the Inventor', face: '🧓', color: '#ffb0d0' }
   };
   // who asks for help in each zone
   const ZONE_PEOPLE = [['mom', 'theo'], ['mabel', 'theo'], ['dana'], ['rosa'], ['ike'], ['lu'], ['aurora']];
@@ -185,9 +186,21 @@
     addQuest(permitQuest());
   }
 
+  // One-off present from Uncle Gus: the first gadget, early on, so new players see something fun fast
+  function checkGift() {
+    const Q = q();
+    if (Q.gift || state.gadgets.horn) return;
+    if (!state.owned.shovel || state.playTime < 40 || (state.tut < 3)) return;
+    Q.gift = true;
+    const o = { type: 'gift', from: 'gus', text: 'Heard you started a snow business! I built you a little something in my workshop. Open it and give it a try!', reward: 0 };
+    addQuest(o);
+    o.done = true; o.progress = 1;
+    refresh();
+  }
+
   function tryNew() {
     const Q = q();
-    if (Q.active.filter(o => o.type !== 'permit').length >= 3) return;
+    if (Q.active.filter(o => o.type !== 'permit' && o.type !== 'gift').length >= 3) return;
     let o = null;
     if (Q.story < 5) {
       o = storyQuest();
@@ -228,6 +241,19 @@
 
   function claim(o, btn) {
     if (!o.done) return;
+    if (o.type === 'gift') {
+      const Q = q();
+      Q.active.splice(Q.active.indexOf(o), 1);
+      Q.inbox.push({ from: o.from, text: 'An AIR HORN! Tap 📯 (or press 1) and the blast knocks the snow flying. Have fun!', t: Date.now() });
+      state.gadgets.horn = true;
+      SNOW.gadgets.init();
+      SNOW.unlocks.unlock('gadgets');
+      SNOW.audio.reward();
+      SNOW.ui.toast('🎁 You got the Air Horn! Tap 📯 on the left to use it.', true);
+      close();
+      SNOW.save();
+      return;
+    }
     SNOW.audio.reward();
     state.money += o.reward;
     state.totalEarned += o.reward;
@@ -333,10 +359,11 @@
     else if (o.type === 'earn') goal = 'Earn ' + fmt(o.amount);
     else if (o.type === 'hire') goal = 'Hire a crew member';
     else if (o.type === 'upgrade') goal = 'Buy any upgrade';
+    else if (o.type === 'gift') goal = '🎁 A present for you';
     div.innerHTML = '<span class="face" style="background:' + P.color + '">' + P.face + '</span>' +
-      '<div class="body"><b>' + P.name + '</b><p></p><div class="goal"><span></span><em>Reward ' + fmt(o.reward) + '</em></div>' +
+      '<div class="body"><b>' + P.name + '</b><p></p><div class="goal"><span></span><em>' + (o.type === 'gift' ? 'Free gadget' : 'Reward ' + fmt(o.reward)) + '</em></div>' +
       '<div class="bar"><i style="width:' + Math.round(o.progress * 100) + '%"></i></div></div>' +
-      '<button type="button" class="' + (o.done ? 'claim' : 'show') + '">' + (o.done ? (o.type === 'permit' ? 'Accept' : 'Claim') : o.type === 'area' ? 'Show' : Math.round(o.progress * 100) + '%') + '</button>';
+      '<button type="button" class="' + (o.done ? 'claim' : 'show') + '">' + (o.done ? (o.type === 'permit' ? 'Accept' : o.type === 'gift' ? 'Open 🎁' : 'Claim') : o.type === 'area' ? 'Show' : Math.round(o.progress * 100) + '%') + '</button>';
     div.querySelector('p').textContent = o.text;
     div.querySelector('.goal span').textContent = goal;
     const btn = div.querySelector('button');
@@ -369,6 +396,7 @@
     const Q = q();
     const n = Q.active.filter(o => !o.seen || o.done).length;
     badge.hidden = !n; badge.textContent = n;
+    $('msg-btn').hidden = !Q.active.length && !Q.inbox.length; // appears with the first message
     badge.classList.toggle('ready', Q.active.some(o => o.done));
     if (open) render();
   }
@@ -381,7 +409,7 @@
     const P = PEOPLE[o.from];
     notifyEl.innerHTML = '<span class="face" style="background:' + P.color + '">' + P.face + '</span><div><b></b><p></p></div>';
     notifyEl.querySelector('b').textContent = P.name;
-    notifyEl.querySelector('p').textContent = finished ? (o.type === 'permit' ? 'Your contract for ' + C.zones[o.next].name + ' is ready. Tap to accept!' : 'Thank you! Tap to claim your reward.') : o.text;
+    notifyEl.querySelector('p').textContent = finished || o.type === 'gift' ? (o.type === 'gift' ? 'Sent you a present! Tap to open it.' : o.type === 'permit' ? 'Your contract for ' + C.zones[o.next].name + ' is ready. Tap to accept!' : 'Thank you! Tap to claim your reward.') : o.text;
     notifyEl.classList.remove('show'); void notifyEl.offsetWidth; notifyEl.classList.add('show');
     SNOW.audio.chime();
     clearTimeout(notifyT);
@@ -398,9 +426,9 @@
     Q.next -= dt;
     if (Q.next <= 0) tryNew();
     checkT += dt;
-    if (checkT > 0.5) { checkT = 0; checkPermit(); check(); }
+    if (checkT > 0.5) { checkT = 0; checkPermit(); checkGift(); check(); }
     updateMarkers(t);
   }
 
-  SNOW.quests = { update, onEarn, refresh, debugNext: () => { q().next = 0; }, get active() { return q().active; }, PEOPLE };
+  SNOW.quests = { update, onEarn, refresh, debugNext: () => { q().next = 0; }, get active() { return q().active; }, get story() { return q().story; }, PEOPLE };
 })();

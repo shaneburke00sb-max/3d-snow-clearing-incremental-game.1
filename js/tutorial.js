@@ -1,5 +1,5 @@
 // Guided start for new players: a few short tips with a bouncing arrow at the thing to press.
-// Steps: move → combo → buy the shovel → treasure → messages. Skipped for saves from before it existed.
+// Steps: move → combo → buy the shovel → treasure → messages → try the first gadget. Skipped for saves from before it existed.
 (function () {
   const state = SNOW.state;
   const $ = id => document.getElementById(id);
@@ -29,6 +29,11 @@
       wait: () => !$('msg-badge').hidden,
       text: () => 'You\'ve got a <b>message</b>! Townspeople pay you for jobs.',
       target: () => $('msg-btn'), done: () => !$('messages').hidden
+    },
+    { // 5: first gadget (Uncle Gus's present)
+      wait: () => !!state.gadgets.horn && $('messages').hidden && $('shop').hidden,
+      text: () => 'Try your new <b>Air Horn</b>! ' + (matchMedia('(pointer: coarse)').matches ? 'Tap <b>📯</b>' : 'Click <b>📯</b> or press <b>1</b>') + ' to blast the snow away.',
+      target: () => SNOW.gadgets.button('horn'), done: () => SNOW.gadgets.cooldown('horn') > 0, timeout: 30
     }
   ];
   const C = () => SNOW.CONFIG;

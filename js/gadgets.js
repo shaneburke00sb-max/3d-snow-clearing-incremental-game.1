@@ -222,5 +222,5 @@
     return true;
   }
 
-  SNOW.gadgets = { init: refreshBar, update, use, buy, mult, speedMult, noSlow, isActive: id => act[id] > 0, cooldown: id => cd[id] };
+  SNOW.gadgets = { init: refreshBar, bubble, button: id => { const o = btns.find(x => x.g.id === id); return o ? o.b : null; }, update, use, buy, mult, speedMult, noSlow, isActive: id => act[id] > 0, cooldown: id => cd[id] };
 })();

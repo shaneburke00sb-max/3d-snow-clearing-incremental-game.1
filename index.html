@@ -23,7 +23,7 @@
       </div>
       <div class="hud-row">
         <div id="combo" hidden><b id="combo-mult">×1</b><span class="lbl">COMBO</span><i class="cbar"><i id="combo-fill"></i></i></div>
-        <button id="tr-btn" type="button" aria-label="Treasure collection">🎁 <span id="tr-count">0</span></button>
+        <button id="tr-btn" type="button" hidden aria-label="Treasure collection">🎁 <span id="tr-count">0</span></button>
       </div>
     </div>
     <div class="hud-right">
@@ -57,7 +57,7 @@
     <div class="panel wide">
       <div class="panel-head"><h2>Shop</h2><button id="shop-close" type="button" class="x" aria-label="Close">✕</button></div>
       <div class="tabs" role="tablist">
-        <button type="button" data-tab="tools" class="on">Equipment</button><button type="button" data-tab="upgrades">Upgrades<i class="dot" hidden></i></button><button type="button" data-tab="workers">Staff<i class="dot" hidden></i></button><button type="button" data-tab="gadgets">Gadgets<i class="dot" hidden></i></button>
+        <button type="button" data-tab="tools" class="on">Equipment</button><button type="button" data-tab="upgrades" hidden>Upgrades<i class="dot" hidden></i></button><button type="button" data-tab="workers" hidden>Staff<i class="dot" hidden></i></button><button type="button" data-tab="gadgets" hidden>Gadgets<i class="dot" hidden></i></button>
       </div>
       <div id="shop-list"></div>
       <div id="shop-upgrades" hidden></div>
@@ -135,6 +135,7 @@
   <script src="js/gadgets.js"></script>
   <script src="js/combo.js"></script>
   <script src="js/treasures.js"></script>
+  <script src="js/unlocks.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/main.js"></script>
 </body>

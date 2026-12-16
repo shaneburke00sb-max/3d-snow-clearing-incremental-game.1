@@ -519,3 +519,17 @@ b, strong { font-weight: 700; }
   #gadget-bar { bottom: calc(80px + env(safe-area-inset-bottom)); gap: 6px; }
   .tabs button { font-size: 13px; padding-left: 6px; padding-right: 6px; }
 }
+
+/* ---------- gradual unlocks ---------- */
+.tabs button[hidden] { display: none; }
+.tabs button.new::after {
+  content: 'NEW'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 8px;
+  background: #ff5c8a; color: #fff; font-size: 11px; letter-spacing: 0.04em; animation: pulse 0.9s ease-in-out infinite;
+}
+#shop-btn.new { animation: shopnew 1s ease-in-out infinite; }
+@keyframes shopnew { 50% { transform: scale(1.08); box-shadow: 0 5px 0 var(--green-dk), 0 0 0 6px rgba(255, 210, 60, 0.7); } }
+.row-item.locked { opacity: 0.7; border-style: dashed; }
+.small.teaser { text-align: center; margin-top: 10px; }
+#tr-btn[hidden] { display: none; }
+.gbubble.gear { font-size: 38px; color: #6fe38a; }
+#msg-btn[hidden] { display: none; }

@@ -51,6 +51,7 @@
     SNOW.workers.sync();
     SNOW.quests.refresh();
     SNOW.gadgets.init();
+    SNOW.unlocks.apply();
     if (state.refunded) SNOW.ui.toast('Upgrades are now per machine! Your old Warm Boots / Better Grip were refunded: +' + SNOW.ui.fmt(state.refunded), true);
     SNOW.ui.showHint(false); // the guided start shows the first tip
     window.addEventListener('resize', W.resize);
@@ -109,6 +110,7 @@
     SNOW.combo.update(dt);
     SNOW.treasures.update(dt);
     SNOW.gadgets.update(dt, time);
+    SNOW.unlocks.update(dt);
     SNOW.tutorial.update(dt);
 
     slowAcc += dt;

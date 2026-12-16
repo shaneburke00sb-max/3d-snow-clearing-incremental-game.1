@@ -207,3 +207,12 @@ Everything is in `js/config.js`:
 8. Option 2 from the graphics discussion: free ready-made 3D models (Kenney / Quaternius, CC0). Needs the
    modern ES-module build of Three.js, so local play would need `python3 -m http.server` instead of
    double-clicking; GitHub Pages works either way.
+
+
+## Gradual unlocks + first-minute pass
+- `js/unlocks.js`: Shop tabs appear when useful. Staff unlocks with Theo's message, Upgrades with the Wide Shovel or Coach Dana's message, Gadgets with the first gadget. Each new tab gets a NEW tag and the Shop button pulses.
+- Specialists appear one at a time (hunter: 2 treasures; scout: a hunter or 5 treasures; mechanic: ATV Plow; agent: Frozen Park open; foreman: 3 crew), plus one locked teaser row.
+- The Gadgets tab shows owned gadgets plus the next two to buy.
+- Uncle Gus sends a free Air Horn about 40 s in (after the shovel), and the guided start then points at it.
+- The first message arrives at 15 s (was 25 s). The messages and 🎁 buttons stay hidden until first used. Buying a machine sets off confetti and a "NEW GEAR!" pop, and for the first few machines the shop closes so you can try the new one straight away.
+- Saves from before this update see everything unlocked (`state.unlocks`).

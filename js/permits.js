@@ -150,5 +150,5 @@
     }
   }
 
-  SNOW.permits = { isOpen, cleared, blocked, bump, afterLoad, unlock, apply, get open() { return state.open; } };
+  SNOW.permits = { isOpen, cleared, blocked, bump, afterLoad, unlock, apply, confetti, get open() { return state.open; } };
 })();
