@@ -386,3 +386,24 @@ b, strong { font-weight: 700; }
 #depot-note .truck small { display: block; color: #fff6e6; font-size: 12px; }
 #depot-note .truck:disabled { background: #e8edf4; color: #8796ab; box-shadow: 0 3px 0 #cfd8e4; cursor: default; }
 #depot-note .truck:disabled small { color: #8796ab; }
+
+/* ---------- crew ---------- */
+#crew-btn {
+  --edge: var(--grey-dk);
+  position: fixed; right: 12px; bottom: calc(172px + env(safe-area-inset-bottom));
+  width: 64px; height: 64px; border-radius: 22px; background: var(--card); font-size: 28px; line-height: 1;
+  border: 0; cursor: pointer; box-shadow: 0 5px 0 var(--edge), 0 8px 14px rgba(20, 50, 90, 0.18);
+  transition: transform 0.08s, box-shadow 0.08s; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0;
+}
+#crew-btn[hidden] { display: none; }
+#crew-btn small { font-size: 10.5px; font-weight: 700; color: var(--ink); margin-top: 2px; white-space: nowrap; }
+#crew-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
+@media (max-width: 520px) {
+  #crew-btn { width: 56px; height: 56px; font-size: 24px; bottom: calc(148px + env(safe-area-inset-bottom)); }
+  #crew-btn small { font-size: 9.5px; }
+}
+.wdot {
+  position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 2px #fff;
+}
+.wdot.small { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; box-shadow: 0 0 0 1px #fff; }

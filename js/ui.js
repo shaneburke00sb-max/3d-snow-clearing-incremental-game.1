@@ -302,9 +302,34 @@
       mapChanged = false;
     }
     drawPins();
+    drawCrew();
     const px = state.x / C.worldSize * 100, pz = state.z / C.worldSize * 100;
     dot.style.left = bigDot.style.left = px + '%';
     dot.style.top = bigDot.style.top = pz + '%';
+  }
+  // Workers: little dots on both maps, and the Call crew button once you have any
+  const crewBtn = $('crew-btn'), crewMini = [], crewBig = [];
+  crewBtn.addEventListener('click', () => {
+    const n = SNOW.workers.callAll();
+    if (n) toast(n === 1 ? 'Your worker is on the way!' : 'Your crew of ' + n + ' is on the way!');
+  });
+  function drawCrew() {
+    const ws = SNOW.workers.list;
+    crewBtn.hidden = !ws.length;
+    const miniRot = $('map-dot').parentNode, bigRot = $('bigmap-dot').parentNode;
+    while (crewMini.length < ws.length) {
+      const a = document.createElement('i'); a.className = 'wdot small'; miniRot.insertBefore(a, $('map-dot')); crewMini.push(a);
+      const b = document.createElement('i'); b.className = 'wdot'; bigRot.insertBefore(b, $('bigmap-dot')); crewBig.push(b);
+    }
+    for (let i = 0; i < crewMini.length; i++) {
+      const w = ws[i];
+      [crewMini[i], crewBig[i]].forEach(el => {
+        if (!w || w.mode === 'riding') { el.style.display = 'none'; return; }
+        el.style.display = 'block';
+        el.style.left = w.x / C.worldSize * 100 + '%'; el.style.top = w.z / C.worldSize * 100 + '%';
+        el.style.background = '#' + w.look[0].toString(16).padStart(6, '0');
+      });
+    }
   }
   function drawBig() {
     bctx.imageSmoothingEnabled = false;
