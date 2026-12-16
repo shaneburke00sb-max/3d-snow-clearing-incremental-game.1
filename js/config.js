@@ -32,10 +32,10 @@ SNOW.CONFIG = {
   // kind: walk (carried), ride (you sit on it), vehicle (you're inside), orbital (circle around you).
   // view: metres of world shown across the screen.
   tools: [
-    { id: 'hands',   name: 'Bare Hands',          price: 0,     width: 0.6, length: 0.5, speed: 1.6, power: 0.3,  push: 0.45, kind: 'walk',    view: 40 },
-    { id: 'shovel',  name: 'Hand Shovel',         price: 25,    width: 0.9, length: 0.5, speed: 1.8, power: 0.45, push: 0.6,  kind: 'walk',    view: 40 },
-    { id: 'wide',    name: 'Wide Shovel',         price: 250,   width: 1.6, length: 0.6, speed: 1.9, power: 0.45, push: 0.6,  kind: 'walk',    view: 42 },
-    { id: 'blower',  name: 'Snow Blower',         price: 2500,  width: 2.4, length: 0.8, speed: 2.0, power: 0.8,  push: 1.0,  kind: 'walk',    view: 46 },
+    { id: 'hands',   name: 'Bare Hands',          price: 0,     width: 0.6, length: 0.5, speed: 1.6, power: 0.3,  push: 0.45, kind: 'walk',    view: 28 },
+    { id: 'shovel',  name: 'Hand Shovel',         price: 25,    width: 0.9, length: 0.5, speed: 1.8, power: 0.45, push: 0.6,  kind: 'walk',    view: 30 },
+    { id: 'wide',    name: 'Wide Shovel',         price: 250,   width: 1.6, length: 0.6, speed: 1.9, power: 0.45, push: 0.6,  kind: 'walk',    view: 34 },
+    { id: 'blower',  name: 'Snow Blower',         price: 2500,  width: 2.4, length: 0.8, speed: 2.0, power: 0.8,  push: 1.0,  kind: 'walk',    view: 40 },
     { id: 'rider',   name: 'Ride-on Plow',        price: 25e3,  width: 3.5, length: 1.2, speed: 3.0, power: 1.2,  push: 1.5,  kind: 'ride',    view: 54 },
     { id: 'truck',   name: 'Plow Truck',          price: 250e3, width: 5.0, length: 1.6, speed: 4.5, power: 2.0,  push: 2.5,  kind: 'vehicle', view: 64 },
     { id: 'rotary',  name: 'Rotary Snow Blaster', price: 2.5e6, width: 7.0, length: 2.0, speed: 5.0, power: 3.0,  push: 3.5,  kind: 'vehicle', view: 74 },

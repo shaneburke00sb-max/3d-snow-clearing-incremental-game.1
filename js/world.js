@@ -10,7 +10,7 @@
   const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 2, powerPreference: 'high-performance' });
   renderer.setPixelRatio(dpr);
-  const SKY = 0xc4d6e6;
+  const SKY = 0xbfe3ff;
   renderer.setClearColor(SKY);
 
   const scene = new THREE.Scene();
@@ -21,8 +21,9 @@
   const camTarget = new THREE.Vector3(M / 2, 0, M / 2);
   let view = 30, viewGoal = 30;
 
-  scene.add(new THREE.HemisphereLight(0xeef5ff, 0x8a98a8, 1.5));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
+  // Bright, soft lighting: a strong sky-blue fill keeps shadows light and blue, a warm sun gives colour
+  scene.add(new THREE.HemisphereLight(0xdcefff, 0xb7c9e8, 2.0));
+  const sun = new THREE.DirectionalLight(0xffe4bc, 1.75);
   const SUN_DIR = new THREE.Vector3(-0.55, 1, 0.35).normalize();
   scene.add(sun, sun.target);
 
@@ -35,7 +36,8 @@
     if (q === 'high' || q === 'low' || q === 'off') { quality = q; qualityChosen = true; }
     else quality = small ? 'low' : 'high';
   } catch (e) { /* ignore */ }
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;   // with a blur radius: soft-edged shadows
+  sun.shadow.radius = 3;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   sun.shadow.camera.near = 1;
@@ -65,8 +67,33 @@
     if (!matCache[color]) matCache[color] = new THREE.MeshLambertMaterial({ color, flatShading: true });
     return matCache[color];
   }
+  // Box with rounded (chamfered) edges and corners, for a chunky toy-like look.
+  // Built from a 3x3x3-segment box whose inner vertices are pulled to the edge of the rounding,
+  // then every vertex is pushed onto a radius-r shell around a smaller inner box.
+  function roundBox(w, h, d, r) {
+    r = Math.min(r, w * 0.45, h * 0.45, d * 0.45);
+    const g = new THREE.BoxGeometry(w, h, d, 3, 3, 3);
+    const p = g.attributes.position.array;
+    const half = [w / 2, h / 2, d / 2];
+    const v = [0, 0, 0], inner = [0, 0, 0];
+    for (let i = 0; i < p.length; i += 3) {
+      for (let a = 0; a < 3; a++) {
+        let c = p[i + a];
+        if (Math.abs(Math.abs(c) - half[a]) > 1e-6) c = Math.sign(c) * (half[a] - r);
+        v[a] = c;
+        inner[a] = Math.max(-(half[a] - r), Math.min(half[a] - r, c));
+      }
+      const dx = v[0] - inner[0], dy = v[1] - inner[1], dz = v[2] - inner[2];
+      const l = Math.hypot(dx, dy, dz) || 1;
+      p[i] = inner[0] + dx / l * r; p[i + 1] = inner[1] + dy / l * r; p[i + 2] = inner[2] + dz / l * r;
+    }
+    g.computeVertexNormals();
+    return g;
+  }
   function box(w, h, d, color, x, y, z, parent) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+    const mn = Math.min(w, h, d);
+    const geo = mn >= 0.08 ? roundBox(w, h, d, mn * 0.24) : new THREE.BoxGeometry(w, h, d);
+    const m = new THREE.Mesh(geo, mat(color));
     m.position.set(x, y + h / 2, z);
     if (parent) parent.add(m);
     return m;
@@ -106,21 +133,23 @@
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)),
     new THREE.Vector3(sx, sy == null ? sx : sy, sz == null ? sx : sz));
   const BOX = new THREE.BoxGeometry(1, 1, 1);
-  // unit box sitting on y=0 scaled and placed: centre (x, y0 + h/2, z)
+  const RBOX = roundBox(1, 1, 1, 0.09);
+  // unit box sitting on y=0 scaled and placed: centre (x, y0 + h/2, z); rbx = same with rounded edges
   const bx = (w, h, d, x, y0, z, c, ry) => ({ geo: BOX, m: mtx(x, y0 + h / 2, z, w, h, d, ry), c });
+  const rbx = (w, h, d, x, y0, z, c, ry) => ({ geo: RBOX, m: mtx(x, y0 + h / 2, z, w, h, d, ry), c });
 
-  world.merge = merge; world.mtx = mtx; world.bx = bx; world.mat = mat; world.box = box;
+  world.merge = merge; world.mtx = mtx; world.bx = bx; world.rbx = rbx; world.mat = mat; world.box = box; world.roundBox = roundBox;
 
   // ---------- ground ----------
   function buildGround() {
     const T = SNOW.terrain, GT = T.GT;
     const pal = [];
-    pal[GT.GRASS] = [0x7d, 0x8f, 0x63]; pal[GT.ROAD] = [0x4a, 0x4d, 0x52]; pal[GT.SIDEWALK] = [0x9a, 0x9a, 0x96];
-    pal[GT.DRIVE] = [0x5d, 0x61, 0x68]; pal[GT.ICE] = [0x9c, 0xc8, 0xe0]; pal[GT.PLAZA] = [0xa8, 0x8e, 0x78];
-    pal[GT.PLAZA2] = [0x95, 0x7c, 0x68]; pal[GT.GRAVEL] = [0x7a, 0x70, 0x66]; pal[GT.RAIL] = [0x4b, 0x3a, 0x30];
-    pal[GT.RUNWAY] = [0x3c, 0x40, 0x46]; pal[GT.TARMAC] = [0x5e, 0x63, 0x6a]; pal[GT.TUNDRA] = [0x8c, 0x95, 0x8a];
-    pal[GT.PATH] = [0x9b, 0x8b, 0x74]; pal[GT.LINE] = [0xd9, 0xc9, 0x6a]; pal[GT.WHITE] = [0xe8, 0xe8, 0xe8];
-    pal[GT.ROCKY] = [0x76, 0x7b, 0x80]; pal[GT.FLOOR] = [0x60, 0x60, 0x60];
+    pal[GT.GRASS] = [0x6c, 0xcf, 0x4a]; pal[GT.ROAD] = [0x4c, 0x56, 0x6e]; pal[GT.SIDEWALK] = [0xd8, 0xd4, 0xcc];
+    pal[GT.DRIVE] = [0x75, 0x7e, 0x94]; pal[GT.ICE] = [0x6f, 0xd6, 0xff]; pal[GT.PLAZA] = [0xf2, 0xae, 0x7e];
+    pal[GT.PLAZA2] = [0xe2, 0x92, 0x66]; pal[GT.GRAVEL] = [0xc2, 0xa4, 0x80]; pal[GT.RAIL] = [0x8a, 0x5a, 0x3c];
+    pal[GT.RUNWAY] = [0x48, 0x50, 0x66]; pal[GT.TARMAC] = [0x7a, 0x84, 0x9a]; pal[GT.TUNDRA] = [0x9a, 0xd0, 0x7a];
+    pal[GT.PATH] = [0xf0, 0xc9, 0x8c]; pal[GT.LINE] = [0xff, 0xd4, 0x3a]; pal[GT.WHITE] = [0xff, 0xff, 0xff];
+    pal[GT.ROCKY] = [0x9c, 0xa6, 0xb8]; pal[GT.FLOOR] = [0x8a, 0x8a, 0x90];
     const cv = document.createElement('canvas');
     cv.width = M; cv.height = M;
     const ctx = cv.getContext('2d');
@@ -128,7 +157,7 @@
     const d = img.data, g = T.groundMap;
     for (let i = 0, n = M * M; i < n; i++) {
       const p = pal[g[i]] || pal[0];
-      const j = ((i * 2654435761) >>> 24) / 255 * 10 - 5; // subtle per-metre speckle
+      const j = ((i * 2654435761) >>> 24) / 255 * 8 - 4; // subtle per-metre speckle
       d[i * 4] = p[0] + j; d[i * 4 + 1] = p[1] + j; d[i * 4 + 2] = p[2] + j; d[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
@@ -142,11 +171,11 @@
     ground.position.set(M / 2, 0, M / 2);
     scene.add(ground);
     // Endless snow beyond the edge + a ring of tall snowbanks marking the boundary
-    const outer = new THREE.Mesh(new THREE.PlaneGeometry(M * 4, M * 4), mat(0xe9f0f8));
+    const outer = new THREE.Mesh(new THREE.PlaneGeometry(M * 4, M * 4), mat(0xf6faff));
     outer.rotation.x = -Math.PI / 2;
     outer.position.set(M / 2, -0.05, M / 2);
     scene.add(outer);
-    const bank = mat(0xf2f6fc);
+    const bank = mat(0xfbfdff);
     [[M / 2, -3, M + 12, 6], [M / 2, M + 3, M + 12, 6], [-3, M / 2, 6, M + 12], [M + 3, M / 2, 6, M + 12]].forEach(b => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(b[2], 5, b[3]), bank);
       m.position.set(b[0], 2.5, b[1]);
@@ -158,34 +187,34 @@
   const SNOWC = 0xf3f7fd;
   const PROP_DEFS = {
     house: () => [
-      { parts: [bx(1, 1, 1, 0, 0, 0, 0xffffff)], tint: [0xb5654a, 0x8a9fb5, 0xc9b27c, 0x7d9b76, 0xa77fa0, 0xd8d0c0] },
+      { parts: [rbx(1, 1, 1, 0, 0, 0, 0xffffff)], tint: [0xff7f5c, 0x5fb4ff, 0xffd25e, 0x7fd88f, 0xc79bff, 0xfff0d2] },
       { parts: [
-        { geo: new THREE.ConeGeometry(0.82, 0.7, 4, 1), m: mtx(0, 1.35, 0, 1, 1, 1, Math.PI / 4), c: SNOWC },
-        bx(0.16, 0.5, 0.04, 0.15, 0, 0.5, 0x5a3b2c), bx(0.2, 0.18, 0.04, -0.25, 0.5, 0.5, 0xcfe6f5),
-        bx(0.2, 0.18, 0.04, 0.3, 0.5, -0.5, 0xcfe6f5), bx(0.1, 0.5, 0.1, 0.25, 1.1, -0.15, 0x7a4636)] }
+        { geo: new THREE.ConeGeometry(0.84, 0.72, 4, 1), m: mtx(0, 1.33, 0, 1, 1, 1, Math.PI / 4), c: SNOWC },
+        rbx(0.18, 0.52, 0.06, 0.15, 0, 0.5, 0x8a4b2e), rbx(0.22, 0.2, 0.06, -0.25, 0.5, 0.5, 0xfff2b0),
+        rbx(0.22, 0.2, 0.06, 0.3, 0.5, -0.5, 0xfff2b0), rbx(0.12, 0.5, 0.12, 0.25, 1.1, -0.15, 0xd0583c)] }
     ],
-    garage: () => [{ parts: [bx(1, 1, 1, 0, 0, 0, 0x9f9a8e), bx(1.04, 0.1, 1.04, 0, 1, 0, SNOWC), bx(0.8, 0.75, 0.04, 0, 0, 0.5, 0xd8d2c4)] }],
+    garage: () => [{ parts: [rbx(1, 1, 1, 0, 0, 0, 0xe8dcc6), rbx(1.06, 0.14, 1.06, 0, 0.95, 0, SNOWC), rbx(0.8, 0.75, 0.06, 0, 0, 0.5, 0xff9e5e)] }],
     shop: () => [
-      { parts: [bx(1, 1, 1, 0, 0, 0, 0xffffff)], tint: [0xc08a5b, 0x8c5a4a, 0x6f8fa8, 0xb9a57d, 0x8a8f72, 0xa36b6b] },
-      { parts: [bx(1.03, 0.06, 1.03, 0, 1, 0, SNOWC), bx(0.9, 0.2, 0.03, 0, 0.1, 0.505, 0x2c3e50), bx(0.9, 0.06, 0.12, 0, 0.32, 0.55, 0xc0392b)] }
+      { parts: [rbx(1, 1, 1, 0, 0, 0, 0xffffff)], tint: [0xffb36b, 0xff8a8a, 0x6fc3ff, 0xffe07a, 0x9be08a, 0xd9a3ff] },
+      { parts: [rbx(1.05, 0.1, 1.05, 0, 0.96, 0, SNOWC), rbx(0.9, 0.22, 0.05, 0, 0.1, 0.505, 0x8fd8ff), rbx(0.92, 0.08, 0.16, 0, 0.32, 0.55, 0xff5a5a)] }
     ],
     car: () => [
-      { parts: [bx(1, 0.45, 1, 0, 0.15, 0, 0xffffff), bx(0.55, 0.35, 0.9, -0.05, 0.6, 0, 0xffffff)], tint: [0xc0392b, 0x2e86c1, 0x27ae60, 0xf1c40f, 0x7f8c8d, 0x34495e] },
-      { parts: [bx(0.56, 0.12, 0.92, -0.05, 0.95, 0, SNOWC), bx(0.5, 0.26, 0.92, -0.05, 0.62, 0, 0x2c3e50),
-        bx(0.18, 0.3, 1.04, 0.3, 0, 0, 0x222222), bx(0.18, 0.3, 1.04, -0.3, 0, 0, 0x222222)] }
+      { parts: [rbx(1, 0.45, 1, 0, 0.17, 0, 0xffffff), rbx(0.58, 0.38, 0.9, -0.05, 0.56, 0, 0xffffff)], tint: [0xff5a5a, 0x4fa8ff, 0x4fd06a, 0xffd23c, 0xff9a3c, 0xb27cff] },
+      { parts: [rbx(0.6, 0.14, 0.94, -0.05, 0.9, 0, SNOWC), rbx(0.52, 0.26, 0.93, -0.05, 0.6, 0, 0x9fdcff),
+        rbx(0.2, 0.34, 1.06, 0.3, 0, 0, 0x2a2f3a), rbx(0.2, 0.34, 1.06, -0.3, 0, 0, 0x2a2f3a)] }
     ],
     freight: () => [
-      { parts: [bx(1, 0.8, 1, 0, 0.2, 0, 0xffffff)], tint: [0x8e4b32, 0x2f5d7c, 0x4d6b3c, 0x8a7a3a, 0x6b4a6b, 0x7a3030] },
-      { parts: [bx(1.01, 0.08, 1.02, 0, 1.0, 0, SNOWC), bx(0.9, 0.2, 0.8, 0, 0, 0, 0x222222)] }
+      { parts: [rbx(1, 0.8, 1, 0, 0.2, 0, 0xffffff)], tint: [0xe0603c, 0x3f8fe0, 0x5cc05a, 0xf0b62c, 0xa86ee0, 0xe04848] },
+      { parts: [rbx(1.02, 0.1, 1.02, 0, 0.96, 0, SNOWC), rbx(0.9, 0.22, 0.8, 0, 0, 0, 0x2a2f3a)] }
     ],
     shed: () => [
-      { parts: [bx(1, 0.75, 1, 0, 0, 0, 0xffffff)], tint: [0x8b6b4a, 0x6d7b84, 0x7a5c48, 0x5f6e5a, 0x8a8070, 0x6b5b5b] },
+      { parts: [rbx(1, 0.75, 1, 0, 0, 0, 0xffffff)], tint: [0xd99a5e, 0x7fb0d8, 0xe07a5a, 0x8cc47a, 0xe8c27a, 0xc98ad8] },
       { parts: [{ geo: new THREE.CylinderGeometry(0.5, 0.5, 1, 4, 1, false, 0, Math.PI), m: mtx(0, 0.75, 0, 1.04, 0.5, 1.04, 0, 0, Math.PI / 2), c: SNOWC }] }
     ],
     hangar: () => [{ parts: [
-      { geo: new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1, false, 0, Math.PI), m: mtx(0, 0, 0, 1, 1, 2, 0, Math.PI / 2, Math.PI / 2), c: 0xb8c2cc },
+      { geo: new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1, false, 0, Math.PI), m: mtx(0, 0, 0, 1, 1, 2, 0, Math.PI / 2, Math.PI / 2), c: 0xd6e2f0 },
       { geo: new THREE.CylinderGeometry(0.505, 0.505, 1.0, 10, 1, false, Math.PI * 0.15, Math.PI * 0.7), m: mtx(0, 0, 0, 1, 1, 2, 0, Math.PI / 2, Math.PI / 2), c: SNOWC },
-      bx(0.6, 0.7, 0.02, 0, 0, 0.5, 0x4a5560)] }],
+      bx(0.6, 0.7, 0.02, 0, 0, 0.5, 0x5b8ad8)] }],
     plane: () => [
       { parts: [bx(0.06, 0.12, 0.98, 0, 0.42, 0, 0xffffff)], tint: [0xc0392b, 0x2e86c1, 0x27ae60, 0xf39c12, 0x8e44ad, 0x16a085] },
       { parts: [
@@ -195,27 +224,27 @@
         bx(0.05, 0.3, 0.05, 0, 0.1, 0.3, 0x333333)] }
     ],
     tower: () => [{ parts: [
-      { geo: new THREE.CylinderGeometry(0.25, 0.32, 0.8, 8), m: mtx(0, 0.4, 0, 1), c: 0xc8ccd0 },
-      { geo: new THREE.CylinderGeometry(0.5, 0.4, 0.14, 8), m: mtx(0, 0.87, 0, 1), c: 0x5dade2 },
+      { geo: new THREE.CylinderGeometry(0.25, 0.32, 0.8, 8), m: mtx(0, 0.4, 0, 1), c: 0xf2f2f2 },
+      { geo: new THREE.CylinderGeometry(0.5, 0.4, 0.14, 8), m: mtx(0, 0.87, 0, 1), c: 0x6fd0ff },
       { geo: new THREE.CylinderGeometry(0.52, 0.52, 0.04, 8), m: mtx(0, 0.96, 0, 1), c: SNOWC }] }],
     pine: () => [{ parts: (() => {
-      const p = [bx(0.5, 1.5, 0.5, 0, 0, 0, 0x6b4a32)];
+      const p = [rbx(0.55, 1.5, 0.55, 0, 0, 0, 0x9a6440)];
       [[2.6, 2.8, 1.1], [2.0, 2.5, 2.9], [1.35, 2.2, 4.5]].forEach(([r, h, y]) => {
-        p.push({ geo: new THREE.ConeGeometry(r, h, 7), m: mtx(0, y + h / 2, 0, 1), c: 0x2f5d46 });
+        p.push({ geo: new THREE.ConeGeometry(r, h, 7), m: mtx(0, y + h / 2, 0, 1), c: 0x3fb05e });
         p.push({ geo: new THREE.ConeGeometry(r * 0.6, h * 0.45, 7), m: mtx(0, y + h * 0.78, 0, 1, 1, 1, 0.4), c: SNOWC });
       });
       return p;
     })() }],
     deadtree: () => [{ parts: [
-      bx(0.35, 3.2, 0.35, 0, 0, 0, 0x4e3b2e), bx(0.18, 1.4, 0.18, 0.45, 1.8, 0, 0x4e3b2e, 0),
-      { geo: BOX, m: mtx(-0.4, 2.4, 0.1, 0.16, 1.2, 0.16, 0, 0, 0.6), c: 0x4e3b2e },
+      rbx(0.35, 3.2, 0.35, 0, 0, 0, 0x8a5a3c), rbx(0.18, 1.4, 0.18, 0.45, 1.8, 0, 0x8a5a3c, 0),
+      { geo: RBOX, m: mtx(-0.4, 2.4, 0.1, 0.16, 1.2, 0.16, 0, 0, 0.6), c: 0x8a5a3c },
       bx(0.4, 0.15, 0.4, 0, 3.2, 0, SNOWC)] }],
     rock: () => [{ parts: [
-      { geo: new THREE.DodecahedronGeometry(0.5, 0), m: mtx(0, 0.25, 0, 1, 0.75, 1), c: 0x80868c },
+      { geo: new THREE.DodecahedronGeometry(0.5, 0), m: mtx(0, 0.25, 0, 1, 0.75, 1), c: 0xa3aec2 },
       { geo: new THREE.DodecahedronGeometry(0.36, 0), m: mtx(0.05, 0.5, 0, 1, 0.45, 1), c: SNOWC }] }],
     icespike: () => [{ parts: [
-      { geo: new THREE.ConeGeometry(0.35, 1.6, 5), m: mtx(0, 0.8, 0, 1), c: 0xa9d6ef },
-      { geo: new THREE.ConeGeometry(0.2, 1.0, 5), m: mtx(0.3, 0.5, 0.15, 1, 1, 1, 0, 0.3, -0.3), c: 0xc6e6f7 }] }]
+      { geo: new THREE.ConeGeometry(0.35, 1.6, 5), m: mtx(0, 0.8, 0, 1), c: 0x7fd6ff },
+      { geo: new THREE.ConeGeometry(0.2, 1.0, 5), m: mtx(0.3, 0.5, 0.15, 1, 1, 1, 0, 0.3, -0.3), c: 0xb6ecff }] }]
   };
 
   const SECTOR = 128, SN = M / SECTOR;
@@ -225,7 +254,12 @@
     const T = SNOW.terrain;
     const defs = {};
     Object.keys(PROP_DEFS).forEach(k => {
-      defs[k] = PROP_DEFS[k]().map(layer => ({ geo: merge(layer.parts), tint: layer.tint ? layer.tint.map(c => new THREE.Color(c)) : null }));
+      // hi: rounded edges; lo: the same parts as plain boxes, used when zoomed far out (rounding too small to see)
+      defs[k] = PROP_DEFS[k]().map(layer => ({
+        geo: merge(layer.parts),
+        lo: layer.parts.some(pt => pt.geo === RBOX) ? merge(layer.parts.map(pt => pt.geo === RBOX ? Object.assign({}, pt, { geo: BOX }) : pt)) : null,
+        tint: layer.tint ? layer.tint.map(c => new THREE.Color(c)) : null
+      }));
     });
     // bucket props per sector & type
     const buckets = new Map();
@@ -246,6 +280,7 @@
       const [s, type] = key.split(':');
       defs[type].forEach(layer => {
         const im = new THREE.InstancedMesh(layer.geo, propMat, list.length);
+        if (layer.lo) { im.userData.hi = layer.geo; im.userData.lo = layer.lo; lodMeshes.push(im); }
         im.castShadow = true; im.receiveShadow = true;
         im.frustumCulled = false;
         list.forEach((p, i) => {
@@ -262,7 +297,15 @@
       });
     });
   }
+  const lodMeshes = [];
+  let propsLo = false;
+  function setPropDetail(lo) {
+    if (lo === propsLo) return;
+    propsLo = lo;
+    for (let i = 0; i < lodMeshes.length; i++) lodMeshes[i].geometry = lo ? lodMeshes[i].userData.lo : lodMeshes[i].userData.hi;
+  }
   function updateSectors(x0, z0, x1, z1) {
+    setPropDetail(propsLo ? view > 60 : view > 66); // hysteresis so it doesn't flip back and forth
     const pad = 40;
     for (let i = 0; i < sectors.length; i++) {
       const s = sectors[i];

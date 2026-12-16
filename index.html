@@ -3,15 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#c4d6e6">
+  <meta name="theme-color" content="#bfe3ff">
   <title>Snow Day Tycoon</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="glow"></div>
 
   <div id="hud-top">
-    <div class="money-box">
+    <div class="money-box" id="money-box">
+      <i class="coin-ico">$</i>
       <div id="money">$0</div>
       <div id="progress"><i id="progress-fill"></i></div>
       <div id="progress-text">0% of all snow cleared</div>
@@ -29,6 +31,7 @@
   <div id="zone-banner"></div>
   <div id="hint">Move with <b>WASD</b> / arrow keys, hold the mouse, or drag a finger.<br>Walk into the snow to clear it!</div>
   <div id="floaters"></div>
+  <div id="coins"></div>
   <div id="toast"></div>
 
   <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>

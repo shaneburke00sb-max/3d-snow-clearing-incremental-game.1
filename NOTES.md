@@ -25,6 +25,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/input.js` | WASD/arrows, mouse hold-to-walk, floating touch joystick |
 | `js/ui.js` | Money, progress bar, shop, minimap + big map with per-zone %, zone banner, `+$` floaters, menu, victory |
 | `js/main.js` | Boot behind a loading screen, game loop, autosave |
+| `vendor/` | `three.min.js` (Three.js r159, MIT) and `fredoka/` (font files + licence) |
 
 Load order matters (see `index.html`): config → terrain → world → snow → save → player → input → ui → main.
 
@@ -65,6 +66,24 @@ Load order matters (see `index.html`): config → terrain → world → snow →
         stacks that puff smoke (more while working), spinning auger drums and fans, a swivelling chute on the
         Rotary Blaster, a salt spreader on the Plow Truck, steam stacks on the Megarig, five cutter drums on
         the Titan.
+- [x] **Art style pass** (bright, soft, toy-like casual look):
+      - **Colours**: sky-blue background, saturated ground (bright green grass, blue-grey roads, warm plaza and path
+        tiles, cyan ice), bright house/car/shop colours, white snow with clearly blue cut walls so cleared ground
+        stands out.
+      - **Soft lighting**: strong sky-blue fill light + warm sun, so shadows are light and bluish; shadow edges
+        blurred (PCF with radius 3); a warm glow and gentle vignette layered over the 3D view (`#glow`).
+      - **Chunky shapes**: `W.roundBox()` makes boxes with rounded edges; used by every machine part, the character,
+        and the bodies of houses, shops, cars, garages, sheds and freight cars (`rbx` in prop definitions). When the
+        camera is zoomed far out (view > 66 m) props switch to plain boxes to keep the triangle count down.
+      - **Character**: big round head with eyes, cheeks and nose, beanie with pom-pom, mittens, rounded coat and
+        boots; bounces as it walks and does a springy squash-and-stretch "pop" when you equip something new.
+        Early tools use a closer camera (28–40 m) so the character reads well.
+      - **Feedback**: `+$` pops in with a bounce in outlined gold text, coins fly from where you cleared into the
+        money counter, which bumps when they land; toasts, zone banners and panels pop in; the shop badge wobbles;
+        machines rumble while working.
+      - **Interface**: Fredoka font (SIL Open Font License, bundled in `vendor/fredoka/` so it works offline), big
+        rounded buttons with a raised 3D edge that presses down, a coin icon on the money counter, card-style
+        shop rows.
 - [x] **Performance** (headless measurements): JS ≈ 0.3–1.2 ms per frame, ≤ ~100k triangles on screen even fully
       zoomed out; only snow chunks near the camera have meshes, rebuilt only when changed.
 

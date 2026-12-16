@@ -45,6 +45,10 @@
   }
   function updateChip() {
     const t = SNOW.tool();
+    if (chipName.textContent && chipName.textContent !== t.name) {
+      const chip = $('tool-chip'); chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
+      if (SNOW.player && SNOW.player.pop) SNOW.player.pop();
+    }
     chipName.textContent = t.name;
     chipStats.textContent = (t.kind === 'orbital' ? t.width / 2 + ' m radius' : t.width + ' m wide') + ' · ' + (t.speed * SNOW.upgradeMult('speed')).toFixed(1) + ' m/s';
   }
@@ -222,7 +226,30 @@
     d.style.left = scr.x + 'px';
     d.style.top = (scr.y - 40) + 'px';
     d.classList.remove('go'); void d.offsetWidth; d.classList.add('go');
+    const n = Math.min(3, 1 + Math.floor(Math.log10(1 + pending))); // 1 coin for small change, up to 3
+    for (let i = 0; i < n; i++) flyCoin(scr.x, scr.y - 30, i * 0.07);
     pending = 0;
+  }
+
+  // ---------- coins that fly into the money counter ----------
+  const coinLayer = $('coins'), moneyBox = $('money-box'), coinIco = moneyBox.querySelector('.coin-ico');
+  const coins = [];
+  for (let i = 0; i < 18; i++) {
+    const c = document.createElement('i'); c.className = 'coin'; coinLayer.appendChild(c); coins.push(c);
+    c.addEventListener('animationend', () => {
+      c.classList.remove('fly');
+      moneyBox.classList.remove('bump'); void moneyBox.offsetWidth; moneyBox.classList.add('bump');
+    });
+  }
+  let coinNext = 0;
+  function flyCoin(x, y, delay) {
+    const c = coins[coinNext]; coinNext = (coinNext + 1) % coins.length;
+    const r = coinIco.getBoundingClientRect();
+    c.style.setProperty('--x0', x + 'px'); c.style.setProperty('--y0', y + 'px');
+    c.style.setProperty('--jx', ((Math.random() - 0.5) * 50).toFixed(0) + 'px');
+    c.style.setProperty('--x1', (r.left + r.width / 2) + 'px'); c.style.setProperty('--y1', (r.top + r.height / 2) + 'px');
+    c.style.animationDelay = delay + 's';
+    c.classList.remove('fly'); void c.offsetWidth; c.classList.add('fly');
   }
 
   // ---------- toast + saved ----------

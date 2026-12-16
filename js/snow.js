@@ -124,7 +124,7 @@
   function quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, r, g, b, wall) {
     ensure(6);
     qnx = nx; qny = ny; qnz = nz;
-    const br = wall ? r * 0.74 : r, bg = wall ? g * 0.8 : g, bb = wall ? b * 0.93 : b;
+    const br = wall ? r * 0.6 : r, bg = wall ? g * 0.76 : g, bb = wall ? b * 0.96 : b;
     qr = br; qg = bg; qb = bb; put(ax, ay, az); put(bx, by, bz);
     qr = r; qg = g; qb = b; put(cx, cy, cz);
     qr = br; qg = bg; qb = bb; put(ax, ay, az);
@@ -142,10 +142,10 @@
   // Colour: the last thin layer is blue-grey; deeper snow is white with faint bands between levels
   const colR = new Float32Array(40), colG = new Float32Array(40), colB = new Float32Array(40);
   for (let L = 0; L < 40; L++) {
-    const band = 0.955 + 0.03 * (((L * 3) % 4) / 3);
-    if (L <= 1) { colR[L] = 0.74; colG[L] = 0.81; colB[L] = 0.89; }
-    else if (L === 2) { colR[L] = 0.86; colG[L] = 0.9; colB[L] = 0.95; }
-    else { colR[L] = band; colG[L] = band + 0.012; colB[L] = Math.min(1, band + 0.03); }
+    const band = 0.975 + 0.025 * (((L * 3) % 4) / 3);
+    if (L <= 1) { colR[L] = 0.8; colG[L] = 0.9; colB[L] = 1.0; }
+    else if (L === 2) { colR[L] = 0.9; colG[L] = 0.95; colB[L] = 1.0; }
+    else { colR[L] = band; colG[L] = Math.min(1, band + 0.01); colB[L] = 1.0; }
   }
   const H = STEP * BYTE_M * C.snowVisualScale; // drawn metres per level
 
@@ -162,8 +162,7 @@
         while (e < cx0 + CT && level(e, tz) === L && (!L || nearWall(e, tz, L) === ao)) e++;
         if (L) {
           const y = L * H, x0 = tx * TILE, x1 = e * TILE, z0 = tz * TILE, z1 = (tz + 1) * TILE;
-          const f = ao ? 0.9 : 1;
-          quad(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0, 0, 1, 0, colR[L] * f, colG[L] * f, Math.min(1, colB[L] * f + 0.03 * ao), false);
+          quad(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0, 0, 1, 0, colR[L] * (ao ? 0.86 : 1), colG[L] * (ao ? 0.92 : 1), colB[L], false);
         }
         tx = e;
       }
@@ -179,9 +178,9 @@
           if (L > Ln) {
             const y0 = Ln * H, y1 = L * H, x0 = tx * TILE, x1 = e * TILE;
             const zz = side < 0 ? tz * TILE : (tz + 1) * TILE;
-            const s = 0.95;
-            if (side < 0) quad(x1, y0, zz, x0, y0, zz, x0, y1, zz, x1, y1, zz, 0, 0, -1, colR[L] * s, colG[L] * s, colB[L] * s, true);
-            else quad(x0, y0, zz, x1, y0, zz, x1, y1, zz, x0, y1, zz, 0, 0, 1, colR[L] * s, colG[L] * s, colB[L] * s, true);
+            const s = 0.95, sr = 0.88; // walls: slightly blue so cut edges read clearly
+            if (side < 0) quad(x1, y0, zz, x0, y0, zz, x0, y1, zz, x1, y1, zz, 0, 0, -1, colR[L] * sr, colG[L] * s, colB[L], true);
+            else quad(x0, y0, zz, x1, y0, zz, x1, y1, zz, x0, y1, zz, 0, 0, 1, colR[L] * sr, colG[L] * s, colB[L], true);
           }
           tx = e;
         }
@@ -198,9 +197,9 @@
           if (L > Ln) {
             const y0 = Ln * H, y1 = L * H, z0 = tz * TILE, z1 = e * TILE;
             const xx = side < 0 ? tx * TILE : (tx + 1) * TILE;
-            const s = 0.95;
-            if (side < 0) quad(xx, y0, z0, xx, y0, z1, xx, y1, z1, xx, y1, z0, -1, 0, 0, colR[L] * s, colG[L] * s, colB[L] * s, true);
-            else quad(xx, y0, z1, xx, y0, z0, xx, y1, z0, xx, y1, z1, 1, 0, 0, colR[L] * s, colG[L] * s, colB[L] * s, true);
+            const s = 0.95, sr = 0.88; // walls: slightly blue so cut edges read clearly
+            if (side < 0) quad(xx, y0, z0, xx, y0, z1, xx, y1, z1, xx, y1, z0, -1, 0, 0, colR[L] * sr, colG[L] * s, colB[L], true);
+            else quad(xx, y0, z1, xx, y0, z0, xx, y1, z0, xx, y1, z1, 1, 0, 0, colR[L] * sr, colG[L] * s, colB[L], true);
           }
           tz = e;
         }

@@ -11,30 +11,52 @@
   // ---------- character ----------
   const person = new THREE.Group();
   root.add(person);
-  const COAT = 0xc0392b, PANTS = 0x2c3e50, SKIN = 0xf0c8a0, HAT = 0x2e86c1, BOOT = 0x3b2a20, SCARF = 0xf1c40f;
+  // Chunky, toy-like proportions: big round head, rounded body, short legs
+  const COAT = 0xff5a4e, PANTS = 0x3d5a9e, SKIN = 0xffd1a8, HAT = 0x3fa2ff, BOOT = 0x6b4430, SCARF = 0xffc93c, MITT = 0x3fd06a;
+  const { roundBox } = W;
   function limb(w, h, d, color, x, y, z) {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, z);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+    const m = new THREE.Mesh(roundBox(w, h, d, Math.min(w, d) * 0.45), mat(color));
     m.position.y = -h / 2;
     pivot.add(m);
     person.add(pivot);
     return pivot;
   }
-  const legL = limb(0.2, 0.75, 0.22, PANTS, -0.13, 0.8, 0);
-  const legR = limb(0.2, 0.75, 0.22, PANTS, 0.13, 0.8, 0);
-  box(0.22, 0.14, 0.3, BOOT, 0, -0.75, 0.04, legL.children[0]).position.y = -0.33;
-  box(0.22, 0.14, 0.3, BOOT, 0, -0.75, 0.04, legR.children[0]).position.y = -0.33;
-  box(0.5, 0.65, 0.32, COAT, 0, 0.78, 0, person);
-  box(0.54, 0.12, 0.36, SCARF, 0, 1.36, 0, person);
-  box(0.36, 0.34, 0.34, SKIN, 0, 1.44, 0, person);
-  box(0.4, 0.18, 0.38, HAT, 0, 1.74, 0, person);
-  const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 0), mat(0xffffff));
-  pom.position.set(0, 1.98, 0); person.add(pom);
-  const armL = limb(0.15, 0.6, 0.16, COAT, -0.33, 1.36, 0);
-  const armR = limb(0.15, 0.6, 0.16, COAT, 0.33, 1.36, 0);
-  box(0.16, 0.14, 0.18, 0xc0392b, 0, 0, 0, armL.children[0]).position.y = -0.34;
-  box(0.16, 0.14, 0.18, 0xc0392b, 0, 0, 0, armR.children[0]).position.y = -0.34;
+  const legL = limb(0.24, 0.55, 0.26, PANTS, -0.15, 0.62, 0);
+  const legR = limb(0.24, 0.55, 0.26, PANTS, 0.15, 0.62, 0);
+  box(0.3, 0.2, 0.4, BOOT, 0, 0, 0.05, legL.children[0]).position.y = -0.22;
+  box(0.3, 0.2, 0.4, BOOT, 0, 0, 0.05, legR.children[0]).position.y = -0.22;
+  const torso = new THREE.Mesh(roundBox(0.7, 0.66, 0.5, 0.2), mat(COAT));
+  torso.position.set(0, 0.86, 0); person.add(torso);
+  box(0.16, 0.16, 0.04, 0xffffff, 0, 0.72, 0.25, person); // coat button strip
+  const scarf = new THREE.Mesh(roundBox(0.74, 0.16, 0.56, 0.07), mat(SCARF));
+  scarf.position.set(0, 1.22, 0); person.add(scarf);
+  box(0.14, 0.34, 0.06, SCARF, 0.18, 0.92, 0.3, person).rotation.x = -0.15; // scarf tail
+  const head = new THREE.Group(); head.position.set(0, 1.52, 0); person.add(head);
+  head.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), mat(SKIN)));
+  [-0.12, 0.12].forEach(x => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), mat(0x23344d));
+    eye.position.set(x, 0.02, 0.32); eye.scale.set(1, 1.3, 0.6); head.add(eye);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), mat(0xff9e9e));
+    cheek.position.set(x * 1.6, -0.1, 0.28); cheek.scale.set(1, 0.7, 0.4); head.add(cheek);
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), mat(0xff8a6a));
+  nose.position.set(0, -0.04, 0.36); head.add(nose);
+  const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.385, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(HAT));
+  beanie.position.y = 0.04; beanie.rotation.x = -0.12; head.add(beanie);
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.07, 6, 16), mat(0xffffff));
+  brim.rotation.x = Math.PI / 2 - 0.12; brim.position.set(0, 0.06, 0.01); head.add(brim);
+  const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), mat(0xffffff));
+  pom.position.set(0, 0.48, -0.05); head.add(pom);
+  const armL = limb(0.18, 0.5, 0.2, COAT, -0.42, 1.12, 0);
+  const armR = limb(0.18, 0.5, 0.2, COAT, 0.42, 1.12, 0);
+  [armL, armR].forEach(a => {
+    const mitt = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), mat(MITT));
+    mitt.position.y = -0.3; a.children[0].add(mitt);
+  });
+  let popT = 0;            // squash-and-stretch "pop" when you equip something new
+  function pop() { popT = 0.6; }
 
   // ---------- equipment models (forward = +z) ----------
   // Each model can register moving parts in userData:
@@ -98,7 +120,7 @@
   }
   function lights(grp, w, y, z, size) {
     const s = size || 0.25;
-    [-1, 1].forEach(sd => { B(grp, s * 1.3, s * 1.1, 0.06, 0x2c3e50, sd * (w / 2 - s), y - s * 0.05, z); L(grp, s, s * 0.8, 0.06, 0xfff6d5, sd * (w / 2 - s), y, z + 0.03); });
+    [-1, 1].forEach(sd => { B(grp, s * 1.3, s * 1.1, 0.06, 0x4a6a9a, sd * (w / 2 - s), y - s * 0.05, z); L(grp, s, s * 0.8, 0.06, 0xfff6d5, sd * (w / 2 - s), y, z + 0.03); });
   }
   function grille(grp, w, h, y, z) {
     B(grp, w, h, 0.05, 0x2c2c2c, 0, y, z);
@@ -141,7 +163,7 @@
   models.shovel = (() => {
     const m = g();
     const shaft = B(m, 0.06, 0.06, 1.3, 0x9a6a3a, 0, 0.75, 0.55); shaft.rotation.x = 0.55;
-    B(m, 0.28, 0.06, 0.06, 0x2c3e50, 0, 1.05, 0.02); B(m, 0.06, 0.18, 0.06, 0x2c3e50, -0.13, 0.9, 0.02); B(m, 0.06, 0.18, 0.06, 0x2c3e50, 0.13, 0.9, 0.02);
+    B(m, 0.28, 0.06, 0.06, 0x4a6a9a, 0, 1.05, 0.02); B(m, 0.06, 0.18, 0.06, 0x4a6a9a, -0.13, 0.9, 0.02); B(m, 0.06, 0.18, 0.06, 0x4a6a9a, 0.13, 0.9, 0.02);
     B(m, 0.8, 0.32, 0.05, 0xa7b1ba, 0, 0, 1.25); B(m, 0.8, 0.04, 0.38, 0xa7b1ba, 0, 0, 1.06);
     [-1, 1].forEach(sd => B(m, 0.04, 0.2, 0.36, 0x8e979f, sd * 0.4, 0, 1.06));
     B(m, 0.12, 0.2, 0.12, 0x8e979f, 0, 0.05, 0.86);
@@ -151,7 +173,7 @@
   models.wide = (() => {
     const m = g();
     const shaft = B(m, 0.07, 0.07, 1.45, 0x9a6a3a, 0, 0.75, 0.5); shaft.rotation.x = 0.55;
-    B(m, 0.5, 0.06, 0.06, 0x2c3e50, 0, 1.05, -0.05);
+    B(m, 0.5, 0.06, 0.06, 0x4a6a9a, 0, 1.05, -0.05);
     const b = blade(m, 1.6, 0.45, 1.32, 0x2e86c1);
     b.children.slice(-2).forEach(a => { a.visible = false; });
     [-0.5, 0.5].forEach(x => { const s = B(m, 0.04, 0.04, 0.5, 0x555555, x, 0.25, 1.05); s.rotation.y = -x * 0.6; });
@@ -161,14 +183,14 @@
   models.blower = (() => {
     const m = g();
     B(m, 2.3, 0.62, 0.5, 0xd35400, 0, 0.05, 1.62);                    // auger housing
-    B(m, 2.36, 0.1, 0.56, 0x2c3e50, 0, 0.67, 1.62);
+    B(m, 2.36, 0.1, 0.56, 0x4a6a9a, 0, 0.67, 1.62);
     drum(m, 0.26, 2.1, 0xbdc3c7, 0, 0.32, 1.82, 6);                    // spinning auger, visible at the front
     B(m, 1.4, 0.55, 0.9, 0xe67e22, 0, 0.2, 1.0);                        // body
-    B(m, 0.8, 0.45, 0.6, 0x34495e, 0, 0.75, 0.95);                      // engine
+    B(m, 0.8, 0.45, 0.6, 0x5677a8, 0, 0.75, 0.95);                      // engine
     cyl(m, 0.09, 0.1, 0xc0392b, 0.25, 1.25, 0.9, 'y', 8);              // fuel cap
     B(m, 0.5, 0.25, 0.3, 0x2c2c2c, -0.3, 0.75, 0.6);                    // muffler
     const ch = new THREE.Group(); ch.position.set(0.55, 0.6, 1.45); ch.rotation.z = -0.45; m.add(ch);
-    B(ch, 0.3, 1.0, 0.3, 0xd35400, 0, 0, 0); const cap = B(ch, 0.36, 0.14, 0.45, 0x2c3e50, 0, 1.0, 0.08); cap.rotation.x = 0.5;
+    B(ch, 0.3, 1.0, 0.3, 0xd35400, 0, 0, 0); const cap = B(ch, 0.36, 0.14, 0.45, 0x4a6a9a, 0, 1.0, 0.08); cap.rotation.x = 0.5;
     [-1, 1].forEach(sd => { const h = B(m, 0.06, 0.06, 1.0, 0x95a5a6, sd * 0.38, 0.75, 0.42); h.rotation.x = -0.65; });
     B(m, 0.86, 0.07, 0.07, 0x2c2c2c, 0, 1.08, -0.02);
     L(m, 0.22, 0.12, 0.05, 0xfff6d5, 0, 0.95, 1.26);
@@ -185,7 +207,7 @@
     B(m, 0.65, 0.14, 0.6, 0x222222, 0, 0.97, -0.6); B(m, 0.65, 0.6, 0.12, 0x222222, 0, 1.05, -0.92); // seat
     const sw = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 6, 14), mat(0x222222));
     sw.position.set(0, 1.55, -0.05); sw.rotation.x = -1.0; m.add(sw); cyl(m, 0.03, 0.5, 0x555555, 0, 1.33, 0.05, 'y', 6).rotation.x = 0.55;
-    [-0.6, 0.6].forEach(x => B(m, 0.08, 1.3, 0.08, 0x2c3e50, x, 0.95, -1.0)); B(m, 1.28, 0.08, 0.08, 0x2c3e50, 0, 2.2, -1.0); // roll bar
+    [-0.6, 0.6].forEach(x => B(m, 0.08, 1.3, 0.08, 0x4a6a9a, x, 0.95, -1.0)); B(m, 1.28, 0.08, 0.08, 0x4a6a9a, 0, 2.2, -1.0); // roll bar
     beacon(m, 0, 2.28, -1.0, 1.1);
     wheel(m, -0.72, -0.85, 0.45, 0.34); wheel(m, 0.72, -0.85, 0.45, 0.34);
     wheel(m, -0.62, 0.6, 0.3, 0.24); wheel(m, 0.62, 0.6, 0.3, 0.24);
@@ -228,11 +250,11 @@
     stack(m, -1.1, 3.3, -4.2, 1.5, 0.14); stack(m, 1.1, 3.3, -4.2, 1.5, 0.14);
     wheels(m, [-1.4, 1.4], [-4.4, -2.8, 0.9], 0.78, 0.55);
     B(m, 7, 2.3, 1.4, 0xd35400, 0, 0.05, 3.3);                          // drum housing
-    B(m, 7.1, 0.15, 1.6, 0x2c3e50, 0, 2.35, 3.3);
+    B(m, 7.1, 0.15, 1.6, 0x4a6a9a, 0, 2.35, 3.3);
     drum(m, 0.95, 6.6, 0xbdc3c7, 0, 1.05, 4.05, 14);                    // the big spinning drum
     [-3.45, 3.45].forEach(x => B(m, 0.12, 2.2, 1.6, 0xd35400, x, 0.05, 3.9));
     const ch = new THREE.Group(); ch.position.set(0.6, 2.2, 3.0); m.add(ch);
-    const tube = B(ch, 0.8, 3.0, 0.8, 0x2c3e50, 0, 0, 0); tube.rotation.z = -0.5;
+    const tube = B(ch, 0.8, 3.0, 0.8, 0x4a6a9a, 0, 0, 0); tube.rotation.z = -0.5;
     m.userData.chute = ch;
     return m;
   })();
@@ -248,9 +270,9 @@
     const eng = new THREE.Group(); eng.position.set(0, 4.2, -1.8); eng.rotation.x = 0.12; m.add(eng);
     cyl(eng, 1.35, 4.6, 0xd0d6db, 0, 0, 0, 'z', 16, 1.1);
     cyl(eng, 1.42, 0.35, 0x95a5a6, 0, 0, 2.2, 'z', 16);
-    cyl(eng, 0.75, 1.2, 0x34495e, 0, 0, -2.8, 'z', 12, 0.95);            // exhaust cone
+    cyl(eng, 0.75, 1.2, 0x5677a8, 0, 0, -2.8, 'z', 12, 0.95);            // exhaust cone
     const fan = new THREE.Group(); fan.position.set(0, 0, 2.3); eng.add(fan);
-    cyl(fan, 0.3, 0.2, 0x2c3e50, 0, 0, 0.05, 'z', 10);
+    cyl(fan, 0.3, 0.2, 0x4a6a9a, 0, 0, 0.05, 'z', 10);
     for (let i = 0; i < 8; i++) { const h = new THREE.Group(); h.rotation.z = i * Math.PI / 4; fan.add(h); const bl = B(h, 0.14, 1.15, 0.05, 0x3d4b58, 0, 0.12, 0); bl.rotation.y = 0.5; }
     m.userData.spin.push({ o: fan, axis: 'z', rate: 25, when: 'work' });
     [-1, 1].forEach(sd => B(m, 0.1, 0.3, 4, 0xf1c40f, sd * 1.71, 1.25, -2.5));
@@ -276,10 +298,10 @@
     beacon(m, -1.8, 7.0, 1.6, 1.3); beacon(m, 1.8, 7.0, 1.6, 1.3);
     stack(m, -2.6, 7.9, -8.6, 2.2, 0.35, 0.92); stack(m, 2.6, 7.9, -8.6, 2.2, 0.35, 0.92);   // steam vents
     stack(m, 0, 4.3, -7, 3.2, 0.3, 0.92);
-    B(m, 14, 2.4, 2.4, 0x2c3e50, 0, 0, 5.0);                          // intake scoop
+    B(m, 14, 2.4, 2.4, 0x4a6a9a, 0, 0, 5.0);                          // intake scoop
     B(m, 14.2, 0.3, 2.6, 0xe67e22, 0, 2.4, 5.0);
     drum(m, 0.9, 13.4, 0xbdc3c7, 0, 1.0, 6.1, 20);
-    [-7, 7].forEach(x => B(m, 0.2, 2.6, 2.4, 0x2c3e50, x, 0, 5.4));
+    [-7, 7].forEach(x => B(m, 0.2, 2.6, 2.4, 0x4a6a9a, x, 0, 5.4));
     return m;
   })();
 
@@ -290,7 +312,7 @@
     for (let z = -12; z <= 4; z += 4) B(m, 10.7, 4.6, 0.15, 0xd4ac0d, 0, 4.0, z);           // panel seams
     [-1, 1].forEach(sd => { for (let i = 0; i < 6; i++) B(m, 0.12, 0.35, 2.2, i % 2 ? 0x1c1c1c : 0xf1c40f, sd * 5.33, 8.2, -11 + i * 2.6); });
     B(m, 8, 1.2, 9, 0x7f8c8d, 0, 9.2, -6);
-    cab(m, 7, 4.2, 6, 0x2c3e50, 0, 9.2, 0);
+    cab(m, 7, 4.2, 6, 0x4a6a9a, 0, 9.2, 0);
     lights(m, 6.6, 11.5, 3.02, 0.5);
     L(m, 5, 0.3, 0.3, 0xfff6d5, 0, 13.6, 1.5);                          // floodlight bar
     rail(m, -5, 5, 9.2, -10.4, 1.2); ladder(m, 5.4, 3.6, -1, 5.6);
@@ -324,7 +346,7 @@
       new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.12, depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.15; m.add(glow);
     m.userData.beam = beam; m.userData.ring = ring; m.userData.ring2 = ring2;
-    B(m, 0.16, 0.08, 0.26, 0x2c3e50, 0.33, 0.95, 0.3); L(m, 0.05, 0.03, 0.05, 0xff4d4d, 0.33, 1.03, 0.38);   // remote control
+    B(m, 0.16, 0.08, 0.26, 0x4a6a9a, 0.33, 0.95, 0.3); L(m, 0.05, 0.03, 0.05, 0xff4d4d, 0.33, 1.03, 0.38);   // remote control
     return m;
   })();
   Object.keys(models).forEach(k => { models[k].visible = false; root.add(models[k]); });
@@ -434,8 +456,25 @@
     if (holding || tl.kind === 'ride') { armL.rotation.x = armR.rotation.x = -1.0 + Math.sin(walkPhase * 2) * 0.05; }
     else if (tl.id === 'hands' && mag > 0.08) { armL.rotation.x = -1.3 + Math.sin(t * 12) * 0.4; armR.rotation.x = -1.3 - Math.sin(t * 12) * 0.4; }
     else { armL.rotation.x = -sw * 0.6; armR.rotation.x = sw * 0.6; }
+    // Squash and stretch: a little bounce in every step, a springy pop when equipping
+    const bounce = tl.kind === 'walk' || tl.kind === 'orbital' ? Math.abs(Math.sin(walkPhase)) * Math.min(1, speed * 0.6) : 0;
+    let sq = 1 + bounce * 0.07 - (mag > 0.08 && speed < 0.3 ? 0.04 * Math.abs(Math.sin(t * 10)) : 0);
+    person.position.y = (tl.kind === 'ride' ? 0.75 : 0) + bounce * 0.1;
+    head.rotation.z = Math.sin(walkPhase) * 0.08 * Math.min(1, speed);
+    let rs = 1;
+    if (popT > 0) {
+      popT = Math.max(0, popT - dt);
+      const k = popT / 0.6;
+      rs = 1 + Math.sin((1 - k) * Math.PI * 3) * 0.18 * k;
+    }
+    person.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+    root.scale.set(rs, 2 - rs, rs);
     const mdl = models[tl.id];
-    if (tl.kind === 'vehicle' || tl.kind === 'ride') mdl.position.y = mag > 0.08 ? Math.sin(t * 30) * 0.03 : 0;
+    if (tl.kind === 'vehicle' || tl.kind === 'ride') {
+      // engine rumble while working, a little squash over bumps
+      mdl.position.y = mag > 0.08 ? Math.abs(Math.sin(t * 22)) * 0.06 : Math.sin(t * 40) * 0.008;
+      mdl.scale.y = 1 + (mag > 0.08 ? Math.sin(t * 22) * 0.015 : 0);
+    }
     if (tl.id === 'orbital') {
       mdl.userData.beam.material.opacity = 0.22 + Math.sin(t * 8) * 0.06;
       mdl.userData.ring.rotation.z = t;
@@ -470,5 +509,5 @@
     if (zi !== zoneIdx) { if (zoneIdx !== -1) SNOW.ui.zoneBanner(zi); zoneIdx = zi; }
   }
 
-  SNOW.player = { init, update, equipVisuals, pos, get zone() { return zoneIdx; } };
+  SNOW.player = { init, update, equipVisuals, pop, pos, get zone() { return zoneIdx; } };
 })();
