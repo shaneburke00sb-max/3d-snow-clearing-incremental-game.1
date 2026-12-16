@@ -184,28 +184,71 @@
   const mini = $('minimap'), mctx = mini.getContext('2d');
   let img = null, zoneRGB = null, mapChanged = true;
   const bigMap = $('bigmap'), bctx = bigMap.getContext('2d');
+  let blockZone = null, blockEdge = null, blockRiver = null;
+  const labels = [], pinsMini = [], pinsBig = [];
   function initMap() {
-    const BN = S().BN;
+    const BN = S().BN, M = C.worldSize, mpb = M / BN, T = SNOW.terrain, zm = T.zoneMap;
     mini.width = mini.height = BN;
     img = mctx.createImageData(BN, BN);
     zoneRGB = C.zones.map(z => { const c = new THREE.Color(z.map); return [c.r * 255, c.g * 255, c.b * 255]; });
+    // zone of each 4 m block, district borders (where a neighbour block is in another zone) and the river
+    blockZone = new Uint8Array(BN * BN); blockEdge = new Uint8Array(BN * BN); blockRiver = new Uint8Array(BN * BN);
+    for (let bz = 0; bz < BN; bz++) for (let bx = 0; bx < BN; bx++) {
+      const cx = bx * mpb + mpb / 2, cz = bz * mpb + mpb / 2;
+      blockZone[bz * BN + bx] = zm[(cz | 0) * M + (cx | 0)];
+      if (Math.abs(cx - T.features.riverX(cz)) < 9) blockRiver[bz * BN + bx] = 1;
+    }
+    for (let bz = 0; bz < BN; bz++) for (let bx = 0; bx < BN; bx++) {
+      const z = blockZone[bz * BN + bx];
+      if ((bx + 1 < BN && blockZone[bz * BN + bx + 1] !== z) || (bz + 1 < BN && blockZone[(bz + 1) * BN + bx] !== z)) blockEdge[bz * BN + bx] = 1;
+    }
+    for (let b = 0; b < BN * BN; b++) { S().blockDirty[b] = 1; S().blockDirtyList.push(b); }
+    // district name labels on the big map, at each district's centre
+    const sums = C.zones.map(() => [0, 0, 0]);
+    for (let b = 0; b < BN * BN; b++) { const z = blockZone[b], q = sums[z]; q[0] += b % BN; q[1] += (b / BN) | 0; q[2]++; }
+    const LABEL_AT = { 0: null, 1: [0.5, 0.468], 2: [0.36, 0.33] }; // yard too small to label; Maple nudged above the yard; Park moved clear of Maple
+    const bigRot = $('bigmap-dot').parentNode, miniRot = $('map-dot').parentNode;
+    C.zones.forEach((z, i) => {
+      if (LABEL_AT[i] === null || !sums[i][2]) return;
+      const at = LABEL_AT[i] || [sums[i][0] / sums[i][2] / BN, sums[i][1] / sums[i][2] / BN];
+      const el = document.createElement('span'); el.className = 'map-label'; el.textContent = z.name;
+      el.style.left = at[0] * 100 + '%'; el.style.top = at[1] * 100 + '%';
+      bigRot.appendChild(el); labels.push(el);
+    });
+    for (let i = 0; i < 3; i++) {
+      const a = document.createElement('i'); a.className = 'qpin small'; miniRot.appendChild(a); pinsMini.push(a);
+      const b = document.createElement('i'); b.className = 'qpin'; bigRot.appendChild(b); pinsBig.push(b);
+    }
+  }
+  // Quest pins on both maps (area jobs only: they have a place)
+  function drawPins() {
+    const areas = SNOW.quests ? SNOW.quests.active.filter(o => o.type === 'area' && !o.done) : [];
+    for (let i = 0; i < 3; i++) {
+      const a = areas[i];
+      [pinsMini[i], pinsBig[i]].forEach((el, k) => {
+        if (!a) { el.style.display = 'none'; return; }
+        el.style.display = 'flex';
+        el.style.left = a.x / C.worldSize * 100 + '%'; el.style.top = a.z / C.worldSize * 100 + '%';
+        if (k === 1) el.textContent = SNOW.quests.PEOPLE[a.from].face;
+      });
+    }
   }
   function updateMapPixels() {
     const sn = S(), list = sn.blockDirtyList;
     if (!list.length) return;
-    const BN = sn.BN, M = C.worldSize, d = img.data, zm = SNOW.terrain.zoneMap;
-    const mPerBlock = M / BN;
+    const BN = sn.BN, d = img.data;
     for (let k = 0; k < list.length; k++) {
       const b = list[k];
       sn.blockDirty[b] = 0;
-      const bx = b % BN, bz = (b / BN) | 0;
       const tot = sn.blockTotal[b];
       let r, g, bl;
-      if (!tot) { r = 85; g = 92; bl = 104; }
+      if (blockEdge[b]) { r = 35; g = 52; bl = 77; }              // district border line
+      else if (!tot) { r = 120; g = 128; bl = 145; }             // buildings
       else {
-        const z = zoneRGB[zm[((bz * mPerBlock + 2) | 0) * M + ((bx * mPerBlock + 2) | 0)]];
-        const f = sn.blockLeft[b] / tot * 0.75; // snowy areas keep a faint tint of their zone colour
-        r = z[0] + (250 - z[0]) * f; g = z[1] + (252 - z[1]) * f; bl = z[2] + (255 - z[2]) * f;
+        // cleared ground shows the district's full colour; snow is a pale version of it
+        const z = blockRiver[b] ? [70, 180, 255] : zoneRGB[blockZone[b]];
+        const f = sn.blockLeft[b] / tot * 0.62;
+        r = z[0] + (255 - z[0]) * f; g = z[1] + (255 - z[1]) * f; bl = z[2] + (255 - z[2]) * f;
       }
       const o = b * 4;
       d[o] = r; d[o + 1] = g; d[o + 2] = bl; d[o + 3] = 255;
@@ -221,6 +264,7 @@
       if (!$('map-panel').hidden) drawBig();
       mapChanged = false;
     }
+    drawPins();
     const px = state.x / C.worldSize * 100, pz = state.z / C.worldSize * 100;
     dot.style.left = bigDot.style.left = px + '%';
     dot.style.top = bigDot.style.top = pz + '%';

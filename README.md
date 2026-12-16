@@ -28,9 +28,11 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
   upgrade each machine's speed, power and width, and hire workers who clear snow near you while you play.
 - Townspeople send you **messages** (💬) asking for help: dig out a house, a car, a plane… Finish the job and
   claim the reward. A gold pin shows where to go.
-- The town spreads out in rings: Your Yard → Maple Street → Frozen Park → Town Square → Rail Yard → Airport
-  → The Glacier Fields. Farther out, the snow is deeper but worth far more.
-- Click the minimap to see the whole town and how much of each area you've cleared.
+- The town is split into 7 districts with clear borders: your fenced Yard sits inside Maple Street, which sits in
+  Frozen Park. Main Street divides the park from Town Square, a highway separates the Airport, a railway marks the
+  Rail Yard, and a frozen river cuts off The Glacier Fields. Striped marker poles stand along every border.
+  Snow is deeper but worth far more in the later districts.
+- Click the minimap to see the whole town, each district's name and progress, and gold pins for job locations.
 - Progress saves automatically in your browser. To start over, open the ☰ menu and choose **Reset save**.
 - If the game feels slow, open the ☰ menu and set **Graphics** to **Low** or **Fast** (turns shadows down or off).
   The game also lowers it by itself on slow devices until you pick a setting.

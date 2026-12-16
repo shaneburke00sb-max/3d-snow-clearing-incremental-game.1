@@ -242,6 +242,28 @@
     rock: () => [{ parts: [
       { geo: new THREE.DodecahedronGeometry(0.5, 0), m: mtx(0, 0.25, 0, 1, 0.75, 1), c: 0xa3aec2 },
       { geo: new THREE.DodecahedronGeometry(0.36, 0), m: mtx(0.05, 0.5, 0, 1, 0.45, 1), c: SNOWC }] }],
+    // Picket fence segment (4 m long, scaled to the segment)
+    fence: () => [{ parts: (() => {
+      const p = [rbx(1, 0.08, 0.6, 0, 0.3, 0, 0xfff6e8), rbx(1, 0.08, 0.6, 0, 0.72, 0, 0xfff6e8)];
+      for (let i = 0; i < 6; i++) p.push(rbx(0.09, 1, 0.8, -0.42 + i * 0.168, 0, 0, 0xffffff));
+      p.push(bx(1.0, 0.06, 0.9, 0, 1.0, 0, SNOWC));
+      return p;
+    })() }],
+    // Border stake: red/white striped pole with a flag in the colour of the district beyond (tinted per zone)
+    stake: () => [
+      { parts: (() => {
+        const p = [];
+        for (let i = 0; i < 6; i++) p.push(bx(0.14, 1 / 6, 0.14, 0, i / 6, 0, i % 2 ? 0xffffff : 0xff4b4b));
+        p.push({ geo: new THREE.SphereGeometry(0.16, 8, 6), m: mtx(0, 1.0, 0, 1, 0.12, 1), c: 0xffffff });
+        return p;
+      })() },
+      { parts: [rbx(0.9, 0.12, 0.06, 0.5, 0.84, 0, 0xffffff)], tint: C.zones.map(z => z.map) }
+    ],
+    // Street lamp: tall pole, arm and a warm lamp head
+    lamp: () => [{ parts: [
+      rbx(0.25, 6.2, 0.25, 0, 0, 0, 0x5b6b86), rbx(0.18, 0.18, 1.6, 0, 6.0, 0.7, 0x5b6b86),
+      rbx(0.6, 0.3, 0.8, 0, 5.75, 1.45, 0x3d4a5e), rbx(0.45, 0.1, 0.6, 0, 5.68, 1.45, 0xfff1a8),
+      rbx(0.32, 0.12, 0.32, 0, 6.2, 0, SNOWC), rbx(0.62, 0.1, 0.82, 0, 6.05, 1.45, SNOWC)] }],
     icespike: () => [{ parts: [
       { geo: new THREE.ConeGeometry(0.35, 1.6, 5), m: mtx(0, 0.8, 0, 1), c: 0x7fd6ff },
       { geo: new THREE.ConeGeometry(0.2, 1.0, 5), m: mtx(0.3, 0.5, 0.15, 1, 1, 1, 0, 0.3, -0.3), c: 0xb6ecff }] }]
@@ -284,7 +306,7 @@
         im.castShadow = true; im.receiveShadow = true;
         im.frustumCulled = false;
         list.forEach((p, i) => {
-          const uniform = p.type === 'pine' || p.type === 'deadtree' || p.type === 'rock' || p.type === 'icespike';
+          const uniform = p.type === 'pine' || p.type === 'deadtree' || p.type === 'rock' || p.type === 'icespike' || p.type === 'stake' || p.type === 'lamp';
           const ry = uniform ? p.rot : (p.rot ? Math.PI / 2 : 0);
           e.set(0, ry, 0); q.setFromEuler(e);
           v.set(p.x, 0, p.z);

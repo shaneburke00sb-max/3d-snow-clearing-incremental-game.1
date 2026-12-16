@@ -19,7 +19,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, per-machine upgrades, workers, save settings |
 | `js/workers.js` | Hired helpers: pick snowy spots near you, sweep in rows, earn money (only while the game is open) |
 | `js/quests.js` | Messages from townspeople: scripted intro + random jobs, progress, rewards, world pins, off-screen arrows |
-| `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, zone rings, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
+| `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, districts + borders, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
 | `js/world.js` | Renderer, fixed isometric ortho camera that follows the player, lights + sun shadows, graphics quality setting, ground texture, instanced props in 128 m sectors, particles, ambient snowfall |
 | `js/snow.js` | Depth array (Uint8, 4 MB), generation, totals per zone / minimap block, chunk meshes (32×32 tiles) with snow shading, `clearFootprint()` |
 | `js/save.js` | Game state + IndexedDB save/load/reset |
@@ -34,9 +34,13 @@ Load order matters (see `index.html`): config → terrain → world → snow →
 ## What's built (v2)
 - [x] **World**: 1,024 × 1,024 m, 0.5 m tiles → 4,194,304 tiles (3.8 M with snow; the rest is under buildings).
       Generated from a fixed seed at startup in ~0.6 s, so everyone gets the same town and no data is downloaded.
-- [x] **7 zones** in rings around your house, each deeper and worth more:
-      Your Yard ($20/m³) → Maple Street ($50) → Frozen Park ($100) → Town Square ($320) → Rail Yard ($1,000)
-      → Airport ($3,200) → The Glacier Fields ($10,000). Ground underneath is revealed as you clear: grass,
+- [x] **7 districts** with defined borders (replaced the old rings in save version 3, so older saves were reset):
+      Your Yard ($20/m³, fenced with gates) inside Maple Street ($50, ring road) inside Frozen Park ($220);
+      Main Street (x≈600) splits the park from Town Square ($800); a highway with streetlights (z≈250) bounds the
+      Airport ($16,000) to the north; a railway (z≈764) bounds the Rail Yard ($3,000) to the south; a frozen river
+      with rocky banks and trees (x≈292) cuts off The Glacier Fields ($150,000) to the west. Striped marker poles
+      with district-coloured flags every ~12 m along each border. Border shapes are in `terrain.js` (`riverX`,
+      `hwyZ`, `railZ`, `MAIN_X0`, `MAPLE`, `YARD`). Ground underneath is revealed as you clear: grass,
       roads with lane markings, sidewalks, your driveway, park paths, frozen ponds, plaza tiles, rail tracks,
       runways, tundra.
 - [x] **Props**: houses, garages, shops, parked cars, pine trees, freight cars, sheds, hangars, planes, a control
@@ -65,6 +69,8 @@ Load order matters (see `index.html`): config → terrain → world → snow →
       clear X% of your current zone, or earn $X. Area jobs show a bobbing gold pin + ring in the world and an
       arrow at the screen edge when off-screen. Finished jobs are claimed in Messages (coins fly to the counter);
       people reply with a thank-you. A banner slides in at the top when a message arrives or a job is done.
+- [x] **Map**: minimap + big map coloured by district (pale = snow, full colour = cleared), dark border lines,
+      the river in blue, district name labels, and gold quest pins (with the person's face) for every open area job.
 - [x] **Goal tracking**: % of all snow cleared + tiles left, minimap (click for big map with per-zone %),
       zone banner when you enter a zone, bonus money when a zone is 99.5% cleared, victory screen at 100%.
 - [x] **Saving**: IndexedDB. Progress record + only the 1 KB chunks you've changed, every 10 s and when the tab
@@ -107,19 +113,19 @@ Load order matters (see `index.html`): config → terrain → world → snow →
 ## Pacing
 `node`-based economy model (clears zones in order at ~35% efficiency, buys whichever upgrade/worker gives the most
 clearing per $, but saves up for the next machine; workers at ~40% efficiency; quest rewards ~+20% income):
-roughly **13 hours** of focused play to clear everything; real play is likely 18–30 hours. Model timeline:
-Blower ~0.5 h, Ride-on ~1.5 h, Plow Truck ~3.4 h, Rotary ~6.3 h, Jet ~9 h, Megarig ~10.9 h, Titan ~12 h,
-Orbital ~13 h. About 90 upgrades and 11 workers bought along the way.
+roughly **14 hours** of focused play to clear everything; real play is likely 20–30 hours. Model timeline:
+Blower ~0.5 h, Ride-on ~1.5 h, Plow Truck ~3.1 h, Rotary ~6.2 h, Jet ~9.7 h, Megarig ~12 h, Titan ~12.9 h,
+Orbital ~13.6 h, all clear ~13.75 h.
 
 ## Tuning
 Everything is in `js/config.js`:
-- Zones: `rMax` (ring size), `depth` (m of snow), `value` ($ per m³).
+- Zones: `depth` (m of snow), `value` ($ per m³).
 - Tools: `price`, `width`, `length`, `speed`, `power` (m of snow per second), `push` (deep-snow resistance), `view`.
 - Per-machine upgrades: `toolUpgrades` (`per`, `base`, `growth`, `max`) and `toolUpgradeMinBase`.
 - Workers: `workers` (`tool`, `price`, `growth`, `max`) and `workerRange`.
 - Quest texts, people and reward sizes are in `js/quests.js`. `zoneBonusFraction`, `zoneCompleteAt`.
 - `snowVisualScale` only changes how tall snow is drawn (gameplay/money unaffected).
-- Changing `seed`, `worldSize`, `tile`, zones' `rMax` or `depth` changes the world → bump `saveVersion` and `dbName`.
+- Changing `seed`, `worldSize`, `tile`, zones' `depth`, or the border shapes in `terrain.js` changes the world → bump `saveVersion` and `dbName`.
 
 ## Known limitations / ideas for next
 1. Big machines' blades can clip through houses (collision uses a capped body radius so they fit between buildings).

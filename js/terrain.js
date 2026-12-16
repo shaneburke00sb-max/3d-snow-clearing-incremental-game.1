@@ -53,12 +53,32 @@ SNOW.buildTerrain = function () {
   }
   const rr = (a, b) => a + (b - a) * rng();
 
-  // ---------- zones ----------
+  // ---------- districts ----------
+  // The town is split by real features, not rings:
+  //   Frozen River (west)  -> The Glacier Fields beyond it
+  //   Highway (north)      -> Airport beyond it
+  //   Railway (south)      -> Rail Yard beyond it
+  //   Main Street (x=600)  -> Town Square to the east
+  //   Ring Road square     -> Maple Street inside it, your fenced Yard in the middle
+  //   Frozen Park wraps around Maple Street between the river, highway, railway and Main Street.
   const ZN = C.zones.length;
+  const riverX = z => 292 + 22 * Math.sin(z / 97) + 12 * Math.sin(z / 41 + 1);
+  const RIVER_HW = 12;
+  const hwyZ = x => 250 + 10 * Math.sin(x / 150);
+  const HWY_HW = 8;
+  const railZ = x => 764 + 8 * Math.sin(x / 130 + 2);
+  const RAIL_HW = 10;
+  const MAIN_X0 = 600, MAIN_X1 = 610;
+  const MAPLE = { x0: 432, x1: 600, z0: 430, z1: 602 }, RING = 10;
+  const YARD = { x0: 488, x1: 540, z0: 486, z1: 542 };
+  const inBox = (b, x, z) => x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1;
   function zoneAtM(x, z) {
-    const r = Math.hypot(x - CX, z - CZ) + (sample(warpGrid, x, z) - 0.5) * 44;
-    for (let i = 0; i < ZN - 1; i++) if (r < C.zones[i].rMax) return i;
-    return ZN - 1;
+    if (x < riverX(z) - RIVER_HW) return 6;                // glacier, west of the river
+    if (z < hwyZ(x) - HWY_HW) return 5;                    // airport, north of the highway
+    if (z >= railZ(x) - RAIL_HW) return 4;                 // rail yard, from the railway south
+    if (inBox(YARD, x, z)) return 0;
+    if (inBox(MAPLE, x, z)) return 1;
+    return x < MAIN_X0 ? 2 : 3;                            // park west of Main Street, town east
   }
   const zoneMap = new Uint8Array(M * M);
   for (let z = 0; z < M; z++) for (let x = 0; x < M; x++) zoneMap[z * M + x] = zoneAtM(x + 0.5, z + 0.5);
@@ -70,13 +90,14 @@ SNOW.buildTerrain = function () {
   const mod = (a, n) => ((a % n) + n) % n;
   const STREET = 64, ROADW = 8;
   function streetCoord(v) { return mod(v - CX + STREET / 2, STREET); } // 0..8 = road, centre at 512 is mid-block
+  const RUNWAYS = [{ z0: 58, z1: 94 }, { z0: 158, z1: 194 }];
 
   for (let z = 0; z < M; z++) {
     for (let x = 0; x < M; x++) {
       const zi = zoneMap[z * M + x];
       const sx = streetCoord(x), sz = streetCoord(z);
       let g = GT.GRASS;
-      if (zi <= 1 || zi === 3) {
+      if (zi === 1 || zi === 3) {
         const onRoadX = sx < ROADW, onRoadZ = sz < ROADW;
         if (onRoadX || onRoadZ) {
           g = GT.ROAD;
@@ -85,28 +106,39 @@ SNOW.buildTerrain = function () {
         } else if (sx < 10 || sx >= 62 || sz < 10 || sz >= 62) g = GT.SIDEWALK;
         else if (zi === 3) g = (mod(x >> 1, 2) ^ mod(z >> 1, 2)) ? GT.PLAZA : GT.PLAZA2;
       } else if (zi === 2) {
-        if (sample(pondGrid, x, z) > 0.66) g = GT.ICE;
+        if (sample(pondGrid, x, z) > 0.68) g = GT.ICE;
         else if (Math.abs(sample(pathGrid, x, z) - 0.5) < 0.012) g = GT.PATH;
       } else if (zi === 4) {
         const t = mod(z, 10);
         g = (t === 3 || t === 6) ? GT.RAIL : GT.GRAVEL;
       } else if (zi === 5) {
         g = GT.TARMAC;
-        const ax = Math.abs(x - CX), az = Math.abs(z - CZ);
-        const inRunZ = az >= 362 && az < 398, inRunX = ax >= 362 && ax < 398;
-        if (inRunZ || inRunX) {
+        for (const r of RUNWAYS) if (z >= r.z0 && z < r.z1 && x > 340 && x < 1000) {
           g = GT.RUNWAY;
-          if ((inRunZ && Math.abs(az - 380) < 1 && mod(x, 20) < 10) || (inRunX && Math.abs(ax - 380) < 1 && mod(z, 20) < 10)) g = GT.WHITE;
+          if (Math.abs(z - (r.z0 + r.z1) / 2) < 1 && mod(x, 20) < 10) g = GT.WHITE;
         }
       } else if (zi === 6) {
         g = sample(pathGrid, x, z) > 0.62 ? GT.ROCKY : GT.TUNDRA;
       }
+      // Border features
+      const rd = x - riverX(z);
+      if (Math.abs(rd) < RIVER_HW - 2) g = GT.ICE;                       // the frozen river
+      else if (Math.abs(rd) < RIVER_HW) g = GT.ROCKY;                    // its stony banks
+      else if (rd > 0) {
+        const hz = z - hwyZ(x), rz = z - railZ(x);
+        if (Math.abs(hz) < HWY_HW) g = Math.abs(hz) < 0.6 && mod(x, 8) < 4 ? GT.LINE : GT.ROAD;      // highway
+        else if (Math.abs(hz) < HWY_HW + 2) g = GT.SIDEWALK;
+        else if (Math.abs(rz) < RAIL_HW) g = Math.abs(Math.abs(rz) - 3) < 0.7 ? GT.RAIL : GT.GRAVEL; // railway
+        else if (x >= MAIN_X0 && x < MAIN_X1 && hz > 0 && rz < 0) g = Math.abs(x - 605) < 0.6 && mod(z, 8) < 4 ? GT.LINE : GT.ROAD; // Main Street
+        else if (inBox(MAPLE, x, z) && !inBox({ x0: MAPLE.x0 + RING, x1: MAPLE.x1 - RING, z0: MAPLE.z0 + RING, z1: MAPLE.z1 - RING }, x, z)) g = GT.ROAD; // Ring Road
+        else if (inBox(YARD, x, z)) g = GT.GRASS;
+      }
       groundMap[z * M + x] = g;
     }
   }
-  // Your driveway + path
-  for (let z = CZ - 6; z < CZ + 22; z++) for (let x = CX + 8; x < CX + 14; x++) groundMap[z * M + x] = GT.DRIVE;
-  for (let z = CZ - 4; z < CZ + 22; z++) for (let x = CX - 1; x < CX + 1; x++) if (mod(z, 3) < 2) groundMap[z * M + x] = GT.PATH;
+  // Your driveway (out through the yard gate to the street) + front path
+  for (let z = CZ - 6; z < CZ + 32; z++) for (let x = CX + 8; x < CX + 14; x++) groundMap[z * M + x] = GT.DRIVE;
+  for (let z = CZ - 4; z < CZ + 30; z++) for (let x = CX - 1; x < CX + 1; x++) if (mod(z, 3) < 2) groundMap[z * M + x] = GT.PATH;
 
   // ---------- props + colliders ----------
   // Collider: box {x,z,hw,hd} or circle {x,z,r}. Spatial hash in 16 m cells.
@@ -228,18 +260,77 @@ SNOW.buildTerrain = function () {
     if (r < 0.25) tryBox('hangar', x, z, rr(36, 46), rr(26, 32), rr(12, 15), rng() < 0.5 ? 1 : 0, 0, 6);
     else if (r < 0.6) tryBox('plane', x, z, 28, 26, 6, rng() < 0.5 ? 1 : 0, (rng() * 6) | 0, 4);
   }
-  (function () {
-    for (let k = 0; k < 200; k++) {
-      const a = rng() * Math.PI * 2, x = CX + Math.cos(a) * 345, z = CZ + Math.sin(a) * 345;
-      if (zoneAt(x, z) === 5 && tryBox('tower', x, z, 8, 8, 26, 0, 0, 4)) break;
-    }
-  })();
+  tryBox('tower', 655, 126, 8, 8, 26, 0, 0, 4);
   // Glacier rocks and ice spikes
   for (let i = 0; i < 2500; i++) {
     const x = rr(8, M - 8), z = rr(8, M - 8);
     if (zoneAt(x, z) !== 6) continue;
     const s = rr(1.5, 5);
     if (!overlaps(x, z, s, s, 2) && !nearStart(x, z, 10)) addRound(rng() < 0.6 ? 'rock' : 'icespike', x, z, s * 0.8, s, 0);
+  }
+
+  // Picket fence around your yard, with gaps for the driveway, front path and side gates
+  (function () {
+    const SEG = 4;
+    const gaps = [[CX - 3, CX + 3], [CX + 6, CX + 16]];       // front path, driveway (south side)
+    const inGap = (v, list) => list.some(g => v > g[0] && v < g[1]);
+    for (let x = YARD.x0; x < YARD.x1; x += SEG) {
+      const mx = x + SEG / 2;
+      addBox('fence', mx, YARD.z0, SEG, 0.3, 1.3, 0, 0, { keepSnow: true });
+      if (!inGap(mx, gaps)) addBox('fence', mx, YARD.z1, SEG, 0.3, 1.3, 0, 0, { keepSnow: true });
+    }
+    const side = [[CZ + 10, CZ + 18]];                         // side gates
+    for (let z = YARD.z0; z < YARD.z1; z += SEG) {
+      const mz = z + SEG / 2;
+      if (!inGap(mz, side)) { addBox('fence', YARD.x0, mz, SEG, 0.3, 1.3, 1, 0, { keepSnow: true }); addBox('fence', YARD.x1, mz, SEG, 0.3, 1.3, 1, 0, { keepSnow: true }); }
+    }
+  })();
+
+  // Border stakes: striped poles every ~12 m along every district border, tall enough to stand above the
+  // deeper snow, with a flag in the colour of the district on the far side (tint = zone index)
+  (function () {
+    const pts = [];
+    const STEP = 2, SPACING = 12, cell = new Map();
+    const key = (x, z) => ((x / SPACING) | 0) + ',' + ((z / SPACING) | 0);
+    const near = (x, z) => {
+      const cx = (x / SPACING) | 0, cz = (z / SPACING) | 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const l = cell.get((cx + i) + ',' + (cz + j));
+        if (l && l.some(p => Math.hypot(p[0] - x, p[1] - z) < SPACING)) return true;
+      }
+      return false;
+    };
+    for (let z = 4; z < M - 4; z += STEP) for (let x = 4; x < M - 4; x += STEP) {
+      const a = zoneAt(x, z), b = zoneAt(x + STEP, z), c = zoneAt(x, z + STEP);
+      if (a === b && a === c) continue;
+      if (a === 0 || b === 0 || c === 0) continue;               // the yard has its fence
+      if (near(x, z)) continue;
+      const outer = Math.max(a, b, c);
+      const k = key(x, z);
+      if (!cell.has(k)) cell.set(k, []);
+      cell.get(k).push([x, z]);
+      pts.push([x, z, outer, Math.min(a, b, c)]);
+    }
+    pts.forEach(([x, z, outer, inner]) => {
+      const deep = Math.max(C.zones[outer].depth, C.zones[inner].depth);
+      const h = deep * (C.snowVisualScale || 1) * 1.4 + 2.4;
+      props.push({ type: 'stake', x, z, w: 1, d: 1, h, rot: 0, tint: outer });
+    });
+  })();
+
+  // Street lamps along the highway (they poke out of the snow and line the border)
+  for (let x = riverX(250) + 20; x < M - 10; x += 28) {
+    for (const side of [-1, 1]) {
+      const z = hwyZ(x) + side * (HWY_HW + 1.2);
+      if (zoneAt(x, z - side * 3) === 6) continue;
+      props.push({ type: 'lamp', x, z, w: 1, d: 1, h: 1, rot: side < 0 ? 0 : Math.PI, tint: 0 });
+      addCollider({ x, z, r: 0.35, solid: false });
+    }
+  }
+  // Trees along both river banks
+  for (let z = 6; z < M - 6; z += 9) for (const side of [-1, 1]) {
+    const x = riverX(z) + side * (RIVER_HW + 3 + rng() * 3);
+    if (rng() < 0.75) tryTree(side < 0 ? 'deadtree' : 'pine', x, z + rr(-3, 3), rr(0.8, 1.2));
   }
 
   // ---------- collision query for the player ----------
@@ -271,6 +362,7 @@ SNOW.buildTerrain = function () {
 
   SNOW.terrain = {
     M, CX, CZ, GT, zoneMap, groundMap, props, colliders, START,
+    features: { riverX, hwyZ, railZ, MAIN_X0, MAPLE, YARD },
     driftAt: (x, z) => sample(driftGrid, x, z),
     zoneAt, resolve
   };

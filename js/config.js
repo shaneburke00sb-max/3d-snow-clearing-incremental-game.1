@@ -11,16 +11,17 @@ SNOW.CONFIG = {
   snowVisualScale: 1.6,  // snow is drawn this much taller than it 'really' is, so trenches read clearly
   seed: 1337,
 
-  // Zones are rings around the start (with wobbly edges). Farther out = deeper, worth more.
+  // Districts (shapes are defined in terrain.js: river, highway, railway, Main Street, Ring Road, yard fence).
+  // Farther from home = deeper snow, worth more. map = colour on the map.
   // value = $ per cubic metre of snow removed.
   zones: [
-    { id: 'yard',    name: 'Your Yard',          rMax: 26,   depth: 0.30, value: 20,     map: '#9fb98a' },
-    { id: 'maple',   name: 'Maple Street',       rMax: 95,   depth: 0.50, value: 50,     map: '#8f9aa6' },
-    { id: 'park',    name: 'Frozen Park',        rMax: 165,  depth: 0.70, value: 130,    map: '#7fae86' },
-    { id: 'town',    name: 'Town Square',        rMax: 245,  depth: 1.00, value: 450,    map: '#b59a83' },
-    { id: 'rail',    name: 'Rail Yard',          rMax: 335,  depth: 1.30, value: 2200,   map: '#8b7d6e' },
-    { id: 'airport', name: 'Airport',            rMax: 435,  depth: 1.80, value: 11000,   map: '#7c8794' },
-    { id: 'glacier', name: 'The Glacier Fields', rMax: 9999, depth: 2.60, value: 100000,  map: '#9db4c8' }
+    { id: 'yard',    name: 'Your Yard',          depth: 0.30, value: 20,     map: '#7fd36a' },
+    { id: 'maple',   name: 'Maple Street',       depth: 0.50, value: 50,     map: '#ff9f6b' },
+    { id: 'park',    name: 'Frozen Park',        depth: 0.70, value: 220,    map: '#3fbf7f' },
+    { id: 'town',    name: 'Town Square',        depth: 1.00, value: 800,    map: '#ffcf4a' },
+    { id: 'rail',    name: 'Rail Yard',          depth: 1.30, value: 3000,   map: '#c2875a' },
+    { id: 'airport', name: 'Airport',            depth: 1.80, value: 16000,   map: '#7aa6ff' },
+    { id: 'glacier', name: 'The Glacier Fields', depth: 2.60, value: 150000,  map: '#a8e4ff' }
   ],
   zoneBonusFraction: 0.05, // finishing a zone pays this fraction of the zone's total snow value
   zoneCompleteAt: 0.995,   // fraction cleared that counts as "zone cleared"
@@ -65,8 +66,9 @@ SNOW.CONFIG = {
   workerRange: 28,       // metres from you that workers look for snow
 
   // ---------- saving ----------
-  saveVersion: 2,
-  dbName: 'snowday-v2',
+  saveVersion: 3,
+  dbName: 'snowday-v3',
+  oldDbNames: ['snowday-v2'],   // deleted on load (the town layout changed)
   autosaveSeconds: 10,
   oldSaveKey: 'snowclear.save.v1'
 };

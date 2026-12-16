@@ -338,3 +338,17 @@ b, strong { font-weight: 700; }
   .tabs button { font-size: 14px; }
   .msg > button { min-width: 70px; font-size: 14px; }
 }
+
+/* ---------- map: district labels + quest pins (the map is turned 45°, so these turn back) ---------- */
+.map-label {
+  position: absolute; transform: translate(-50%, -50%) rotate(-45deg); white-space: nowrap; pointer-events: none;
+  font-size: 12px; font-weight: 700; color: var(--ink); padding: 1px 7px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.85); box-shadow: 0 2px 0 rgba(35, 52, 77, 0.25);
+}
+.qpin {
+  position: absolute; display: none; align-items: center; justify-content: center; pointer-events: none;
+  width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; font-size: 15px; font-style: normal;
+  background: var(--gold); box-shadow: 0 0 0 2px #fff, 0 3px 0 var(--gold-dk); transform: rotate(-45deg);
+  animation: pulse 1.1s ease-in-out infinite;
+}
+.qpin.small { width: 10px; height: 10px; margin: -5px 0 0 -5px; box-shadow: 0 0 0 2px #23344d; }

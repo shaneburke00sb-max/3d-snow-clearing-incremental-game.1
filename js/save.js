@@ -53,6 +53,8 @@
   // Loads progress into `state` and the snow array. Resolves true if a save was found.
   async function load() {
     try { localStorage.removeItem(C.oldSaveKey); } catch (e) { /* ignore */ }
+    // Saves from before the district redesign can't be used with the new town: remove them
+    (C.oldDbNames || []).forEach(n => { try { indexedDB.deleteDatabase(n); } catch (e) { /* ignore */ } });
     db = await open();
     if (!db) return false;
     return new Promise(resolve => {
