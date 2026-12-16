@@ -378,3 +378,11 @@ b, strong { font-weight: 700; }
   background: #6ab4ff; box-shadow: 0 0 0 2px #fff, 0 3px 0 #2f6fc0; transform: rotate(-45deg);
 }
 .dpin.small { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; }
+#depot-note .btns { display: flex; flex-direction: column; gap: 8px; }
+#depot-note .truck {
+  --edge: #c26a12; border: 0; cursor: pointer; font: inherit; font-weight: 700; color: #fff; padding: 7px 12px; border-radius: 14px;
+  background: linear-gradient(180deg, #ffb347, #ff8a2a); box-shadow: 0 4px 0 var(--edge); white-space: nowrap; line-height: 1.1;
+}
+#depot-note .truck small { display: block; color: #fff6e6; font-size: 12px; }
+#depot-note .truck:disabled { background: #e8edf4; color: #8796ab; box-shadow: 0 3px 0 #cfd8e4; cursor: default; }
+#depot-note .truck:disabled small { color: #8796ab; }

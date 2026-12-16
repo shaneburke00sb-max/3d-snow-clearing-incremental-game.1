@@ -59,12 +59,24 @@
   function renderNote() {
     if (tab === 'upgrades') { noteEl.hidden = true; return; }
     noteEl.hidden = false;
-    if (atDepot()) { noteEl.className = 'here'; noteEl.innerHTML = '<span>🏢</span><b>You\'re at your depot.</b> ' + (tab === 'tools' ? 'Buy any machine you can afford.' : 'Hire any worker you can afford.'); return; }
-    const m = Math.round(SNOW.depot.distance());
+    const dp = SNOW.depot;
+    if (atDepot()) {
+      noteEl.className = 'here';
+      noteEl.innerHTML = '<span>' + (dp.atTruck ? '🚚' : '🏢') + '</span><b>' + (dp.atTruck ? 'The shop truck is here.' : 'You\'re at your depot.') + '</b> ' +
+        (tab === 'tools' ? 'Buy any machine you can afford.' : 'Hire any worker you can afford.');
+      return;
+    }
+    const m = Math.round(dp.distance()), fee = dp.truckFee();
     noteEl.className = '';
+    let truckBtn = '';
+    if (dp.truck === 'coming') truckBtn = '<button type="button" class="truck" disabled>Truck on its way…</button>';
+    else if (dp.truck === 'parked') truckBtn = '<button type="button" class="truck" disabled>Truck is parked nearby</button>';
+    else if (fee != null) truckBtn = '<button type="button" class="truck"' + (state.money < fee || dp.truck !== 'off' ? ' disabled' : '') + '>🚚 Call the truck<small>' + fmt(fee) + '</small></button>';
     noteEl.innerHTML = '<span>🏢</span><span class="txt"><b>' + (tab === 'tools' ? 'New machines are' : 'Workers are') + ' sold at your depot</b><small>' + m + ' m away' +
-      (tab === 'tools' ? ' · machines you own can be switched here' : '') + '</small></span><button type="button" class="way">' + (SNOW.depot.guiding ? 'Showing the way' : 'Show the way') + '</button>';
-    noteEl.querySelector('.way').addEventListener('click', () => { SNOW.depot.guide(); closeShop(); });
+      (tab === 'tools' ? ' · machines you own can be switched here' : '') + ' · or call the shop truck to you</small></span><span class="btns"><button type="button" class="way">' + (dp.guiding ? 'Showing the way' : 'Show the way') + '</button>' + truckBtn + '</span>';
+    noteEl.querySelector('.way').addEventListener('click', () => { dp.guide(); closeShop(); });
+    const tb = noteEl.querySelector('button.truck:not(:disabled)');
+    if (tb) tb.addEventListener('click', () => { if (dp.callTruck()) closeShop(); });
   }
   function closeShop() { shopOpen = false; shop.hidden = true; }
   function openShop() { shopOpen = true; shopKey = ''; refreshShop(); openPanel(shop); }
@@ -182,7 +194,7 @@
     tabBtns[1].querySelector('.dot').hidden = !a.ups;
     tabBtns[2].querySelector('.dot').hidden = !a.wks;
     // rebuild the upgrade / worker lists only when something on them changes (not every frame)
-    let key = tab + dep + (dep ? '' : Math.round(SNOW.depot.distance() / 10) + SNOW.depot.guiding);
+    let key = tab + dep + SNOW.depot.atTruck + (dep ? '' : Math.round(SNOW.depot.distance() / 10) + SNOW.depot.guiding + SNOW.depot.truck + (state.money >= (SNOW.depot.truckFee() || Infinity)));
     if (key !== noteKey) { noteKey = key; renderNote(); }
     if (tab === 'upgrades') key += upTool + JSON.stringify(state.toolUp[upTool] || {}) + C.toolUpgrades.map(u => state.money >= SNOW.toolUpCost(upTool, u.id) ? 1 : 0).join('');
     if (tab === 'workers') key += JSON.stringify(state.workers) + C.workers.map(w => state.money >= SNOW.workerCost(w) ? 1 : 0).join('');

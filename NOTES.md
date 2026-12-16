@@ -17,7 +17,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | File | Purpose |
 |---|---|
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, per-machine upgrades, workers, save settings |
-| `js/depot.js` | Your business building (Snow Day Co. depot): model + sign, "in the lot" check, spinning coin, guide arrow |
+| `js/depot.js` | Your business building (Snow Day Co. depot): model + sign, "in the lot" check, spinning coin, guide arrow, the paid shop truck |
 | `js/workers.js` | Hired helpers: pick snowy spots near you, sweep in rows, earn money (only while the game is open) |
 | `js/quests.js` | Messages from townspeople: scripted intro + random jobs, progress, rewards, world pins, off-screen arrows |
 | `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, districts + borders, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
@@ -63,7 +63,12 @@ Load order matters (see `index.html`): config → terrain → world → snow →
       workers can only be bought while standing in the lot (a spinning gold coin marks it; the Shop button glows
       there). Away from it, the Shop's Equipment/Workers tabs show the distance and a **Show the way** button that
       puts a 🏢 arrow at the screen edge and auto-opens the Shop on arrival. Switching owned machines and
-      per-machine upgrades work anywhere. The depot is marked on both maps. Saves stay valid: loaded chunks can
+      per-machine upgrades work anywhere. The depot is marked on both maps.
+      **Call the truck** (next to Show the way): pay 3% of the next machine's price (or of the cheapest worker
+      hire once you own every machine; minimum $20) and a blue Snow Day Co. box truck drives in from the depot's
+      direction (~3 s), parks at the first clear spot beside you and opens the Shop. Within 12 m of it you can buy
+      everything as if at the depot; once you're 22 m away it drives off. Settings: `truckCall` in config.js.
+      The truck drives straight in and may pass through buildings on the way (it never parks inside one). Saves stay valid: loaded chunks can
       never hold more snow than the generated world, so snow saved where the depot now stands disappears.
 - [x] **Workers** (Shop → Workers): Neighbour Kid (shovel, $300), Blower Crew ($60K), Plow Driver ($15M),
       Jet Crew ($4B); up to 3 of each, each extra hire ×3 the price. They pick snowy spots within 28 m of you
@@ -140,9 +145,8 @@ Everything is in `js/config.js`:
 2. A machine that stops half-way into very deep snow leaves a jagged half-dug edge until the next pass.
 3. Workers and quests are tuned from a model, not from real play; watch reward sizes and worker strength.
    A full crew of 12 adds ~100k triangles (≈205k on screen at worst); fine on a GPU, heavy for software.
-4. The depot is in the middle of the town, so late-game trips back from the Glacier Fields or the far corners
-   can be 400+ m. Ideas if that gets tedious: a second branch depot in a far district, or a paid "call the
-   truck" that brings the shop to you.
+4. The depot is in the middle of the town, so late-game trips back from the far districts can be 400+ m; the
+   paid shop truck covers that. A second branch depot in a far district is still an option.
 5. Sound (shovel crunch, engine hum, jet roar) via generated WebAudio.
 6. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
 7. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.

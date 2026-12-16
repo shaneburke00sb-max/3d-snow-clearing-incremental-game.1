@@ -28,7 +28,8 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
   (look for the spinning gold coin) and open the **Shop** to buy better equipment (11 tiers, from a hand shovel up
   to an orbital heat lance) and hire workers who clear snow near you while you play. Away from the depot you can
   still switch between machines you own and upgrade their speed, power and width. **Show the way** in the shop
-  puts an arrow on screen that leads you back.
+  puts an arrow on screen that leads you back, or pay a small fee to **Call the truck**: the shop truck drives
+  over, parks next to you and opens the shop. It leaves when you move away.
 - Townspeople send you **messages** (💬) asking for help: dig out a house, a car, a plane… Finish the job and
   claim the reward. A gold pin shows where to go.
 - The town is split into 7 districts with clear borders: your fenced Yard sits inside Maple Street, which sits in
