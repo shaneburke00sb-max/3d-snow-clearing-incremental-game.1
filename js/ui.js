@@ -246,6 +246,10 @@
     openPanel(menu);
   });
   $('menu-close').addEventListener('click', () => { menu.hidden = true; });
+  const qButtons = Array.from(document.querySelectorAll('.quality button'));
+  function markQuality() { qButtons.forEach(b => b.classList.toggle('on', b.dataset.q === SNOW.world.quality)); }
+  qButtons.forEach(b => b.addEventListener('click', () => { SNOW.world.applyQuality(b.dataset.q, true); markQuality(); }));
+  markQuality();
   menu.addEventListener('click', e => { if (e.target === menu) menu.hidden = true; });
   $('reset-btn').addEventListener('click', async () => {
     if (!confirm('Reset ALL progress and start over? This cannot be undone.')) return;
@@ -291,6 +295,7 @@
   }
 
   SNOW.ui = {
+    markQuality,
     init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress,
     updateChip, drawMap, checkGoals, showHint: s => { $('hint').hidden = !s; }
   };

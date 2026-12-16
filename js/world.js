@@ -21,10 +21,43 @@
   const camTarget = new THREE.Vector3(M / 2, 0, M / 2);
   let view = 30, viewGoal = 30;
 
-  scene.add(new THREE.HemisphereLight(0xeef5ff, 0x7c8a99, 1.65));
-  const sun = new THREE.DirectionalLight(0xfff2dc, 1.9);
-  sun.position.set(-0.45, 1, 0.3).normalize();
-  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xeef5ff, 0x8a98a8, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
+  const SUN_DIR = new THREE.Vector3(-0.55, 1, 0.35).normalize();
+  scene.add(sun, sun.target);
+
+  // ---------- shadows (only in a box around the player, so they stay cheap) ----------
+  // Quality: 'high' (2048 shadow map), 'low' (1024), 'off'. Saved per browser.
+  const QKEY = 'snowday.quality';
+  let quality = 'high', qualityChosen = false;
+  try {
+    const q = localStorage.getItem(QKEY);
+    if (q === 'high' || q === 'low' || q === 'off') { quality = q; qualityChosen = true; }
+    else quality = small ? 'low' : 'high';
+  } catch (e) { /* ignore */ }
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.04;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 600;
+  // remember=true when the player picks a setting; automatic changes are not saved
+  function applyQuality(q, remember) {
+    quality = q;
+    if (remember) {
+      qualityChosen = true;
+      try { localStorage.setItem(QKEY, q); } catch (e) { /* ignore */ }
+    }
+    const on = q !== 'off';
+    renderer.shadowMap.enabled = on;
+    sun.castShadow = on;
+    const size = q === 'high' ? 2048 : 1024;
+    if (sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
+    // materials must recompile when shadows are switched on/off
+    scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+  }
 
   // ---------- shared helpers ----------
   const matCache = {};
@@ -105,6 +138,7 @@
     tex.anisotropy = 4;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(M, M), new THREE.MeshLambertMaterial({ map: tex }));
     ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
     ground.position.set(M / 2, 0, M / 2);
     scene.add(ground);
     // Endless snow beyond the edge + a ring of tall snowbanks marking the boundary
@@ -212,6 +246,7 @@
       const [s, type] = key.split(':');
       defs[type].forEach(layer => {
         const im = new THREE.InstancedMesh(layer.geo, propMat, list.length);
+        im.castShadow = true; im.receiveShadow = true;
         im.frustumCulled = false;
         list.forEach((p, i) => {
           const uniform = p.type === 'pine' || p.type === 'deadtree' || p.type === 'rock' || p.type === 'icespike';
@@ -306,6 +341,19 @@
     pitch = THREE.MathUtils.degToRad(W / Hh < 0.8 ? 52 : 40);
   }
   const offset = new THREE.Vector3();
+  const shadowCenter = new THREE.Vector3();
+  function updateShadow() {
+    if (!sun.castShadow) return;
+    // shadow box sized to what's on screen, snapped to whole texels so edges don't shimmer while moving
+    const half = Math.min(140, view * 0.75 + 6);
+    const sc = sun.shadow.camera;
+    if (sc.right !== half) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
+    const texel = (half * 2) / sun.shadow.mapSize.x;
+    shadowCenter.set(Math.round(camTarget.x / texel) * texel, 0, Math.round(camTarget.z / texel) * texel);
+    sun.target.position.copy(shadowCenter);
+    sun.position.copy(shadowCenter).addScaledVector(SUN_DIR, 250);
+    sun.target.updateMatrixWorld();
+  }
   function updateCamera(dt, target) {
     view += (viewGoal - view) * Math.min(1, dt * 2.5);
     camTarget.x += (target.x - camTarget.x) * Math.min(1, dt * 6);
@@ -319,6 +367,7 @@
     camera.top = Hh / 2 * s; camera.bottom = -Hh / 2 * s;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    updateShadow();
     world.unitsPerPixel = s;
   }
   function setView(v, instant) { viewGoal = v; if (instant) view = v; }
@@ -354,7 +403,13 @@
 
   Object.assign(world, {
     scene, camera, renderer, dpr, buildGround, buildProps, updateSectors, spawn, updateParticles,
-    updateFlakes, resize, updateCamera, setView, visibleRect, worldToScreen
+    updateFlakes, resize, updateCamera, setView, visibleRect, worldToScreen,
+    applyQuality
+  });
+  // getters must be defined, not copied (Object.assign would freeze their current value)
+  Object.defineProperties(world, {
+    quality: { get: () => quality },
+    qualityChosen: { get: () => qualityChosen }
   });
   SNOW.world = world;
 })();

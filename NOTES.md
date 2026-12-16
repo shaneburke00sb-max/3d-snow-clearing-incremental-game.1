@@ -18,10 +18,10 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 |---|---|
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, upgrades, save settings |
 | `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, zone rings, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
-| `js/world.js` | Renderer, fixed isometric ortho camera that follows the player, lights, ground texture, instanced props in 128 m sectors, particles, ambient snowfall |
-| `js/snow.js` | Depth array (Uint8, 4 MB), generation, totals per zone / minimap block, chunk meshes (32×32 tiles), `clearFootprint()` |
+| `js/world.js` | Renderer, fixed isometric ortho camera that follows the player, lights + sun shadows, graphics quality setting, ground texture, instanced props in 128 m sectors, particles, ambient snowfall |
+| `js/snow.js` | Depth array (Uint8, 4 MB), generation, totals per zone / minimap block, chunk meshes (32×32 tiles) with snow shading, `clearFootprint()` |
 | `js/save.js` | Game state + IndexedDB save/load/reset |
-| `js/player.js` | Character + 11 equipment models, movement, snow slow-down, clearing, animation |
+| `js/player.js` | Character + 11 detailed equipment models (spinning parts, beacons, exhaust), movement, snow slow-down, clearing, animation |
 | `js/input.js` | WASD/arrows, mouse hold-to-walk, floating touch joystick |
 | `js/ui.js` | Money, progress bar, shop, minimap + big map with per-zone %, zone banner, `+$` floaters, menu, victory |
 | `js/main.js` | Boot behind a loading screen, game loop, autosave |
@@ -51,6 +51,20 @@ Load order matters (see `index.html`): config → terrain → world → snow →
       zone banner when you enter a zone, bonus money when a zone is 99.5% cleared, victory screen at 100%.
 - [x] **Saving**: IndexedDB. Progress record + only the 1 KB chunks you've changed, every 10 s and when the tab
       is hidden. Reset in the ☰ menu. The v1 save is discarded.
+- [x] **Graphics pass 1** (no downloads; everything still built from simple shapes in code):
+      - **Shadows**: one sun shadow map that follows the player (2048 px on High, 1024 on Low), snapped to texels
+        so shadows don't shimmer. Houses, trees, cars, machines, the character and snow walls all cast shadows.
+      - **Graphics setting** in the ☰ menu: High / Low / Fast (no shadows). Phones start on Low. If the player
+        has never picked one and the game runs below ~35 fps in its first seconds, it steps down by itself
+        (High → Low → Fast) with a toast; a setting the player picks is saved and never overridden.
+      - **Snow shading**: cut walls get darker and bluer toward the bottom, snow next to taller snow is slightly
+        shaded (soft ambient occlusion), a faint grain, and sparkles on top surfaces (shader patch on the
+        snow material).
+      - **Detailed machines**: wheels with rims and hubs that turn as you move, tracks with treads, curved blades
+        with hazard stripes, cabs with windows and mirrors, grilles, headlights, flashing amber beacons, exhaust
+        stacks that puff smoke (more while working), spinning auger drums and fans, a swivelling chute on the
+        Rotary Blaster, a salt spreader on the Plow Truck, steam stacks on the Megarig, five cutter drums on
+        the Titan.
 - [x] **Performance** (headless measurements): JS ≈ 0.3–1.2 ms per frame, ≤ ~100k triangles on screen even fully
       zoomed out; only snow chunks near the camera have meshes, rebuilt only when changed.
 
@@ -75,4 +89,11 @@ Everything is in `js/config.js`:
 4. Sound (shovel crunch, engine hum, jet roar) via generated WebAudio.
 5. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
 6. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.
-7. Not yet tested on real phones/laptops — only headless Chromium (software rendering).
+7. Not yet tested on real phones/laptops — only headless Chromium (software rendering). In that software
+   renderer shadows cost a lot (≈22 fps off vs ≈8 fps on); a real GPU should handle them far better, and the
+   automatic step-down covers weak machines.
+8. Graphics ideas still open: chimney smoke, streetlights and lit windows, fences/mailboxes/snowmen, tyre tracks
+   and footprints, a sky gradient and distant mountains, day/night, a more detailed character.
+9. Option 2 from the graphics discussion: free ready-made 3D models (Kenney / Quaternius, CC0). Needs the
+   modern ES-module build of Three.js, so local play would need `python3 -m http.server` instead of
+   double-clicking; GitHub Pages works either way.

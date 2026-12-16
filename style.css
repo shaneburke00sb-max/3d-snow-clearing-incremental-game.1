@@ -170,3 +170,8 @@ button { font: inherit; color: inherit; }
   .map-rot { width: 76px; height: 76px; }
   #shop-btn { min-width: 84px; height: 52px; font-size: 18px; }
 }
+
+.quality { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.quality span { font-weight: 700; margin-right: auto; }
+.quality button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background: #e5ecf3; color: #4b6075; font-weight: 700; cursor: pointer; }
+.quality button.on { background: #2e86c1; color: #fff; }

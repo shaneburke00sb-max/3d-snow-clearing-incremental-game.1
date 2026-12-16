@@ -30,5 +30,7 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
   → The Glacier Fields. Farther out, the snow is deeper but worth far more.
 - Click the minimap to see the whole town and how much of each area you've cleared.
 - Progress saves automatically in your browser. To start over, open the ☰ menu and choose **Reset save**.
+- If the game feels slow, open the ☰ menu and set **Graphics** to **Low** or **Fast** (turns shadows down or off).
+  The game also lowers it by itself on slow devices until you pick a setting.
 
 See [NOTES.md](NOTES.md) for what's built, where to tune the numbers, and what's planned next.

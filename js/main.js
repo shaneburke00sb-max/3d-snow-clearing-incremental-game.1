@@ -31,6 +31,7 @@
     SNOW.bootMs = Math.round(performance.now() - t0);
 
     W.resize();
+    W.applyQuality(W.quality);
     SNOW.player.init();
     SNOW.ui.init();
     SNOW.ui.showHint(!hadSave);
@@ -49,6 +50,25 @@
   }
 
   let lastT = performance.now(), time = 0, saveAcc = 0, slowAcc = 0, frameMs = 0;
+
+  // Automatic graphics step-down: if the player has never picked a setting and the
+  // game runs below ~35 fps in its first seconds, lower shadow quality (High -> Low -> Fast).
+  let aqStart = performance.now() + 3000, aqFrames = 0, aqDone = W.qualityChosen || W.quality === 'off';
+  function autoQuality(now) {
+    if (aqDone || now < aqStart) return;
+    if (W.qualityChosen) { aqDone = true; return; }
+    aqFrames++;
+    const span = now - aqStart;
+    if (span < 4000) return;
+    if (span / aqFrames > 28) {
+      const next = W.quality === 'high' ? 'low' : 'off';
+      W.applyQuality(next);
+      SNOW.ui.markQuality();
+      SNOW.ui.toast('Graphics lowered to ' + (next === 'low' ? 'Low' : 'Fast') + ' for smoother play (change it in the menu)', true);
+      if (next === 'off') aqDone = true;
+      aqStart = now + 1500; aqFrames = 0;
+    } else aqDone = true;
+  }
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -77,6 +97,7 @@
     saveAcc += dt;
     if (saveAcc >= C.autosaveSeconds) { saveAcc = 0; doSave(); }
 
+    autoQuality(now);
     frameMs = frameMs * 0.95 + (performance.now() - f0) * 0.05;
     SNOW.frameMs = frameMs;
     W.renderer.render(W.scene, W.camera);

@@ -85,6 +85,17 @@
 
   // ---------- chunk meshes ----------
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // Small shader tweak: faint per-12cm grain on the snow + rare sparkles on top faces
+  material.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying float vUp;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvUp = normal.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying float vUp;\nfloat snowHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat grain = snowHash(floor(vWPos.xz * 8.0) + floor(vWPos.y * 8.0));\ndiffuseColor.rgb *= 0.975 + 0.035 * grain;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (vUp > 0.5 && snowHash(floor(vWPos.xz * 9.0) + 7.3) > 0.993) gl_FragColor.rgb += 0.28;');
+  };
+  material.customProgramCacheKey = () => 'snow-v1';
   const group = new THREE.Group();
   SNOW.world.scene.add(group);
   const active = new Map();   // chunk index -> {mesh, dirty}
@@ -109,11 +120,19 @@
     sc[o] = qr; sc[o + 1] = qg; sc[o + 2] = qb;
     vc++;
   }
-  function quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, r, g, b) {
+  // Quad a,b,c,d. For walls a,b are the bottom edge: they get a darker, bluer colour (soft occlusion).
+  function quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, r, g, b, wall) {
     ensure(6);
-    qnx = nx; qny = ny; qnz = nz; qr = r; qg = g; qb = b;
-    put(ax, ay, az); put(bx, by, bz); put(cx, cy, cz);
-    put(ax, ay, az); put(cx, cy, cz); put(dx, dy, dz);
+    qnx = nx; qny = ny; qnz = nz;
+    const br = wall ? r * 0.74 : r, bg = wall ? g * 0.8 : g, bb = wall ? b * 0.93 : b;
+    qr = br; qg = bg; qb = bb; put(ax, ay, az); put(bx, by, bz);
+    qr = r; qg = g; qb = b; put(cx, cy, cz);
+    qr = br; qg = bg; qb = bb; put(ax, ay, az);
+    qr = r; qg = g; qb = b; put(cx, cy, cz); put(dx, dy, dz);
+  }
+  // 1 if a taller neighbour casts a little contact shadow onto this tile's top
+  function nearWall(tx, tz, L) {
+    return (level(tx - 1, tz) > L || level(tx + 1, tz) > L || level(tx, tz - 1) > L || level(tx, tz + 1) > L) ? 1 : 0;
   }
   function level(tx, tz) {
     if (tx < 0 || tz < 0 || tx >= G || tz >= G) return 0;
@@ -138,11 +157,13 @@
       let tx = cx0;
       while (tx < cx0 + CT) {
         const L = level(tx, tz);
+        const ao = L ? nearWall(tx, tz, L) : 0;
         let e = tx + 1;
-        while (e < cx0 + CT && level(e, tz) === L) e++;
+        while (e < cx0 + CT && level(e, tz) === L && (!L || nearWall(e, tz, L) === ao)) e++;
         if (L) {
           const y = L * H, x0 = tx * TILE, x1 = e * TILE, z0 = tz * TILE, z1 = (tz + 1) * TILE;
-          quad(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0, 0, 1, 0, colR[L], colG[L], colB[L]);
+          const f = ao ? 0.9 : 1;
+          quad(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0, 0, 1, 0, colR[L] * f, colG[L] * f, Math.min(1, colB[L] * f + 0.03 * ao), false);
         }
         tx = e;
       }
@@ -158,9 +179,9 @@
           if (L > Ln) {
             const y0 = Ln * H, y1 = L * H, x0 = tx * TILE, x1 = e * TILE;
             const zz = side < 0 ? tz * TILE : (tz + 1) * TILE;
-            const s = 0.93;
-            if (side < 0) quad(x1, y0, zz, x0, y0, zz, x0, y1, zz, x1, y1, zz, 0, 0, -1, colR[L] * s, colG[L] * s, colB[L] * s);
-            else quad(x0, y0, zz, x1, y0, zz, x1, y1, zz, x0, y1, zz, 0, 0, 1, colR[L] * s, colG[L] * s, colB[L] * s);
+            const s = 0.95;
+            if (side < 0) quad(x1, y0, zz, x0, y0, zz, x0, y1, zz, x1, y1, zz, 0, 0, -1, colR[L] * s, colG[L] * s, colB[L] * s, true);
+            else quad(x0, y0, zz, x1, y0, zz, x1, y1, zz, x0, y1, zz, 0, 0, 1, colR[L] * s, colG[L] * s, colB[L] * s, true);
           }
           tx = e;
         }
@@ -177,9 +198,9 @@
           if (L > Ln) {
             const y0 = Ln * H, y1 = L * H, z0 = tz * TILE, z1 = e * TILE;
             const xx = side < 0 ? tx * TILE : (tx + 1) * TILE;
-            const s = 0.93;
-            if (side < 0) quad(xx, y0, z0, xx, y0, z1, xx, y1, z1, xx, y1, z0, -1, 0, 0, colR[L] * s, colG[L] * s, colB[L] * s);
-            else quad(xx, y0, z1, xx, y0, z0, xx, y1, z0, xx, y1, z1, 1, 0, 0, colR[L] * s, colG[L] * s, colB[L] * s);
+            const s = 0.95;
+            if (side < 0) quad(xx, y0, z0, xx, y0, z1, xx, y1, z1, xx, y1, z0, -1, 0, 0, colR[L] * s, colG[L] * s, colB[L] * s, true);
+            else quad(xx, y0, z1, xx, y0, z0, xx, y1, z0, xx, y1, z1, 1, 0, 0, colR[L] * s, colG[L] * s, colB[L] * s, true);
           }
           tz = e;
         }
@@ -193,12 +214,17 @@
     const mesh = new THREE.Mesh(geo, material);
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     mesh.userData.cap = 0;
     return mesh;
   }
   function uploadChunk(entry, ci) {
     const n = buildChunk(ci);
     const mesh = entry.mesh, geo = mesh.geometry;
+    entry.dirty = false;
+    needBuild[ci] = 0;
+    if (n === 0) { mesh.visible = false; return; } // fully cleared chunk: nothing to draw
     if (n > mesh.userData.cap) {
       const c = Math.max(n, Math.ceil(mesh.userData.cap * 1.5), 2048);
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage));
