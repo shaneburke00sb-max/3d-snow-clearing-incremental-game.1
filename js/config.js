@@ -63,9 +63,6 @@ SNOW.CONFIG = {
     { id: 'driver', name: 'Plow Driver',    desc: 'Drives a plow truck near you', tool: 'truck',  price: 15e6,   growth: 3, max: 3, eff: 1 },
     { id: 'jetcrew', name: 'Jet Crew',      desc: 'Runs a jet blaster near you',  tool: 'jet',    price: 4e9,    growth: 3, max: 3, eff: 1 }
   ],
-  // "Call the truck": the shop comes to you. Fee = frac × the next machine's price (or the cheapest worker
-  // hire once every machine is owned), at least min. It stays parked until you move leaveDist m away.
-  truckCall: { frac: 0.03, min: 20, speed: 26, nearDist: 12, leaveDist: 22 },
   workerRange: 28,       // metres from you that workers look for snow
 
   // ---------- saving ----------

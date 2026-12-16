@@ -109,7 +109,7 @@
     }
     if (s === 1) {
       if (state.totalEarned < 120) return 'wait';
-      return { type: 'hire', kind: 'kid', from: 'theo', text: 'Hey! I\'ve got my own shovel. Come over to your depot (the blue Snow Day Co. building across the street), open the Shop and hire me in the Workers tab. I\'ll help you clear while you play!', reward: 150, base: state.workers.kid | 0 };
+      return { type: 'hire', kind: 'kid', from: 'theo', text: 'Hey! I\'ve got my own shovel. Hire me in the Shop (Workers tab) and I\'ll help you clear while you play!', reward: 150, base: state.workers.kid | 0 };
     }
     if (s === 2) {
       let best = null, bd = 1e9;

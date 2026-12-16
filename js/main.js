@@ -99,7 +99,6 @@
     SNOW.ui.updateMoney();
     SNOW.ui.tickFloaters(dt);
     SNOW.quests.update(dt, time);
-    SNOW.depot.update(dt, time);
 
     slowAcc += dt;
     if (slowAcc > 0.5) {
