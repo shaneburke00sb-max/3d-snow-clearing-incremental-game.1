@@ -204,6 +204,7 @@
 
   function claim(o, btn) {
     if (!o.done) return;
+    SNOW.audio.reward();
     state.money += o.reward;
     state.totalEarned += o.reward;
     const Q = q();
@@ -356,6 +357,7 @@
     notifyEl.querySelector('b').textContent = P.name;
     notifyEl.querySelector('p').textContent = finished ? 'Thank you! Tap to claim your reward.' : o.text;
     notifyEl.classList.remove('show'); void notifyEl.offsetWidth; notifyEl.classList.add('show');
+    SNOW.audio.chime();
     clearTimeout(notifyT);
     notifyT = setTimeout(() => notifyEl.classList.remove('show'), 6000);
   }

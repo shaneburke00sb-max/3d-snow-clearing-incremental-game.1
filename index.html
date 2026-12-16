@@ -12,12 +12,19 @@
   <div id="glow"></div>
 
   <div id="hud-top">
-    <div class="money-box" id="money-box">
-      <i class="coin-ico">$</i>
-      <div id="money">$0</div>
-      <div id="progress"><i id="progress-fill"></i></div>
-      <div id="progress-text">0% of all snow cleared</div>
-      <div id="tiles-text"></div>
+    <div class="hud-left">
+      <div class="money-box" id="money-box">
+        <i class="coin-ico">$</i>
+        <div id="money">$0</div>
+        <div id="progress"><i id="progress-fill"></i></div>
+        <div id="progress-text">0% of all snow cleared</div>
+        <div id="tiles-text"></div>
+        <div id="goal" hidden><span id="goal-text"></span><i class="gbar"><i id="goal-fill"></i></i></div>
+      </div>
+      <div class="hud-row">
+        <div id="combo" hidden><b id="combo-mult">×1</b><span class="lbl">COMBO</span><i class="cbar"><i id="combo-fill"></i></i></div>
+        <button id="tr-btn" type="button" aria-label="Treasure collection">🎁 <span id="tr-count">0</span></button>
+      </div>
     </div>
     <div class="hud-right">
       <button id="menu-btn" type="button" aria-label="Menu">☰</button>
@@ -33,6 +40,8 @@
   <div id="floaters"></div>
   <div id="coins"></div>
   <div id="toast"></div>
+  <div id="find"></div>
+  <div id="tut" hidden><span id="tut-text"></span></div>
 
   <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
   <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
@@ -70,12 +79,23 @@
     </div>
   </div>
 
+  <div id="book" class="overlay" hidden>
+    <div class="panel wide">
+      <div class="panel-head"><h2>Treasures</h2><button id="book-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <p class="small" id="book-sum"></p>
+      <div id="book-grid"></div>
+    </div>
+  </div>
+
   <div id="menu" class="overlay" hidden>
     <div class="panel">
       <div class="panel-head"><h2>Snow Day Tycoon</h2><button id="menu-close" type="button" class="x" aria-label="Close">✕</button></div>
       <p>Clear every last tile of snow in town. Snow you clear is gone for good.</p>
       <p class="stat">Total earned: <b id="stat-earned">$0</b><br>Time played: <b id="stat-time">0m</b></p>
       <p class="small" id="stat-save"></p>
+      <div class="quality sound"><span>Sound</span>
+        <button type="button" id="snd-btn">Sound effects</button><button type="button" id="mus-btn">Music</button>
+      </div>
       <div class="quality"><span>Graphics</span>
         <button type="button" data-q="high">High</button><button type="button" data-q="low">Low</button><button type="button" data-q="off">Fast</button>
       </div>
@@ -98,6 +118,7 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/terrain.js"></script>
   <script src="js/world.js"></script>
   <script src="js/snow.js"></script>
@@ -108,6 +129,9 @@
   <script src="js/input.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/quests.js"></script>
+  <script src="js/combo.js"></script>
+  <script src="js/treasures.js"></script>
+  <script src="js/tutorial.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

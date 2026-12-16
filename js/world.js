@@ -355,6 +355,12 @@
     pCol[o] = pCol[o + 1] = pCol[o + 2] = shade == null ? 1 : shade;
     pLife[i] = life; pGrav[i] = grav;
   }
+  // coloured particle (sparkles, confetti)
+  function spawnColor(x, y, z, vx, vy, vz, life, grav, r, g, b) {
+    spawn(x, y, z, vx, vy, vz, life, grav, 1);
+    const o = ((pNext + P - 1) % P) * 3;
+    pCol[o] = r; pCol[o + 1] = g; pCol[o + 2] = b;
+  }
   function updateParticles(dt) {
     let alive = false;
     for (let i = 0; i < P; i++) {
@@ -467,7 +473,7 @@
   world.screenRight = { x: Math.cos(YAW), z: -Math.sin(YAW) };
 
   Object.assign(world, {
-    scene, camera, renderer, dpr, buildGround, buildProps, updateSectors, spawn, updateParticles,
+    scene, camera, renderer, dpr, buildGround, buildProps, updateSectors, spawn, spawnColor, updateParticles,
     updateFlakes, resize, updateCamera, setView, visibleRect, worldToScreen,
     applyQuality
   });

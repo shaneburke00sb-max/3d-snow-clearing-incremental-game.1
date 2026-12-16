@@ -18,6 +18,10 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 |---|---|
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, per-machine upgrades, workers, save settings |
 | `js/depot.js` | Your business building (Snow Day Co. depot): model + sign (a landmark; the Shop works anywhere) |
+| `js/audio.js` | All sound, generated with Web Audio (no files): snow crunch, coin dings that climb with the combo, engine hum, buy/message/reward/treasure jingles, endless pentatonic music; Sound / Music toggles saved in localStorage |
+| `js/combo.js` | Combo meter: seconds of non-stop clearing → ×1.25…×3 on your own earnings; drains after a short pause; paused while a panel is open |
+| `js/treasures.js` | ~600 buried treasures (fixed places from the seed, 4 in your yard), gold sparkles nearby, dig-up pop + confetti, collection + earnings bonus per kind |
+| `js/tutorial.js` | Guided start: move → combo → buy the shovel → treasure → messages, with a bubble pointing at the button |
 | `js/workers.js` | Hired helpers: 1 m walkability grid + route finding, nearest-reachable-snow targeting around a home patch, Call crew, earn money (only while the game is open) |
 | `js/quests.js` | Messages from townspeople: scripted intro + random jobs, progress, rewards, world pins, off-screen arrows |
 | `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, districts + borders, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
@@ -30,7 +34,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/main.js` | Boot behind a loading screen, game loop, autosave |
 | `vendor/` | `three.min.js` (Three.js r159, MIT) and `fredoka/` (font files + licence) |
 
-Load order matters (see `index.html`): config → terrain → world → snow → save → player → workers → depot → input → ui → quests → main.
+Load order matters (see `index.html`): config → audio → terrain → world → snow → save → player → workers → depot → input → ui → quests → combo → treasures → tutorial → main.
 
 ## What's built (v2)
 - [x] **World**: 1,024 × 1,024 m, 0.5 m tiles → 4,194,304 tiles (3.8 M with snow; the rest is under buildings).
@@ -125,6 +129,18 @@ Load order matters (see `index.html`): config → terrain → world → snow →
 - [x] **Performance** (headless measurements): JS ≈ 0.3–1.2 ms per frame, ≤ ~100k triangles on screen even fully
       zoomed out; only snow chunks near the camera have meshes, rebuilt only when changed.
 
+- [x] **Fun pass** (sound, combo, treasures, guided start, next-goal bar):
+      **Sound**: everything is synthesized in `audio.js` (starts on the first tap/key, suspended while the tab is
+      hidden). **Combo** (`combo` in config): ×1.25 at 5 s of non-stop clearing, ×1.5 at 12 s, ×2 at 25 s, ×2.5 at 45 s,
+      ×3 at 75 s; 1.2 s grace, then drains 6× faster than it grew; applies to your own clearing only (not workers,
+      jobs or treasure). Meter under the money box, colour per level. **Treasures** (`treasures` in config): 600
+      scattered + 4 in the yard (one guaranteed present right by the start), 12 kinds tied to districts plus a rare
+      Golden Trophy (3%, ×10 value). Value = 6 m³ × district $/m³ × 0.6–1.4. Dug up when the snow on its tile is
+      fully cleared, by you or a worker. A gift box pops out with confetti, coins and a card; first of a kind adds
+      +3% to all earnings (max +36%). Collection book from the 🎁 button. Treasure already under cleared snow when a
+      save loads is retired quietly. **Guided start** for new games (`state.tut`; older saves skip it).
+      **Next goal**: the money box shows the next machine and a progress bar (green when you can buy it).
+
 ## Pacing
 `node`-based economy model (clears zones in order at ~35% efficiency, buys whichever upgrade/worker gives the most
 clearing per $, but saves up for the next machine; workers at ~40% efficiency; quest rewards ~+20% income):
@@ -147,14 +163,13 @@ Everything is in `js/config.js`:
 2. A machine that stops half-way into very deep snow leaves a jagged half-dug edge until the next pass.
 3. Workers and quests are tuned from a model, not from real play; watch reward sizes and worker strength.
    A full crew of 12 adds ~100k triangles (≈205k on screen at worst); fine on a GPU, heavy for software.
-4. Sound (shovel crunch, engine hum, jet roar) via generated WebAudio.
-5. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
-6. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.
-7. Not yet tested on real phones/laptops — only headless Chromium (software rendering). In that software
+4. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
+5. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.
+6. Not yet tested on real phones/laptops — only headless Chromium (software rendering). In that software
    renderer shadows cost a lot (≈22 fps off vs ≈8 fps on); a real GPU should handle them far better, and the
    automatic step-down covers weak machines.
-8. Graphics ideas still open: chimney smoke, streetlights and lit windows, fences/mailboxes/snowmen, tyre tracks
+7. Graphics ideas still open: chimney smoke, streetlights and lit windows, fences/mailboxes/snowmen, tyre tracks
    and footprints, a sky gradient and distant mountains, day/night, a more detailed character.
-9. Option 2 from the graphics discussion: free ready-made 3D models (Kenney / Quaternius, CC0). Needs the
+8. Option 2 from the graphics discussion: free ready-made 3D models (Kenney / Quaternius, CC0). Needs the
    modern ES-module build of Three.js, so local play would need `python3 -m http.server` instead of
    double-clicking; GitHub Pages works either way.

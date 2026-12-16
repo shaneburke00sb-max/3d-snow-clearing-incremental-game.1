@@ -28,6 +28,10 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
   lance), upgrade each machine's speed, power and width, and hire workers who clear the snow around them while you
   play (the 👷 **Call crew** button brings them to you). Your business, the blue **Snow Day Co. depot**, stands
   across the street from your yard.
+- Keep clearing **without stopping** to build a **combo** (up to ×3 on your own earnings). Pause too long and it drains.
+- About 600 **treasures** are buried in the snow (look for gold sparkles). Dig one up for a cash bonus; each new kind
+  you find (12 to collect, 🎁 button) adds +3% to all your earnings forever.
+- Sound effects and music are made in the game itself; switch either off in the ☰ menu.
 - Townspeople send you **messages** (💬) asking for help: dig out a house, a car, a plane… Finish the job and
   claim the reward. A gold pin shows where to go.
 - The town is split into 7 districts with clear borders: your fenced Yard sits inside Maple Street, which sits in

@@ -411,6 +411,7 @@
   }
 
   // ---------- per-frame update ----------
+  let workLoad = 0;
   function update(dt, t, input) {
     const tl = tool();
     const mag = Math.min(1, Math.hypot(input.x, input.y));
@@ -442,13 +443,16 @@
         const fd = BLADE[tl.id];
         earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, st.width, tl.length, power, onPuff);
       }
-      if (earned > 0) SNOW.earn(earned, pos.x + hx * body * 2, pos.z + hz * body * 2);
+      if (earned > 0) { SNOW.earn(earned, pos.x + hx * body * 2, pos.z + hz * body * 2); SNOW.audio.clearing(tl.kind, earned); }
+      workLoad = earned > 0 ? 1 : 0.4;
       slow = 1 / (1 + SNOW.snow.stats.avgDepth / tl.push);
     }
     // facing alignment: vehicles must turn before they drive off
     const align = mag > 0.08 ? Math.max(0, hx * dirX + hz * dirZ) : 0;
     const target = SNOW.toolStats().speed * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
     speed += (target - speed) * Math.min(1, dt * 8);
+    if (mag <= 0.08) workLoad = 0;
+    SNOW.audio.engine(tl.kind, Math.min(1, speed / Math.max(0.1, SNOW.toolStats().speed)) * 0.6 + workLoad * 0.4);
     if (speed > 0.01) {
       pos.x += hx * speed * dt;
       pos.z += hz * speed * dt;

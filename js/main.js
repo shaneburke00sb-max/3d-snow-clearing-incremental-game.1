@@ -5,7 +5,10 @@
   const W = SNOW.world;
   const loadingText = document.getElementById('loading-text');
 
+  // Your own clearing: × combo × treasure-collection bonus
   SNOW.earn = function (amount, x, z) {
+    amount *= SNOW.combo.mult * SNOW.treasures.bonus();
+    SNOW.combo.onClear();
     state.money += amount;
     state.totalEarned += amount;
     SNOW.ui.addEarning(amount, x, z);
@@ -13,6 +16,7 @@
   };
   // workers' earnings: no big floater / coins
   SNOW.earnQuiet = function (amount) {
+    amount *= SNOW.treasures.bonus();
     state.money += amount;
     state.totalEarned += amount;
     SNOW.quests.onEarn(amount);
@@ -29,12 +33,13 @@
   async function boot() {
     const t0 = performance.now();
     await step('Mapping the town…', () => SNOW.buildTerrain());
-    await step('Dropping 4,194,304 tiles of snow…', () => SNOW.snow.generate());
+    await step('Dropping 4,194,304 tiles of snow…', () => { SNOW.snow.generate(); SNOW.treasures.place(); });
     await step('Building the world…', () => { W.buildGround(); W.buildProps(); });
     let hadSave = false;
     await step('Loading your progress…', () => {});
     hadSave = await SNOW.load();
     SNOW.snow.recount();
+    SNOW.treasures.afterLoad();
     SNOW.bootMs = Math.round(performance.now() - t0);
 
     W.resize();
@@ -45,7 +50,7 @@
     SNOW.workers.sync();
     SNOW.quests.refresh();
     if (state.refunded) SNOW.ui.toast('Upgrades are now per machine! Your old Warm Boots / Better Grip were refunded: +' + SNOW.ui.fmt(state.refunded), true);
-    SNOW.ui.showHint(!hadSave);
+    SNOW.ui.showHint(false); // the guided start shows the first tip
     window.addEventListener('resize', W.resize);
     window.addEventListener('orientationchange', () => setTimeout(W.resize, 200));
     document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(); });
@@ -99,6 +104,9 @@
     SNOW.ui.updateMoney();
     SNOW.ui.tickFloaters(dt);
     SNOW.quests.update(dt, time);
+    SNOW.combo.update(dt);
+    SNOW.treasures.update(dt);
+    SNOW.tutorial.update(dt);
 
     slowAcc += dt;
     if (slowAcc > 0.5) {

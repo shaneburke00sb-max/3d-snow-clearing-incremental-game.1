@@ -27,6 +27,7 @@
     shownMoney = m;
     moneyEl.textContent = fmt(state.money);
     shopBadge.hidden = !affordable().any;
+    updateGoal();
     if (shopOpen) refreshShop();
   }
   function updateProgress() {
@@ -81,6 +82,7 @@
         state.owned[t.id] = true;
         equip(t.id);
         toast('Bought the ' + t.name + '!');
+        SNOW.audio.buy();
         SNOW.save();
       });
       shopList.appendChild(r);
@@ -113,6 +115,7 @@
     if (!state.toolUp[toolId]) state.toolUp[toolId] = {};
     state.toolUp[toolId][upId] = lv + 1;
     toast(SNOW.tool(toolId).name + ': ' + u.name + ' level ' + (lv + 1) + '!');
+    SNOW.audio.buy();
     shopKey = '';
     if (toolId === state.equipped) { SNOW.player.equipVisuals(); SNOW.player.pop(); }
     updateChip();
@@ -138,6 +141,7 @@
     state.workers[id] = n + 1;
     SNOW.workers.sync();
     toast('Hired a ' + w.name + '!');
+    SNOW.audio.buy();
     shopKey = '';
     updateMoney(true);
     refreshShop();
@@ -362,6 +366,7 @@
     d.classList.remove('go'); void d.offsetWidth; d.classList.add('go');
     const n = Math.min(3, 1 + Math.floor(Math.log10(1 + pending))); // 1 coin for small change, up to 3
     for (let i = 0; i < n; i++) flyCoin(scr.x, scr.y - 30, i * 0.07);
+    SNOW.audio.coin(SNOW.combo.level);
     pending = 0;
   }
 
@@ -459,7 +464,65 @@
   }
   $('win-close').addEventListener('click', () => { $('victory').hidden = true; });
 
+  // ---------- next goal: the next machine and how close you are ----------
+  const goalEl = $('goal'), goalText = $('goal-text'), goalFill = $('goal-fill');
+  let goalKey = '';
+  function updateGoal() {
+    const t = C.tools.find(x => !state.owned[x.id]);
+    if (!t) { goalEl.hidden = true; return; }
+    const f = Math.min(1, state.money / t.price), ready = f >= 1;
+    const key = t.id + ready + Math.round(f * 100);
+    if (key === goalKey) return;
+    goalKey = key;
+    goalEl.hidden = false;
+    goalEl.classList.toggle('ready', ready);
+    goalText.innerHTML = ready ? 'Ready to buy: <b>' + t.name + '</b>!' : 'Next: <b>' + t.name + '</b> · ' + fmt(t.price);
+    goalFill.style.width = (f * 100) + '%';
+  }
+
+  // ---------- treasures: find card + collection book ----------
+  const findEl = $('find'), trCount = $('tr-count'), trBtn = $('tr-btn');
+  let findT = null;
+  function treasureFound(k, value, first, byWorker, kinds) {
+    findEl.className = k.rare ? 'rare' : '';
+    findEl.innerHTML = '<span class="ico">' + k.icon + '</span><span class="nm"></span><span class="val">+' + fmt(value) + '</span>' +
+      (first ? '<span class="new">New treasure! Earnings +' + Math.round(C.treasures.bonusPerKind * 100) + '% forever</span>' : '') +
+      (byWorker ? '<span class="sub">Dug up by your crew</span>' : '');
+    findEl.querySelector('.nm').textContent = (k.rare ? '✨ ' : '') + k.name + (k.rare ? ' ✨' : '');
+    void findEl.offsetWidth; findEl.classList.add('show');
+    clearTimeout(findT); findT = setTimeout(() => findEl.classList.remove('show'), first ? 3200 : 2200);
+    refreshTreasureCount(true);
+    updateMoney(true);
+    if (!$('book').hidden) renderBook();
+  }
+  function refreshTreasureCount(pop) {
+    trCount.textContent = SNOW.treasures.foundCount;
+    if (pop) { trBtn.classList.remove('pop'); void trBtn.offsetWidth; trBtn.classList.add('pop'); }
+  }
+  function renderBook() {
+    const TR = SNOW.treasures, cnt = TR.counts();
+    $('book-sum').innerHTML = 'Found <b>' + TR.foundCount + '</b> of ' + TR.total + ' buried treasures · <b>' + TR.kindsFound() + ' / ' + TR.KINDS.length +
+      '</b> kinds · earnings bonus <b>+' + Math.round((TR.bonus() - 1) * 100) + '%</b>. Each new kind adds +' + Math.round(C.treasures.bonusPerKind * 100) + '% forever. Buried treasure sparkles gold.';
+    $('book-grid').innerHTML = TR.KINDS.map((k, i) => {
+      const n = cnt[i], where = k.rare ? 'Very rare · anywhere' : k.zones.map(z => C.zones[z].name.replace('The ', '')).join(', ');
+      return '<div class="tcard' + (n ? '' : ' unknown') + (k.rare ? ' rare' : '') + '"><span class="ico">' + k.icon + '</span><b>' + (n ? k.name : '???') +
+        '</b><small>' + (n ? '× ' + n : where) + '</small></div>';
+    }).join('');
+  }
+  trBtn.addEventListener('click', () => { renderBook(); openPanel($('book')); });
+  $('book-close').addEventListener('click', () => { $('book').hidden = true; });
+  $('book').addEventListener('click', e => { if (e.target === $('book')) $('book').hidden = true; });
+
+  // ---------- sound settings + a soft click on every button ----------
+  const sndBtn = $('snd-btn'), musBtn = $('mus-btn');
+  function markSound() { sndBtn.classList.toggle('on', SNOW.audio.sound); musBtn.classList.toggle('on', SNOW.audio.music); }
+  sndBtn.addEventListener('click', () => { SNOW.audio.setSound(!SNOW.audio.sound); markSound(); });
+  musBtn.addEventListener('click', () => { SNOW.audio.setMusic(!SNOW.audio.music); markSound(); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) SNOW.audio.click(); }, true);
+
   function init() {
+    markSound();
+    refreshTreasureCount(false);
     buildShop();
     initMap();
     updateChip();
@@ -471,6 +534,6 @@
   SNOW.ui = {
     markQuality,
     init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress, popAt, flyCoin, openMap,
-    updateChip, drawMap, checkGoals, openShop, showHint: s => { $('hint').hidden = !s; }
+    updateChip, drawMap, checkGoals, openShop, treasureFound, showHint: s => { $('hint').hidden = !s; }
   };
 })();

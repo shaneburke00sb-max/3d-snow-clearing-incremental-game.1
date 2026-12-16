@@ -63,6 +63,32 @@ SNOW.CONFIG = {
     { id: 'driver', name: 'Plow Driver',    desc: 'Drives a plow truck near you', tool: 'truck',  price: 15e6,   growth: 3, max: 3, eff: 1 },
     { id: 'jetcrew', name: 'Jet Crew',      desc: 'Runs a jet blaster near you',  tool: 'jet',    price: 4e9,    growth: 3, max: 3, eff: 1 }
   ],
+  // Combo: seconds of non-stop clearing needed for each level, and the multiplier on your own earnings.
+  // After `grace` seconds without clearing, the built-up time drains `drain` times faster than it grew.
+  combo: {
+    levels: [{ at: 0, mult: 1 }, { at: 5, mult: 1.25 }, { at: 12, mult: 1.5 }, { at: 25, mult: 2 }, { at: 45, mult: 2.5 }, { at: 75, mult: 3 }],
+    grace: 1.2, drain: 6
+  },
+  // Buried treasures. Value = cubicMetres × the district's $/m³ × 0.6–1.4 (rare ones × rareMult).
+  // Each kind you've found adds bonusPerKind to all your earnings, forever.
+  // zones: 0 yard, 1 Maple Street, 2 Frozen Park, 3 Town Square, 4 Rail Yard, 5 Airport, 6 Glacier Fields
+  treasures: {
+    count: 600, cubicMetres: 6, rareChance: 0.03, rareMult: 10, bonusPerKind: 0.03,
+    kinds: [
+      { id: 'present',  name: 'Wrapped Present',  icon: '🎁', color: 0xff5a5a, zones: [0, 1, 2, 3, 4, 5, 6] },
+      { id: 'mitten',   name: 'Lost Mitten',      icon: '🧤', color: 0x4fa8ff, zones: [0, 1, 2] },
+      { id: 'keys',     name: 'Car Keys',         icon: '🔑', color: 0xffd23c, zones: [0, 1, 3] },
+      { id: 'teddy',    name: 'Teddy Bear',       icon: '🧸', color: 0xc98a5a, zones: [1, 2] },
+      { id: 'sled',     name: 'Old Sled',         icon: '🛷', color: 0xd0583c, zones: [2, 6] },
+      { id: 'fish',     name: 'Frozen Fish',      icon: '🐟', color: 0x7fd6ff, zones: [2, 6] },
+      { id: 'thermos',  name: 'Hot Cocoa Thermos', icon: '☕', color: 0x9b6bff, zones: [3, 4] },
+      { id: 'phone',    name: 'Lost Phone',       icon: '📱', color: 0x3d4a5e, zones: [1, 3, 5] },
+      { id: 'train',    name: 'Toy Train',        icon: '🚂', color: 0x3fd06a, zones: [4] },
+      { id: 'suitcase', name: 'Lost Suitcase',    icon: '🧳', color: 0xff9e3c, zones: [5] },
+      { id: 'crystal',  name: 'Ice Crystal',      icon: '💎', color: 0xa8e4ff, zones: [6] },
+      { id: 'trophy',   name: 'Golden Trophy',    icon: '🏆', color: 0xffc83a, zones: [0, 1, 2, 3, 4, 5, 6], rare: true }
+    ]
+  },
   workerRange: 28,       // metres from you that workers look for snow
 
   // ---------- saving ----------
