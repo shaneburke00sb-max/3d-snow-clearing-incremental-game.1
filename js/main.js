@@ -1,75 +1,87 @@
-// Boot, game loop, snowfall and autosave.
+// Boot (generate the world behind a loading screen), game loop, autosave.
 (function () {
   const C = SNOW.CONFIG;
   const state = SNOW.state;
   const W = SNOW.world;
-  const ui = SNOW.ui;
+  const loadingText = document.getElementById('loading-text');
 
-  let moneyShown = -1;
-  SNOW.earn = function (amount, wx, wz) {
+  SNOW.earn = function (amount, x, z) {
     state.money += amount;
     state.totalEarned += amount;
-    ui.addEarning(amount, wx, wz);
+    SNOW.ui.addEarning(amount, x, z);
   };
 
-  // ---------- boot ----------
-  const hadSave = SNOW.load();
-  W.refreshAllSnow();
-  ui.update(true);
-  ui.updateClearPct();
-  ui.showHint(!hadSave || state.totalEarned === 0);
-  W.resize();
-  window.addEventListener('resize', W.resize);
-  window.addEventListener('orientationchange', () => setTimeout(W.resize, 200));
+  function step(msg, fn) {
+    return new Promise(resolve => {
+      loadingText.textContent = msg;
+      // two frames so the message actually paints before the heavy work
+      requestAnimationFrame(() => requestAnimationFrame(() => { fn(); resolve(); }));
+    });
+  }
 
-  // ---------- autosave ----------
+  async function boot() {
+    const t0 = performance.now();
+    await step('Mapping the town…', () => SNOW.buildTerrain());
+    await step('Dropping 4,194,304 tiles of snow…', () => SNOW.snow.generate());
+    await step('Building the world…', () => { W.buildGround(); W.buildProps(); });
+    let hadSave = false;
+    await step('Loading your progress…', () => {});
+    hadSave = await SNOW.load();
+    SNOW.snow.recount();
+    SNOW.bootMs = Math.round(performance.now() - t0);
+
+    W.resize();
+    SNOW.player.init();
+    SNOW.ui.init();
+    SNOW.ui.showHint(!hadSave);
+    window.addEventListener('resize', W.resize);
+    window.addEventListener('orientationchange', () => setTimeout(W.resize, 200));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(); });
+    window.addEventListener('pagehide', doSave);
+    document.getElementById('loading').remove();
+    // Snap camera + chunks before the first frame
+    W.updateCamera(1, SNOW.player.pos);
+    requestAnimationFrame(frame);
+  }
+
   function doSave() {
-    if (SNOW.skipSave) return;
-    if (SNOW.save()) ui.flashSaved();
-  }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(); });
-  window.addEventListener('pagehide', doSave);
-
-  // ---------- snowfall refill ----------
-  function snowfall(dt) {
-    const inc = C.snowfallPerSecond * dt;
-    const s = state.snow;
-    for (let i = 0; i < s.length; i++) {
-      if (s[i] < 1) { s[i] = Math.min(1, s[i] + inc); W.markDirty(i); }
-    }
+    SNOW.save().then(ok => { if (ok) SNOW.ui.flashSaved(); });
   }
 
-  // ---------- loop ----------
-  let lastT = performance.now();
-  let fallAcc = 0, saveAcc = 0, pctAcc = 0, time = 0;
+  let lastT = performance.now(), time = 0, saveAcc = 0, slowAcc = 0, frameMs = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     time += dt;
+    state.playTime += dt;
+    const f0 = performance.now();
 
-    SNOW.input.update(dt);
-
-    fallAcc += dt;
-    if (fallAcc >= C.snowfallTick) { snowfall(fallAcc); fallAcc = 0; }
-
-    W.flushSnow();
-    SNOW.tools.updateParticles(dt);
+    SNOW.input.update();
+    SNOW.player.update(dt, time, SNOW.input.move);
+    W.updateCamera(dt, SNOW.player.pos);
+    const r = W.visibleRect();
+    SNOW.snow.updateVisible(r.x0 - 4, r.z0 - 4, r.x1 + 4, r.z1 + 4, 8);
+    W.updateSectors(r.x0, r.z0, r.x1, r.z1);
+    W.updateParticles(dt);
     W.updateFlakes(dt, time);
-    SNOW.tools.updateCursor(dt, time, SNOW.input.pos, SNOW.input.hover || SNOW.input.active);
+    SNOW.ui.updateMoney();
+    SNOW.ui.tickFloaters(dt);
 
-    if (Math.floor(state.money) !== moneyShown) { moneyShown = Math.floor(state.money); ui.update(); }
-    ui.tickFloaters(dt);
-
-    pctAcc += dt;
-    if (pctAcc > 0.5) { pctAcc = 0; ui.updateClearPct(); }
-
+    slowAcc += dt;
+    if (slowAcc > 0.5) {
+      slowAcc = 0;
+      SNOW.ui.updateProgress();
+      SNOW.ui.drawMap();
+      SNOW.ui.checkGoals();
+    }
     saveAcc += dt;
     if (saveAcc >= C.autosaveSeconds) { saveAcc = 0; doSave(); }
 
+    frameMs = frameMs * 0.95 + (performance.now() - f0) * 0.05;
+    SNOW.frameMs = frameMs;
     W.renderer.render(W.scene, W.camera);
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
 
-  document.getElementById('loading').remove();
+  boot();
 })();

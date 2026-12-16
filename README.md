@@ -1,21 +1,34 @@
 # Snow Day Tycoon
 
-A 3D incremental browser game about clearing a huge amount of snow. Built with Three.js and plain JavaScript — no install or build step.
+A 3D incremental browser game: you control a character who has to clear an **inconceivable amount of snow**,
+a whole town buried under more than 4 million tiles of it. Snow you clear is gone for good. Earn money for
+every bit you move, buy ever more ridiculous equipment, and try to clear every last tile.
 
-## How to run
+Built with Three.js and plain JavaScript. No install or build step.
 
-1. Download or clone this repository.
-2. Double-click `index.html` to open it in your browser.
+## Play
 
-That's it — it works straight from the file, offline. You can also host the folder on any static web host (for example GitHub Pages) and open the page there.
+- **Online:** https://shaneburke00sb-max.github.io/3d-snow-clearing-incremental-game.1/
+- **Offline:** download or clone this repository and double-click `index.html`.
+
+## Controls
+
+| | |
+|---|---|
+| Keyboard | **WASD** or **arrow keys** |
+| Mouse | hold the left button to walk toward the cursor |
+| Touch | drag anywhere on the screen to use the thumb joystick |
+
+Walk into snow to clear it. Deep snow slows you down; better equipment ploughs straight through.
 
 ## How to play
 
-- **Desktop:** click and drag across the snow to clear it.
-- **Phone / tablet:** drag your finger across the snow.
-- You earn money for every bit of snow you clear. Use the tool bar at the bottom to buy and switch tools:
-  Hand Shovel ($15), Wide Shovel ($150) and Snow Blower ($1,500 — hold to keep clearing).
-- Snow slowly falls again on cleared ground, so there's always more to clear.
+- You start with your bare hands in your own front yard. Each bit of snow you clear earns money.
+- Open the **Shop** to buy better equipment (11 tiers, from a hand shovel up to an orbital heat lance)
+  and upgrades for speed and clearing power.
+- The town spreads out in rings: Your Yard → Maple Street → Frozen Park → Town Square → Rail Yard → Airport
+  → The Glacier Fields. Farther out, the snow is deeper but worth far more.
+- Click the minimap to see the whole town and how much of each area you've cleared.
 - Progress saves automatically in your browser. To start over, open the ☰ menu and choose **Reset save**.
 
 See [NOTES.md](NOTES.md) for what's built, where to tune the numbers, and what's planned next.

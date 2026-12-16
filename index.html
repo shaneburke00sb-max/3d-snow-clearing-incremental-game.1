@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#bcd3e6">
+  <meta name="theme-color" content="#c4d6e6">
   <title>Snow Day Tycoon</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,39 +13,73 @@
   <div id="hud-top">
     <div class="money-box">
       <div id="money">$0</div>
-      <div id="clear-pct">0% cleared</div>
+      <div id="progress"><i id="progress-fill"></i></div>
+      <div id="progress-text">0% of all snow cleared</div>
+      <div id="tiles-text"></div>
     </div>
-    <div id="saved">Saved ✓</div>
-    <button id="menu-btn" type="button" aria-label="Menu">☰</button>
+    <div class="hud-right">
+      <button id="menu-btn" type="button" aria-label="Menu">☰</button>
+      <button id="map-wrap" type="button" aria-label="Open map">
+        <span class="map-rot"><canvas id="minimap"></canvas><i id="map-dot"></i></span>
+      </button>
+    </div>
   </div>
+  <div id="saved">Saved ✓</div>
 
-  <div id="hint">Drag across the snow to clear it!</div>
+  <div id="zone-banner"></div>
+  <div id="hint">Move with <b>WASD</b> / arrow keys, hold the mouse, or drag a finger.<br>Walk into the snow to clear it!</div>
   <div id="floaters"></div>
   <div id="toast"></div>
 
-  <div id="toolbar" aria-label="Tools"></div>
+  <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
+  <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
 
-  <div id="menu" hidden>
-    <div class="panel">
-      <h2>Snow Day Tycoon</h2>
-      <h3>Areas</h3>
-      <ul id="areas"></ul>
-      <p class="stat">Total earned: <b id="stat-earned">$0</b></p>
-      <p class="small">Progress saves automatically in this browser.</p>
-      <div class="row">
-        <button id="reset-btn" type="button" class="danger">Reset save</button>
-        <button id="menu-close" type="button">Back to shoveling</button>
-      </div>
+  <div id="joystick"><i id="joy-knob"></i></div>
+
+  <div id="shop" class="overlay" hidden>
+    <div class="panel wide">
+      <div class="panel-head"><h2>Shop</h2><button id="shop-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <div id="shop-list"></div>
     </div>
   </div>
 
-  <div id="loading">Loading…</div>
+  <div id="map-panel" class="overlay" hidden>
+    <div class="panel wide">
+      <div class="panel-head"><h2>Map</h2><button id="map-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <div class="bigmap-box"><span class="map-rot big"><canvas id="bigmap" width="512" height="512"></canvas><i id="bigmap-dot"></i></span></div>
+      <ul id="zone-list"></ul>
+    </div>
+  </div>
+
+  <div id="menu" class="overlay" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Snow Day Tycoon</h2><button id="menu-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <p>Clear every last tile of snow in town. Snow you clear is gone for good.</p>
+      <p class="stat">Total earned: <b id="stat-earned">$0</b><br>Time played: <b id="stat-time">0m</b></p>
+      <p class="small" id="stat-save"></p>
+      <p class="small">Controls: WASD / arrow keys, or hold the mouse button to walk toward the cursor. On touch screens, drag anywhere to use the joystick.</p>
+      <div class="row"><button id="reset-btn" type="button" class="danger">Reset save</button></div>
+    </div>
+  </div>
+
+  <div id="victory" class="overlay" hidden>
+    <div class="panel">
+      <h2>❄ You cleared it all! ❄</h2>
+      <p>Every one of <b id="win-tiles"></b> snow tiles is gone.</p>
+      <p class="stat">Time played: <b id="win-time"></b><br>Total earned: <b id="win-earned"></b></p>
+      <div class="row"><button id="win-close" type="button">Admire your work</button></div>
+    </div>
+  </div>
+
+  <div id="loading"><div class="flake">❄</div><div id="loading-text">Loading…</div></div>
 
   <script src="vendor/three.min.js"></script>
   <script src="js/config.js"></script>
-  <script src="js/state.js"></script>
+  <script src="js/terrain.js"></script>
   <script src="js/world.js"></script>
-  <script src="js/tools.js"></script>
+  <script src="js/snow.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/player.js"></script>
   <script src="js/input.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>

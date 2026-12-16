@@ -1,166 +1,297 @@
-// HUD: money counter, tool shop bar, menu, floating "+$" text, toasts.
+// HUD, shop, minimap + big map, zone banner, floating "+$", toasts, menu, victory screen.
 (function () {
   const C = SNOW.CONFIG;
   const state = SNOW.state;
   const $ = id => document.getElementById(id);
 
-  const moneyEl = $('money');
-  const clearEl = $('clear-pct');
-  const toolbar = $('toolbar');
-  const hudTop = $('hud-top');
-  const hint = $('hint');
-  const savedEl = $('saved');
-
-  function fmt(n) {
-    n = Math.floor(n);
-    if (n < 1e6) return '$' + n.toLocaleString('en-US');
-    const units = ['M', 'B', 'T', 'Qa', 'Qi'];
+  // ---------- number formatting ----------
+  const SUFFIX = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
+  function fmtNum(n, small) {
+    if (n < 10 && small) return n.toFixed(2);
+    if (n < 1e6) return Math.floor(n).toLocaleString('en-US');
     let u = 0;
-    n /= 1e6;
-    while (n >= 1000 && u < units.length - 1) { n /= 1000; u++; }
-    return '$' + n.toFixed(2) + units[u];
+    while (n >= 1000 && u < SUFFIX.length - 1) { n /= 1000; u++; }
+    return n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0) + SUFFIX[u];
   }
+  const fmt = (n, small) => '$' + fmtNum(n, small);
 
-  // ---------- tool cards ----------
-  const ICONS = {
-    hands: '<svg viewBox="0 0 24 24"><path d="M6 20v-7c0-2 1-3 2-3V6a1.5 1.5 0 013 0v4h1V5a1.5 1.5 0 013 0v5h1V7a1.5 1.5 0 013 0v8c0 3-2 5-5 5z" fill="#c0392b"/></svg>',
-    shovel: '<svg viewBox="0 0 24 24"><path d="M17 2l3 3-2 1-6 6-2-2 6-6z" fill="#8b5a2b"/><path d="M9 9l6 6-4 4c-2 2-5 2-6 1s-1-4 1-6z" fill="#95a5a6"/></svg>',
-    wide: '<svg viewBox="0 0 24 24"><rect x="11" y="2" width="2" height="12" fill="#8b5a2b"/><rect x="8" y="1" width="8" height="2" rx="1" fill="#2c3e50"/><path d="M2 14h20v5c0 1-1 2-2 2H4c-1 0-2-1-2-2z" fill="#2e86c1"/></svg>',
-    blower: '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="14" height="9" rx="2" fill="#d35400"/><path d="M12 9V4l5-2 1 2-4 2v3z" fill="#2c3e50"/><circle cx="6" cy="19" r="2.5" fill="#222"/><circle cx="14" cy="19" r="2.5" fill="#222"/><path d="M17 12l5-3v8l-5-2z" fill="#7f8c8d"/></svg>'
-  };
-  const cards = {};
-  C.tools.forEach(t => {
-    const cells = SNOW.tools.offsets[t.id].length / 2;
-    const el = document.createElement('button');
-    el.className = 'card';
-    el.type = 'button';
-    el.innerHTML =
-      '<span class="card-icon">' + ICONS[t.id] + '</span>' +
-      '<span class="card-name">' + t.name + '</span>' +
-      '<span class="card-stat">' + cells + (cells === 1 ? ' cell' : ' cells') + (t.mode === 'continuous' ? ' · hold' : '') + '</span>' +
-      '<span class="card-action"></span>' +
-      '<span class="card-bar"><i></i></span>';
-    el.title = t.blurb;
-    el.addEventListener('click', () => onCard(t));
-    toolbar.appendChild(el);
-    cards[t.id] = { el, action: el.querySelector('.card-action'), bar: el.querySelector('.card-bar i'), sig: '', pct: -1 };
-  });
+  // ---------- HUD ----------
+  const moneyEl = $('money'), progBar = $('progress-fill'), progText = $('progress-text'), tilesText = $('tiles-text');
+  const chipName = $('chip-name'), chipStats = $('chip-stats');
+  const shopBadge = $('shop-badge');
+  let shownMoney = -1;
 
-  function onCard(t) {
-    if (state.owned[t.id]) {
-      state.equipped = t.id;
-    } else if (state.money >= t.price) {
-      state.money -= t.price;
-      state.owned[t.id] = true;
-      state.equipped = t.id;
-      toast('Bought the ' + t.name + '!');
-      SNOW.save();
-    } else {
-      const c = cards[t.id].el;
-      c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
-      return;
-    }
-    update(true);
-  }
-
-  function update(force) {
+  function updateMoney() {
+    const m = Math.floor(state.money);
+    if (m === shownMoney) return;
+    shownMoney = m;
     moneyEl.textContent = fmt(state.money);
-    C.tools.forEach(t => {
-      const c = cards[t.id];
-      const owned = !!state.owned[t.id];
-      const equipped = state.equipped === t.id;
-      const afford = state.money >= t.price;
-      const sig = (owned ? 'o' : '') + (equipped ? 'e' : '') + (afford ? 'a' : '');
-      if (force || sig !== c.sig) {
-        c.sig = sig;
-        c.el.classList.toggle('owned', owned);
-        c.el.classList.toggle('equipped', equipped);
-        c.el.classList.toggle('afford', !owned && afford);
-        c.el.classList.toggle('locked', !owned && !afford);
-        c.action.textContent = equipped ? 'Equipped' : owned ? 'Equip' : 'Buy ' + fmt(t.price);
-      }
-      const pct = owned ? 0 : Math.min(100, Math.floor(state.money / t.price * 100));
-      if (pct !== c.pct) { c.pct = pct; c.bar.style.width = pct + '%'; }
+    const next = nextAffordable();
+    shopBadge.hidden = !next;
+    if (shopOpen) refreshShop();
+  }
+  function nextAffordable() {
+    for (const t of C.tools) if (!state.owned[t.id] && state.money >= t.price) return true;
+    for (const u of C.upgrades) if ((state.up[u.id] || 0) < u.max && state.money >= SNOW.upgradeCost(u)) return true;
+    return false;
+  }
+  function updateProgress() {
+    const S = SNOW.snow;
+    const frac = 1 - S.leftBytes / S.totalBytes;
+    const pct = frac * 100;
+    progBar.style.width = Math.max(0.3, pct) + '%';
+    progText.textContent = (pct < 1 ? pct.toFixed(3) : pct < 10 ? pct.toFixed(2) : pct.toFixed(1)) + '% of all snow cleared';
+    tilesText.textContent = S.tilesLeft.toLocaleString('en-US') + ' of ' + S.tilesTotal.toLocaleString('en-US') + ' tiles left';
+  }
+  function updateChip() {
+    const t = SNOW.tool();
+    chipName.textContent = t.name;
+    chipStats.textContent = (t.kind === 'orbital' ? t.width / 2 + ' m radius' : t.width + ' m wide') + ' · ' + (t.speed * SNOW.upgradeMult('speed')).toFixed(1) + ' m/s';
+  }
+
+  // ---------- shop ----------
+  const shop = $('shop'), shopList = $('shop-list');
+  let shopOpen = false;
+  const rows = [];
+  function buildShop() {
+    const h = document.createElement('h3'); h.textContent = 'Equipment'; shopList.appendChild(h);
+    C.tools.forEach((t, i) => {
+      const r = document.createElement('div');
+      r.className = 'row-item';
+      const stats = t.kind === 'orbital' ? 'Melts a ' + t.width + ' m circle around you' :
+        t.width + ' m wide · ' + t.speed + ' m/s · ' + (t.kind === 'walk' ? 'carried' : t.kind === 'ride' ? 'ride-on' : 'vehicle');
+      r.innerHTML = '<span class="tier">' + (i + 1) + '</span><span class="info"><b>' + t.name + '</b><small>' + stats + '</small></span><button type="button"></button>';
+      const btn = r.querySelector('button');
+      btn.addEventListener('click', () => {
+        if (state.owned[t.id]) { equip(t.id); return; }
+        if (state.money < t.price) return;
+        state.money -= t.price;
+        state.owned[t.id] = true;
+        equip(t.id);
+        toast('Bought the ' + t.name + '!');
+        SNOW.save();
+      });
+      shopList.appendChild(r);
+      rows.push({ kind: 'tool', t, r, btn });
+    });
+    const h2 = document.createElement('h3'); h2.textContent = 'Upgrades'; shopList.appendChild(h2);
+    C.upgrades.forEach(u => {
+      const r = document.createElement('div');
+      r.className = 'row-item';
+      r.innerHTML = '<span class="tier up">+</span><span class="info"><b>' + u.name + '</b><small></small></span><button type="button"></button>';
+      const btn = r.querySelector('button');
+      btn.addEventListener('click', () => {
+        const lv = state.up[u.id] || 0, cost = SNOW.upgradeCost(u);
+        if (lv >= u.max || state.money < cost) return;
+        state.money -= cost;
+        state.up[u.id] = lv + 1;
+        toast(u.name + ' level ' + (lv + 1) + '!');
+        updateChip();
+        refreshShop();
+      });
+      shopList.appendChild(r);
+      rows.push({ kind: 'up', u, r, btn, small: r.querySelector('small') });
     });
   }
+  function equip(id) {
+    state.equipped = id;
+    SNOW.player.equipVisuals();
+    updateChip();
+    refreshShop();
+  }
+  function refreshShop() {
+    rows.forEach(row => {
+      if (row.kind === 'tool') {
+        const t = row.t, owned = state.owned[t.id], eq = state.equipped === t.id;
+        row.btn.textContent = eq ? 'Equipped' : owned ? 'Equip' : fmt(t.price);
+        row.btn.disabled = eq || (!owned && state.money < t.price);
+        row.btn.className = eq ? 'eq' : owned ? 'own' : state.money >= t.price ? 'buy' : '';
+        row.r.classList.toggle('dim', !owned && state.money < t.price);
+      } else {
+        const u = row.u, lv = state.up[u.id] || 0, cost = SNOW.upgradeCost(u);
+        row.small.textContent = u.desc + ' (+' + Math.round((u.per - 1) * 100) + '% each) · Level ' + lv + '/' + u.max;
+        row.btn.textContent = lv >= u.max ? 'Max' : fmt(cost);
+        row.btn.disabled = lv >= u.max || state.money < cost;
+        row.btn.className = lv < u.max && state.money >= cost ? 'buy' : '';
+      }
+    });
+  }
+  function openPanel(el) { el.hidden = false; SNOW.input.clear(); }
+  $('shop-btn').addEventListener('click', () => { shopOpen = true; refreshShop(); openPanel(shop); });
+  $('shop-close').addEventListener('click', () => { shopOpen = false; shop.hidden = true; });
+  shop.addEventListener('click', e => { if (e.target === shop) { shopOpen = false; shop.hidden = true; } });
 
-  // ---------- yard progress ----------
-  function updateClearPct() {
-    let sum = 0;
-    const s = state.snow;
-    for (let i = 0; i < s.length; i++) sum += s[i];
-    clearEl.textContent = Math.floor((1 - sum / s.length) * 100) + '% cleared';
+  // ---------- minimap ----------
+  const S = () => SNOW.snow;
+  const mini = $('minimap'), mctx = mini.getContext('2d');
+  let img = null, zoneRGB = null, mapChanged = true;
+  const bigMap = $('bigmap'), bctx = bigMap.getContext('2d');
+  function initMap() {
+    const BN = S().BN;
+    mini.width = mini.height = BN;
+    img = mctx.createImageData(BN, BN);
+    zoneRGB = C.zones.map(z => { const c = new THREE.Color(z.map); return [c.r * 255, c.g * 255, c.b * 255]; });
+  }
+  function updateMapPixels() {
+    const sn = S(), list = sn.blockDirtyList;
+    if (!list.length) return;
+    const BN = sn.BN, M = C.worldSize, d = img.data, zm = SNOW.terrain.zoneMap;
+    const mPerBlock = M / BN;
+    for (let k = 0; k < list.length; k++) {
+      const b = list[k];
+      sn.blockDirty[b] = 0;
+      const bx = b % BN, bz = (b / BN) | 0;
+      const tot = sn.blockTotal[b];
+      let r, g, bl;
+      if (!tot) { r = 85; g = 92; bl = 104; }
+      else {
+        const z = zoneRGB[zm[((bz * mPerBlock + 2) | 0) * M + ((bx * mPerBlock + 2) | 0)]];
+        const f = sn.blockLeft[b] / tot * 0.75; // snowy areas keep a faint tint of their zone colour
+        r = z[0] + (250 - z[0]) * f; g = z[1] + (252 - z[1]) * f; bl = z[2] + (255 - z[2]) * f;
+      }
+      const o = b * 4;
+      d[o] = r; d[o + 1] = g; d[o + 2] = bl; d[o + 3] = 255;
+    }
+    list.length = 0;
+    mapChanged = true;
+  }
+  const dot = $('map-dot'), bigDot = $('bigmap-dot');
+  function drawMap() {
+    updateMapPixels();
+    if (mapChanged) {
+      mctx.putImageData(img, 0, 0);
+      if (!$('map-panel').hidden) drawBig();
+      mapChanged = false;
+    }
+    const px = state.x / C.worldSize * 100, pz = state.z / C.worldSize * 100;
+    dot.style.left = bigDot.style.left = px + '%';
+    dot.style.top = bigDot.style.top = pz + '%';
+  }
+  function drawBig() {
+    bctx.imageSmoothingEnabled = false;
+    bctx.drawImage(mini, 0, 0, bigMap.width, bigMap.height);
+  }
+  function refreshZoneList() {
+    const sn = S(), ul = $('zone-list');
+    ul.innerHTML = '';
+    C.zones.forEach((z, i) => {
+      const tot = sn.zoneTotal[i], left = sn.zoneLeft[i];
+      const pct = tot ? (1 - left / tot) * 100 : 100;
+      const li = document.createElement('li');
+      li.innerHTML = '<i style="background:' + z.map + '"></i><b>' + z.name + '</b><span>' + pct.toFixed(pct < 10 ? 2 : 1) + '%</span>' +
+        '<em>$' + fmtNum(z.value) + ' / m³</em>';
+      ul.appendChild(li);
+    });
+  }
+  $('map-wrap').addEventListener('click', () => { refreshZoneList(); drawBig(); openPanel($('map-panel')); });
+  $('map-close').addEventListener('click', () => { $('map-panel').hidden = true; });
+  $('map-panel').addEventListener('click', e => { if (e.target.id === 'map-panel') $('map-panel').hidden = true; });
+
+  // ---------- zone banner ----------
+  const banner = $('zone-banner');
+  let bannerT = null;
+  function zoneBanner(zi) {
+    const z = C.zones[zi];
+    const sn = S();
+    const pct = sn.zoneTotal[zi] ? (1 - sn.zoneLeft[zi] / sn.zoneTotal[zi]) * 100 : 100;
+    banner.innerHTML = '<b>' + z.name + '</b><span>$' + fmtNum(z.value) + ' per m³ · ' + pct.toFixed(1) + '% cleared</span>';
+    banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
+    clearTimeout(bannerT);
+    bannerT = setTimeout(() => banner.classList.remove('show'), 3000);
   }
 
   // ---------- floating "+$" text ----------
   const floatLayer = $('floaters');
   const pool = [];
-  for (let i = 0; i < 12; i++) {
-    const d = document.createElement('div');
-    d.className = 'floater';
-    floatLayer.appendChild(d);
-    pool.push(d);
-  }
+  for (let i = 0; i < 12; i++) { const d = document.createElement('div'); d.className = 'floater'; floatLayer.appendChild(d); pool.push(d); }
   let poolNext = 0, pending = 0, pendingTimer = 0;
   const pendingPos = new THREE.Vector3();
   const scr = { x: 0, y: 0 };
-  function addEarning(amount, wx, wz) {
+  function addEarning(amount, x, z) {
     pending += amount;
-    pendingPos.set(wx, C.snowHeight, wz);
-    if (hint && !hint.hidden) hint.hidden = true;
+    pendingPos.set(x, 1.5, z);
+    $('hint').hidden = true;
   }
   function tickFloaters(dt) {
     pendingTimer -= dt;
     if (pendingTimer > 0 || pending < 0.01) return;
-    pendingTimer = 0.25;
+    pendingTimer = 0.3;
     SNOW.world.worldToScreen(pendingPos, scr);
     const d = pool[poolNext]; poolNext = (poolNext + 1) % pool.length;
-    d.textContent = '+$' + (pending < 10 ? pending.toFixed(2) : Math.floor(pending).toLocaleString('en-US'));
+    d.textContent = '+' + fmt(pending, true);
     d.style.left = scr.x + 'px';
-    d.style.top = (scr.y - 30) + 'px';
+    d.style.top = (scr.y - 40) + 'px';
     d.classList.remove('go'); void d.offsetWidth; d.classList.add('go');
     pending = 0;
   }
 
-  // ---------- toast + saved indicator ----------
+  // ---------- toast + saved ----------
   const toastEl = $('toast');
   let toastT = null;
-  function toast(msg) {
+  function toast(msg, long) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    toastT = setTimeout(() => toastEl.classList.remove('show'), long ? 4000 : 2000);
   }
-  function flashSaved() {
-    savedEl.classList.remove('show'); void savedEl.offsetWidth; savedEl.classList.add('show');
-  }
+  const savedEl = $('saved');
+  function flashSaved() { savedEl.classList.remove('show'); void savedEl.offsetWidth; savedEl.classList.add('show'); }
 
   // ---------- menu ----------
   const menu = $('menu');
   $('menu-btn').addEventListener('click', () => {
     $('stat-earned').textContent = fmt(state.totalEarned);
-    menu.hidden = false;
+    $('stat-time').textContent = fmtTime(state.playTime);
+    $('stat-save').textContent = SNOW.canSave() ? 'Progress saves automatically in this browser.' : 'Saving is not available in this browser (private mode?).';
+    openPanel(menu);
   });
   $('menu-close').addEventListener('click', () => { menu.hidden = true; });
   menu.addEventListener('click', e => { if (e.target === menu) menu.hidden = true; });
-  const areaList = $('areas');
-  C.areas.forEach(a => {
-    const li = document.createElement('li');
-    li.className = a.unlocked ? 'area current' : 'area locked';
-    li.innerHTML = '<b>' + a.name + '</b><span>' + (a.unlocked ? 'You are here' : '🔒 ' + a.teaser) + '</span>';
-    areaList.appendChild(li);
-  });
-  $('reset-btn').addEventListener('click', () => {
-    if (!confirm('Reset all progress? This cannot be undone.')) return;
-    SNOW.resetSave();
-    SNOW.skipSave = true;
+  $('reset-btn').addEventListener('click', async () => {
+    if (!confirm('Reset ALL progress and start over? This cannot be undone.')) return;
+    await SNOW.resetSave();
     location.reload();
   });
+  function fmtTime(s) {
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return h ? h + 'h ' + m + 'm' : m + 'm ' + Math.floor(s % 60) + 's';
+  }
+
+  // ---------- goals: zone bonuses + victory ----------
+  function checkGoals() {
+    const sn = S();
+    C.zones.forEach((z, i) => {
+      if (state.zonesDone.includes(z.id) || !sn.zoneTotal[i]) return;
+      if (1 - sn.zoneLeft[i] / sn.zoneTotal[i] >= C.zoneCompleteAt) {
+        state.zonesDone.push(z.id);
+        const bonus = sn.zoneValue(i) * C.zoneBonusFraction;
+        state.money += bonus; state.totalEarned += bonus;
+        toast(z.name + ' cleared! Bonus ' + fmt(bonus), true);
+        SNOW.save();
+      }
+    });
+    if (!state.won && sn.leftBytes <= 0) {
+      state.won = true;
+      $('win-time').textContent = fmtTime(state.playTime);
+      $('win-earned').textContent = fmt(state.totalEarned);
+      $('win-tiles').textContent = sn.tilesTotal.toLocaleString('en-US');
+      openPanel($('victory'));
+      SNOW.save();
+    }
+  }
+  $('win-close').addEventListener('click', () => { $('victory').hidden = true; });
+
+  function init() {
+    buildShop();
+    initMap();
+    updateChip();
+    updateProgress();
+    updateMoney();
+    drawMap();
+  }
 
   SNOW.ui = {
-    update, updateClearPct, addEarning, tickFloaters, toast, flashSaved, fmt,
-    topInset: () => hudTop.getBoundingClientRect().bottom + 6,
-    bottomInset: () => window.innerHeight - toolbar.getBoundingClientRect().top + 6,
-    showHint: show => { hint.hidden = !show; }
+    init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress,
+    updateChip, drawMap, checkGoals, showHint: s => { $('hint').hidden = !s; }
   };
 })();

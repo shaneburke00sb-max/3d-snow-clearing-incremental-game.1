@@ -1,72 +1,78 @@
 # Snow Day Tycoon — Notes
 
-An incremental 3D browser game about clearing a huge amount of snow.
-Three.js + plain JavaScript, no build step, no install.
+You control a character who has to clear an **inconceivable amount of snow**: a 1 km × 1 km town buried
+under 4,194,304 tiles of it. Snow you clear is **gone for good**. You earn money for every bit you move,
+buy better and better equipment, and the ultimate goal is clearing all of it.
+
+Three.js + plain JavaScript. No build step, no install.
 
 ## How to run
-Double-click `index.html`. It works straight from `file://`, offline.
-(Hosting the folder on any static host, e.g. GitHub Pages, also works.)
+- Online: https://shaneburke00sb-max.github.io/3d-snow-clearing-incremental-game.1/ (GitHub Pages, deploys from `main`)
+- Locally: double-click `index.html` (works from `file://`, offline).
 
-Three.js **r159** is vendored at `vendor/three.min.js`. It is the last release that ships a classic
-`<script>` build, which is what lets the page run from `file://` (browsers block ES modules there).
-The deprecation `console.warn` on its first line was replaced with `0,` to keep the console clean.
+Three.js **r159** is vendored at `vendor/three.min.js`: the last release with a classic `<script>` build,
+which is what lets the page run from `file://`. Its deprecation `console.warn` (first line) was replaced with `0,`.
 
 ## File map
 | File | Purpose |
 |---|---|
-| `index.html` | Canvas, HUD/menu markup, script load order |
-| `style.css` | HUD, tool bar/shop, menu, floating text, mobile tweaks |
-| `js/config.js` | **All tunable numbers**: grid size, tool stats/prices, snowfall, autosave |
-| `js/state.js` | Game state, save/load/reset (`localStorage` key `snowclear.save.v1`) |
-| `js/world.js` | Renderer, fixed ortho camera + screen fit, lights, ground, props, snow InstancedMesh, ambient snowfall, picking |
-| `js/tools.js` | Brush shapes, snow removal + earning, particle pool, tool models + brush ring |
-| `js/input.js` | Pointer Events (mouse/touch/pen), stroke interpolation, continuous (blower) clearing |
-| `js/ui.js` | Money counter, % cleared, tool cards (shop), menu, `+$` floaters, toasts |
-| `js/main.js` | Boot, game loop, snowfall refill, autosave timers |
+| `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, upgrades, save settings |
+| `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, zone rings, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
+| `js/world.js` | Renderer, fixed isometric ortho camera that follows the player, lights, ground texture, instanced props in 128 m sectors, particles, ambient snowfall |
+| `js/snow.js` | Depth array (Uint8, 4 MB), generation, totals per zone / minimap block, chunk meshes (32×32 tiles), `clearFootprint()` |
+| `js/save.js` | Game state + IndexedDB save/load/reset |
+| `js/player.js` | Character + 11 equipment models, movement, snow slow-down, clearing, animation |
+| `js/input.js` | WASD/arrows, mouse hold-to-walk, floating touch joystick |
+| `js/ui.js` | Money, progress bar, shop, minimap + big map with per-zone %, zone banner, `+$` floaters, menu, victory |
+| `js/main.js` | Boot behind a loading screen, game loop, autosave |
 
-Scripts share one global namespace, `window.SNOW`.
+Load order matters (see `index.html`): config → terrain → world → snow → save → player → input → ui → main.
 
-## What's built (v1)
-- [x] One area ("Front Yard"): 40×40 snow cells with a house, garage, trees, fence, road and mailbox around it.
-      (The plan said ~48×48; 40×40 was chosen so cells stay big enough to hit with a finger on phones.)
-- [x] Snow visibly lowers and disappears as it's cleared, showing frozen grass, a driveway and a stone path underneath.
-      Thin snow is tinted blue-grey, so you can see what's left.
-- [x] Money: $1 per full cell of snow removed; floating `+$` text, snow-puff particles.
-- [x] Shop / tool bar with Bare Hands (start) + 3 tools to buy:
-      Hand Shovel $15 (9 cells), Wide Shovel $150 (21 cells), Snow Blower $1,500 (37 cells, hold to clear continuously).
-      Buying equips; owned tools can be switched freely. Cards show a progress bar towards the price.
-- [x] Gentle snowfall slowly refills cleared ground (~4 min to full), so income never dead-ends.
-- [x] Fixed isometric-style orthographic camera; auto-fits between the HUD bars. Portrait screens use a
-      less rotated, steeper angle so the yard fills a phone's width.
-- [x] Desktop mouse + mobile touch via Pointer Events; fast drags are interpolated so no cells are skipped.
-- [x] Autosave every 5 s and when the tab is hidden/closed. Saves money, total earned, owned tools,
-      equipped tool, and the snow depth map (bytes, base64-encoded). Reset in the ☰ menu.
-- [x] Menu shows areas: Front Yard (current) and a locked "Main Street — coming soon" teaser.
-- [x] Performance: snow = 1 draw call; only changed cells are rewritten; pooled particles; pixel ratio capped
-      (2, or 1.5 on small screens); no real-time shadows. JS work measured at ~0.1 ms/frame worst case.
-      Total download ≈ 700 KB.
+## What's built (v2)
+- [x] **World**: 1,024 × 1,024 m, 0.5 m tiles → 4,194,304 tiles (3.8 M with snow; the rest is under buildings).
+      Generated from a fixed seed at startup in ~0.6 s, so everyone gets the same town and no data is downloaded.
+- [x] **7 zones** in rings around your house, each deeper and worth more:
+      Your Yard ($20/m³) → Maple Street ($50) → Frozen Park ($100) → Town Square ($320) → Rail Yard ($1,000)
+      → Airport ($3,200) → The Glacier Fields ($10,000). Ground underneath is revealed as you clear: grass,
+      roads with lane markings, sidewalks, your driveway, park paths, frozen ponds, plaza tiles, rail tracks,
+      runways, tundra.
+- [x] **Props**: houses, garages, shops, parked cars, pine trees, freight cars, sheds, hangars, planes, a control
+      tower, dead trees, rocks, ice spikes (~2,700, all instanced). You collide with them.
+- [x] **Character** you steer (WASD/arrows, hold mouse, or touch joystick); walks/rides/drives with animation.
+      Uncleared snow slows you down: deeper = slower, better equipment ploughs through.
+- [x] **Clears as you move**: the equipment's footprint in front of you removes snow; weak tools need several
+      passes in deep snow. Cleared snow never comes back.
+- [x] **11 equipment tiers**: Bare Hands, Hand Shovel $25, Wide Shovel $250, Snow Blower $2.5K, Ride-on Plow $25K,
+      Plow Truck $250K, Rotary Snow Blaster $2.5M, Jet Engine Blaster $25M, Snow Melter Megarig $250M,
+      Tundra Titan $1.5B, Orbital Heat Lance $5B (a beam from the sky melts a 32 m circle around you).
+      Bigger machines zoom the camera out. Plus 2 repeatable upgrades: Warm Boots (+6% speed/level) and
+      Better Grip (+15% clearing power/level), 10 levels each.
+- [x] **Goal tracking**: % of all snow cleared + tiles left, minimap (click for big map with per-zone %),
+      zone banner when you enter a zone, bonus money when a zone is 99.5% cleared, victory screen at 100%.
+- [x] **Saving**: IndexedDB. Progress record + only the 1 KB chunks you've changed, every 10 s and when the tab
+      is hidden. Reset in the ☰ menu. The v1 save is discarded.
+- [x] **Performance** (headless measurements): JS ≈ 0.3–1.2 ms per frame, ≤ ~100k triangles on screen even fully
+      zoomed out; only snow chunks near the camera have meshes, rebuilt only when changed.
+
+## Pacing
+`node`-based economy model (assumes you clear zones in order at ~35% efficiency, buying the next tool as soon as
+you can): roughly **11 hours** of focused play to clear everything; real play with exploring and overlap is
+likely 15–25 hours. Approximate model timeline: blower ~30 min, Ride-on ~1 h, Plow Truck ~2 h, Rotary ~3.5 h,
+Jet ~5.7 h, Megarig ~7.8 h, Titan ~9.7 h, Orbital ~10.6 h.
 
 ## Tuning
 Everything is in `js/config.js`:
-- `tools[].price / radius / power / mode` — `stroke` tools remove `power` depth each time the pointer
-  enters a new cell; `continuous` tools remove `power` depth per second while held.
-- `valuePerCell`, `snowfallPerSecond`, `grid`, `snowHeight`, `autosaveSeconds`.
-- Changing `grid` throws away the saved snow map; money and tools are kept.
-- Bump `saveVersion` only for breaking save changes (old saves are then ignored).
+- Zones: `rMax` (ring size), `depth` (m of snow), `value` ($ per m³).
+- Tools: `price`, `width`, `length`, `speed`, `power` (m of snow per second), `push` (deep-snow resistance), `view`.
+- Upgrades: `per`, `base`, `growth`, `max`. `zoneBonusFraction`, `zoneCompleteAt`.
+- `snowVisualScale` only changes how tall snow is drawn (gameplay/money unaffected).
+- Changing `seed`, `worldSize`, `tile`, zones' `rMax` or `depth` changes the world → bump `saveVersion` and `dbName`.
 
-## What's next (ideas)
-1. **More areas**: Main Street, a parking lot, an airport runway… each bigger, worth more per cell, unlocked with money.
-   The `areas` list in config and the menu are ready; the world would need per-area layout + snow arrays in the save.
-2. **Tool upgrades**: per-tool levels for width, power and value multiplier.
-3. **Helpers / automation**: hire kids with shovels, a plow truck that drives lanes, idle income.
-4. **Offline earnings** using `savedAt` in the save.
-5. **Sound**: crunchy shovel, blower hum (WebAudio, generated, no files).
-6. **Events**: blizzards (deep snow, bonus pay), golden snow patches.
-7. **Prestige**: "Snow Day" reset for a permanent multiplier.
-8. Polish: drift/pile visuals where snow is thrown, camera shake, number formatting settings, stats screen.
-
-## Testing done
-Headless Chromium (Playwright) from `file://`: no page errors; mouse drag earns money and lowers snow;
-buying/equipping tools works; blower clears continuously while held; reload restores money,
-tools and the cleared snow map; touch drag on an emulated iPhone 13 clears snow and earns money.
-Not yet tested on real devices/GPUs; the headless run uses software rendering.
+## Known limitations / ideas for next
+1. Big machines' blades can clip through houses (collision uses a capped body radius so they fit between buildings).
+2. A machine that stops half-way into very deep snow leaves a jagged half-dug edge until the next pass.
+3. Offline/idle earnings (e.g. hire helpers or autonomous plows that clear while you're away).
+4. Sound (shovel crunch, engine hum, jet roar) via generated WebAudio.
+5. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
+6. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.
+7. Not yet tested on real phones/laptops — only headless Chromium (software rendering).

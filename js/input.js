@@ -1,80 +1,79 @@
-// Unified pointer input (mouse, touch, pen) via Pointer Events.
+// Movement input: WASD / arrow keys, mouse hold-to-walk, and a floating touch joystick.
+// Produces SNOW.input.move = {x, y}: screen-space direction (x right, y up), length 0..1.
 (function () {
-  const C = SNOW.CONFIG;
   const W = SNOW.world;
   const canvas = W.renderer.domElement;
+  const input = { move: { x: 0, y: 0 } };
 
-  const input = {
-    active: false,      // primary pointer is pressed on the yard
-    hover: false,       // pointer is over the canvas (mouse) or touching
-    pos: new THREE.Vector3(),
-    pointerId: null
-  };
-  const last = new THREE.Vector3();
-  const tmp = new THREE.Vector3();
-  let lastCell = -1;
+  // ---------- keyboard ----------
+  const keys = new Set();
+  const MAP = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+  window.addEventListener('keydown', e => {
+    if (MAP[e.code]) { keys.add(MAP[e.code]); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e => { if (MAP[e.code]) keys.delete(MAP[e.code]); });
+  window.addEventListener('blur', () => keys.clear());
 
-  function locate(e) {
-    return W.screenToWorld(e.clientX, e.clientY, tmp) !== null;
-  }
-
-  // Stroke tools: hit every new cell the pointer passes over, even on fast drags.
-  function strokeTo(to) {
-    const tool = SNOW.tool();
-    if (tool.mode !== 'stroke') return;
-    const dx = to.x - last.x, dz = to.z - last.z;
-    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (C.cellSize * 0.5)));
-    for (let s = 1; s <= steps; s++) {
-      const x = last.x + dx * s / steps, z = last.z + dz * s / steps;
-      const cell = SNOW.tools.cellAt(x, z);
-      if (cell !== lastCell) {
-        lastCell = cell;
-        if (cell >= 0) SNOW.tools.applyBrush(x, z, tool.power);
-      }
-    }
-    last.copy(to);
-  }
+  // ---------- mouse: hold to walk toward the cursor ----------
+  let mouseDown = false, mouseX = 0, mouseY = 0;
+  // ---------- touch: floating joystick ----------
+  const joy = document.getElementById('joystick');
+  const knob = document.getElementById('joy-knob');
+  const JR = 55; // px radius
+  let touchId = null, jx = 0, jy = 0, tx = 0, ty = 0;
 
   canvas.addEventListener('pointerdown', e => {
-    if (input.active) return; // ignore extra fingers
-    if (!locate(e)) return;
-    e.preventDefault();
-    input.active = true;
-    input.hover = true;
-    input.pointerId = e.pointerId;
+    if (e.pointerType === 'mouse') {
+      if (e.button !== 0) return;
+      mouseDown = true; mouseX = e.clientX; mouseY = e.clientY;
+    } else {
+      if (touchId !== null) return;
+      touchId = e.pointerId; jx = tx = e.clientX; jy = ty = e.clientY;
+      joy.style.left = jx + 'px'; joy.style.top = jy + 'px';
+      joy.classList.add('on');
+      knob.style.transform = 'translate(-50%, -50%)';
+    }
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-    input.pos.copy(tmp);
-    last.copy(tmp);
-    lastCell = -1;
-    strokeTo(tmp);
+    e.preventDefault();
   });
-
   canvas.addEventListener('pointermove', e => {
-    if (input.active && e.pointerId !== input.pointerId) return;
-    if (!locate(e)) return;
-    input.pos.copy(tmp);
-    if (e.pointerType === 'mouse') input.hover = true;
-    if (input.active) strokeTo(tmp);
+    if (e.pointerType === 'mouse') { mouseX = e.clientX; mouseY = e.clientY; return; }
+    if (e.pointerId !== touchId) return;
+    tx = e.clientX; ty = e.clientY;
+    let dx = tx - jx, dy = ty - jy;
+    const d = Math.hypot(dx, dy);
+    if (d > JR) { dx = dx / d * JR; dy = dy / d * JR; }
+    knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
   });
-
   function end(e) {
-    if (e.pointerId !== input.pointerId) return;
-    input.active = false;
-    input.pointerId = null;
-    if (e.pointerType !== 'mouse') input.hover = false;
+    if (e.pointerType === 'mouse') { mouseDown = false; return; }
+    if (e.pointerId !== touchId) return;
+    touchId = null;
+    joy.classList.remove('on');
   }
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
-  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !input.active) input.hover = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  // Continuous tools (blower) clear every frame while held.
-  input.update = function (dt) {
-    const tool = SNOW.tool();
-    if (input.active && tool.mode === 'continuous') {
-      SNOW.tools.applyBrush(input.pos.x, input.pos.z, tool.power * dt);
+  const scr = { x: 0, y: 0 };
+  input.update = function () {
+    let x = 0, y = 0;
+    if (keys.has('u')) y += 1;
+    if (keys.has('d')) y -= 1;
+    if (keys.has('l')) x -= 1;
+    if (keys.has('r')) x += 1;
+    if (x || y) { const l = Math.hypot(x, y); x /= l; y /= l; }
+    else if (touchId !== null) {
+      const dx = tx - jx, dy = ty - jy, d = Math.hypot(dx, dy);
+      if (d > 6) { const m = Math.min(1, d / JR); x = dx / d * m; y = -dy / d * m; }
+    } else if (mouseDown) {
+      W.worldToScreen(SNOW.player.pos, scr);
+      const dx = mouseX - scr.x, dy = mouseY - (scr.y - 20), d = Math.hypot(dx, dy);
+      if (d > 12) { const m = Math.min(1, d / 90); x = dx / d * m; y = -dy / d * m; }
     }
+    input.move.x = x; input.move.y = y;
   };
+  input.clear = () => { keys.clear(); mouseDown = false; touchId = null; joy.classList.remove('on'); };
 
   SNOW.input = input;
 })();
