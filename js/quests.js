@@ -110,7 +110,7 @@
     }
     if (s === 1) {
       if (state.totalEarned < 120) return 'wait';
-      return { type: 'hire', kind: 'kid', from: 'theo', text: 'Hey! I\'ve got my own shovel. Hire me in the Shop (Workers tab) and I\'ll help you clear while you play!', reward: 150, base: state.workers.kid | 0 };
+      return { type: 'hire', kind: 'crew', from: 'theo', text: 'Hey! I\'ve got my own shovel. Hire me in the Shop (Staff tab) and I\'ll help you clear while you play! Later you can buy me better machines.', reward: 150, base: SNOW.staffCount('crew') };
     }
     if (s === 2) {
       let best = null, bd = 1e9;
@@ -205,7 +205,7 @@
     if (o.type === 'permit') return SNOW.permits.cleared(o.zone) / o.target;
     if (o.type === 'zone') { const zt = S.zoneTotal[o.zone] || 1; return (1 - S.zoneLeft[o.zone] / zt) / o.target; }
     if (o.type === 'earn') return (state.totalEarned - o.base) / o.amount;
-    if (o.type === 'hire') return (state.workers[o.kind] | 0) > o.base ? 1 : 0;
+    if (o.type === 'hire') return SNOW.staffCount('crew') > (o.kind === 'crew' ? o.base : 0) ? 1 : 0;
     if (o.type === 'upgrade') return totalUpgrades() > o.base ? 1 : 0;
     return 0;
   }
@@ -331,7 +331,7 @@
     else if (o.type === 'zone') goal = 'Clear ' + Math.round(o.target * 100) + '% of ' + C.zones[o.zone].name;
     else if (o.type === 'permit') goal = '📜 Clear ' + Math.round(o.target * 100) + '% of ' + C.zones[o.zone].name + ' to open ' + C.zones[o.next].name;
     else if (o.type === 'earn') goal = 'Earn ' + fmt(o.amount);
-    else if (o.type === 'hire') goal = 'Hire a ' + C.workers.find(w => w.id === o.kind).name;
+    else if (o.type === 'hire') goal = 'Hire a crew member';
     else if (o.type === 'upgrade') goal = 'Buy any upgrade';
     div.innerHTML = '<span class="face" style="background:' + P.color + '">' + P.face + '</span>' +
       '<div class="body"><b>' + P.name + '</b><p></p><div class="goal"><span></span><em>Reward ' + fmt(o.reward) + '</em></div>' +

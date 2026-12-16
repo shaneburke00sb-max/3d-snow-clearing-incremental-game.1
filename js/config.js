@@ -17,11 +17,11 @@ SNOW.CONFIG = {
   zones: [
     { id: 'yard',    name: 'Your Yard',          depth: 0.30, value: 20,     map: '#7fd36a' },
     { id: 'maple',   name: 'Maple Street',       depth: 0.50, value: 50,     map: '#ff9f6b' },
-    { id: 'park',    name: 'Frozen Park',        depth: 0.70, value: 220,    map: '#3fbf7f' },
-    { id: 'town',    name: 'Town Square',        depth: 1.00, value: 800,    map: '#ffcf4a' },
-    { id: 'rail',    name: 'Rail Yard',          depth: 1.30, value: 3000,   map: '#c2875a' },
-    { id: 'airport', name: 'Airport',            depth: 1.80, value: 16000,   map: '#7aa6ff' },
-    { id: 'glacier', name: 'The Glacier Fields', depth: 2.60, value: 150000,  map: '#a8e4ff' }
+    { id: 'park',    name: 'Frozen Park',        depth: 0.70, value: 132,    map: '#3fbf7f' },
+    { id: 'town',    name: 'Town Square',        depth: 1.00, value: 400,    map: '#ffcf4a' },
+    { id: 'rail',    name: 'Rail Yard',          depth: 1.30, value: 1200,   map: '#c2875a' },
+    { id: 'airport', name: 'Airport',            depth: 1.80, value: 5600,   map: '#7aa6ff' },
+    { id: 'glacier', name: 'The Glacier Fields', depth: 2.60, value: 45000,  map: '#a8e4ff' }
   ],
   // Districts open one at a time: the Mayor offers the next contract once the newest open district is this
   // far cleared. Accepting pays a signing bonus (this fraction of the finished district's total snow value).
@@ -33,20 +33,25 @@ SNOW.CONFIG = {
   // width/length: footprint in front of you (m). speed: m/s on bare ground.
   // power: metres of snow depth removed per second inside the footprint.
   // push: how well it ploughs through deep snow (bigger = less slowed).
-  // kind: walk (carried), ride (you sit on it), vehicle (you're inside), orbital (circle around you).
+  // kind: walk (carried), ride (you sit on it), vehicle (you're inside). flame: the footprint is a jet of fire.
   // view: metres of world shown across the screen.
   tools: [
-    { id: 'hands',   name: 'Bare Hands',          price: 0,     width: 0.6, length: 0.5, speed: 1.6, power: 0.3,  push: 0.45, kind: 'walk',    view: 28 },
-    { id: 'shovel',  name: 'Hand Shovel',         price: 25,    width: 0.9, length: 0.5, speed: 1.8, power: 0.45, push: 0.6,  kind: 'walk',    view: 30 },
-    { id: 'wide',    name: 'Wide Shovel',         price: 400,   width: 1.6, length: 0.6, speed: 1.9, power: 0.45, push: 0.6,  kind: 'walk',    view: 34 },
-    { id: 'blower',  name: 'Snow Blower',         price: 6000,  width: 2.4, length: 0.8, speed: 2.0, power: 0.8,  push: 1.0,  kind: 'walk',    view: 40 },
-    { id: 'rider',   name: 'Ride-on Plow',        price: 100e3,  width: 3.5, length: 1.2, speed: 3.0, power: 1.2,  push: 1.5,  kind: 'ride',    view: 54 },
-    { id: 'truck',   name: 'Plow Truck',          price: 1.5e6, width: 5.0, length: 1.6, speed: 4.5, power: 2.0,  push: 2.5,  kind: 'vehicle', view: 64 },
-    { id: 'rotary',  name: 'Rotary Snow Blaster', price: 20e6, width: 7.0, length: 2.0, speed: 5.0, power: 3.0,  push: 3.5,  kind: 'vehicle', view: 74 },
-    { id: 'jet',     name: 'Jet Engine Blaster',  price: 300e6,  width: 10,  length: 3.0, speed: 5.5, power: 4.5,  push: 5,    kind: 'vehicle', view: 86 },
-    { id: 'melter',  name: 'Snow Melter Megarig', price: 3e9, width: 12,  length: 4.0, speed: 5.0, power: 5.0,  push: 7,    kind: 'vehicle', view: 100 },
-    { id: 'titan',   name: 'Tundra Titan',        price: 15e9, width: 15,  length: 6.0, speed: 5.5, power: 6.5,  push: 10,   kind: 'vehicle', view: 120 },
-    { id: 'orbital', name: 'Orbital Heat Lance',  price: 30e9,   width: 32,  length: 32,  speed: 7.0, power: 14,   push: 1000, kind: 'orbital', view: 140 }
+    { id: 'hands',   name: 'Bare Hands',          price: 0,      width: 0.8, length: 0.5, speed: 1.7, power: 0.45, push: 0.5,  kind: 'walk',    view: 28 },
+    { id: 'shovel',  name: 'Hand Shovel',         price: 25,     width: 1.2, length: 0.55, speed: 1.9, power: 0.7, push: 0.7,  kind: 'walk',    view: 30 },
+    { id: 'wide',    name: 'Wide Shovel',         price: 300,    width: 2.0, length: 0.6, speed: 2.0, power: 0.75, push: 0.75, kind: 'walk',    view: 34 },
+    { id: 'sled',    name: 'Push Sled Plow',      price: 1800,   width: 2.6, length: 0.8, speed: 2.2, power: 0.9,  push: 0.9,  kind: 'walk',    view: 37 },
+    { id: 'blower',  name: 'Snow Blower',         price: 8000,   width: 3.0, length: 0.8, speed: 2.2, power: 1.2,  push: 1.2,  kind: 'walk',    view: 40 },
+    { id: 'atv',     name: 'ATV Plow',            price: 40e3,   width: 3.4, length: 1.0, speed: 3.6, power: 1.3,  push: 1.4,  kind: 'ride',    view: 48 },
+    { id: 'rider',   name: 'Ride-on Plow',        price: 150e3,  width: 4.0, length: 1.2, speed: 3.2, power: 1.6,  push: 1.7,  kind: 'ride',    view: 54 },
+    { id: 'pickup',  name: 'Pickup Plow',         price: 600e3,  width: 4.6, length: 1.4, speed: 4.8, power: 1.9,  push: 2.2,  kind: 'vehicle', view: 60 },
+    { id: 'truck',   name: 'Plow Truck',          price: 2.5e6,  width: 5.4, length: 1.6, speed: 4.6, power: 2.3,  push: 2.6,  kind: 'vehicle', view: 66 },
+    { id: 'loader',  name: 'Wheel Loader',        price: 8e6,    width: 6.2, length: 2.0, speed: 4.2, power: 2.8,  push: 3.2,  kind: 'vehicle', view: 70 },
+    { id: 'rotary',  name: 'Rotary Snow Blaster', price: 25e6,   width: 7.2, length: 2.0, speed: 5.0, power: 3.2,  push: 3.6,  kind: 'vehicle', view: 76 },
+    { id: 'snowcat', name: 'Snowcat Groomer',     price: 90e6,   width: 8.5, length: 2.5, speed: 5.6, power: 3.8,  push: 4.5,  kind: 'vehicle', view: 82 },
+    { id: 'jet',     name: 'Jet Engine Blaster',  price: 300e6,  width: 10,  length: 3.0, speed: 5.5, power: 4.5,  push: 5,    kind: 'vehicle', view: 88 },
+    { id: 'melter',  name: 'Snow Melter Megarig', price: 1.5e9,  width: 12,  length: 4.0, speed: 5.0, power: 5.0,  push: 7,    kind: 'vehicle', view: 100 },
+    { id: 'titan',   name: 'Tundra Titan',        price: 4.5e9,  width: 15,  length: 6.0, speed: 5.5, power: 6.5,  push: 10,   kind: 'vehicle', view: 120 },
+    { id: 'flame',   name: 'Inferno Flamethrower Truck', price: 10e9, width: 24, length: 24, speed: 6.5, power: 14, push: 1000, kind: 'vehicle', flame: true, view: 140 }
   ],
 
   // Per-machine upgrades. Each tool has its own levels. Level L adds `per` x L to the stat
@@ -58,13 +63,32 @@ SNOW.CONFIG = {
   ],
   toolUpgradeMinBase: 20,
 
-  // Workers clear snow near you while the game is open (never while it's closed).
-  // tool: which machine's stats/model they use. Each extra hire of a kind costs `growth` times more.
-  workers: [
-    { id: 'kid',    name: 'Neighbour Kid',  desc: 'Shovels snow near you',        tool: 'shovel', price: 300,    growth: 3, max: 3, eff: 1 },
-    { id: 'teen',   name: 'Blower Crew',    desc: 'Snow-blows paths near you',    tool: 'blower', price: 60e3,   growth: 3, max: 3, eff: 1 },
-    { id: 'driver', name: 'Plow Driver',    desc: 'Drives a plow truck near you', tool: 'truck',  price: 15e6,   growth: 3, max: 3, eff: 1 },
-    { id: 'jetcrew', name: 'Jet Crew',      desc: 'Runs a jet blaster near you',  tool: 'jet',    price: 4e9,    growth: 3, max: 3, eff: 1 }
+  // Staff, hired one at a time (they only work while the game is open, never while it's closed).
+  // Crew clear snow near you. Each starts with a Hand Shovel; buy them better machines one by one, at
+  // gearCost × the machine's price. They can only use machines at least gearGap steps below your best one, and
+  // work at crewSkill of a machine's speed and power. The nth crew hire costs crewPrice × crewGrowth^n.
+  // Specialists do other jobs; the nth of a role costs price × growth^n. per = bonus per specialist.
+  staff: {
+    crewMax: 8, crewPrice: 300, crewGrowth: 3.2, gearCost: 1, gearGap: 3, crewSkill: 0.5,
+    roles: [
+      { id: 'hunter',   name: 'Treasure Hunter', icon: '🧭', price: 5000,   growth: 10, max: 2, desc: 'Sweeps a metal detector around near you and digs up buried treasure' },
+      { id: 'scout',    name: 'Scout',           icon: '🔭', price: 8000,   growth: 10, max: 2, per: 60, desc: 'Spots buried treasure: marks it on your map within 80 m (+60 m each)' },
+      { id: 'mechanic', name: 'Mechanic',        icon: '🔧', price: 20000,  growth: 12, max: 3, per: 0.10, desc: 'Tunes your machine: +10% speed and power each' },
+      { id: 'agent',    name: 'Sales Agent',     icon: '💼', price: 60000,  growth: 12, max: 3, per: 0.05, desc: 'Gets the town to pay better: +5% on all clearing income each' },
+      { id: 'foreman',  name: 'Foreman',         icon: '📋', price: 150000, growth: 15, max: 2, per: 0.20, desc: 'Keeps the crew moving: crew work +20% faster each' }
+    ],
+    names: ['Theo', 'Pip', 'Juno', 'Rafi', 'Mo', 'Ivy', 'Bea', 'Ozzy', 'Kit', 'Lars', 'Nell', 'Arlo', 'Suki', 'Gus', 'Wren', 'Dax', 'Lola', 'Finn']
+  },
+  // Gadgets: bought once, triggered from the buttons on screen (or keys 1-7), then they need to recharge.
+  // Sizes grow with your machine (size × max(1, machine width / 3)) so they stay useful all game.
+  gadgets: [
+    { id: 'horn',    name: 'Air Horn',          icon: '📯', price: 100,    cooldown: 8,  desc: 'HONK! The blast knocks the snow off everything around you' },
+    { id: 'boots',   name: 'Rocket Boots',      icon: '🚀', price: 900,    cooldown: 25, time: 8,  desc: 'Zoom at 2.5× speed for 8 s, straight through deep snow' },
+    { id: 'flamer',  name: 'Flamethrower',      icon: '🔥', price: 4000,   cooldown: 30, time: 7,  desc: 'Hose 7 s of fire ahead of you and melt a long strip of snow' },
+    { id: 'bomb',    name: 'Snow Bomb',         icon: '💣', price: 25000,  cooldown: 20, desc: 'Lob a bomb ahead of you that blasts a crater in the snow' },
+    { id: 'magnet',  name: 'Coin Magnet',       icon: '🧲', price: 120000, cooldown: 90, time: 20, desc: 'Everything you clear pays double for 20 s' },
+    { id: 'dryer',   name: 'Giant Hairdryer',   icon: '💨', price: 600000, cooldown: 40, time: 10, desc: 'Melts a big circle all around you as you walk, for 10 s' },
+    { id: 'tornado', name: 'Snow Tornado',      icon: '🌪️', price: 5e6,    cooldown: 60, time: 15, desc: 'Summon a whirlwind that wanders nearby for 15 s, sucking up snow' }
   ],
   // Combo: seconds of non-stop clearing needed for each level, and the multiplier on your own earnings.
   // After `grace` seconds without clearing, the built-up time drains `drain` times faster than it grew.

@@ -16,13 +16,14 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 ## File map
 | File | Purpose |
 |---|---|
-| `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, per-machine upgrades, workers, save settings |
+| `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 16 machines, per-machine upgrades, staff, gadgets, save settings |
 | `js/depot.js` | Your business building (Snow Day Co. depot): model + sign (a landmark; the Shop works anywhere) |
 | `js/audio.js` | All sound, generated with Web Audio (no files): snow crunch, coin dings that climb with the combo, engine hum, buy/message/reward/treasure jingles, endless pentatonic music; Sound / Music toggles saved in localStorage |
 | `js/combo.js` | Combo meter: seconds of non-stop clearing → ×1.25…×3 on your own earnings; drains after a short pause; paused while a panel is open |
 | `js/treasures.js` | ~600 buried treasures (fixed places from the seed, 4 in your yard), gold sparkles nearby, dig-up pop + confetti, collection + earnings bonus per kind |
 | `js/tutorial.js` | Guided start: move → combo → buy the shovel → treasure → messages, with a bubble pointing at the button |
-| `js/workers.js` | Hired helpers: 1 m walkability grid + route finding, nearest-reachable-snow targeting around a home patch, Call crew, earn money (only while the game is open) |
+| `js/workers.js` | Staff in the world: crew (each on their own machine) and treasure hunters: 1 m walkability grid + route finding, nearest-reachable-snow targeting around a home patch, treasure hunting, Call crew; specialists standing at the depot. Only while the game is open |
+| `js/gadgets.js` | Gadgets: the button bar on the left (keys 1-7), cooldowns, and each gadget's effect (horn, rocket boots, flamethrower, bomb, magnet, hairdryer, tornado) |
 | `js/permits.js` | District contracts: which districts are open, barricades along closed borders, blocking the player, "closed" messages, unlocking, old-save migration |
 | `js/quests.js` | Messages from townspeople: scripted intro + random jobs, progress, rewards, world pins, off-screen arrows |
 | `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, districts + borders, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
@@ -35,7 +36,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/main.js` | Boot behind a loading screen, game loop, autosave |
 | `vendor/` | `three.min.js` (Three.js r159, MIT) and `fredoka/` (font files + licence) |
 
-Load order matters (see `index.html`): config → audio → terrain → world → snow → save → player → workers → depot → input → ui → quests → permits → combo → treasures → tutorial → main.
+Load order matters (see `index.html`): config → audio → terrain → world → snow → save → player → workers → depot → input → ui → quests → permits → gadgets → combo → treasures → tutorial → main.
 
 ## What's built (v2)
 - [x] **World**: 1,024 × 1,024 m, 0.5 m tiles → 4,194,304 tiles (3.8 M with snow; the rest is under buildings).
@@ -55,10 +56,13 @@ Load order matters (see `index.html`): config → audio → terrain → world �
       Uncleared snow slows you down: deeper = slower, better equipment ploughs through.
 - [x] **Clears as you move**: the equipment's footprint in front of you removes snow; weak tools need several
       passes in deep snow. Cleared snow never comes back.
-- [x] **11 equipment tiers**: Bare Hands, Hand Shovel $25, Wide Shovel $400, Snow Blower $6K, Ride-on Plow $100K,
-      Plow Truck $1.5M, Rotary Snow Blaster $20M, Jet Engine Blaster $300M, Snow Melter Megarig $3B,
-      Tundra Titan $15B, Orbital Heat Lance $30B (a beam from the sky melts a 32 m circle around you).
-      Bigger machines zoom the camera out. Prices are spaced ~10–15× apart; upgrades fill the gaps.
+- [x] **16 machines**: Bare Hands, Hand Shovel $25, Wide Shovel $300, *Push Sled Plow $1.8K*, Snow Blower $8K,
+      *ATV Plow $40K*, Ride-on Plow $150K, *Pickup Plow $600K*, Plow Truck $2.5M, *Wheel Loader $8M*,
+      Rotary Snow Blaster $25M, *Snowcat Groomer $90M*, Jet Engine Blaster $300M, Snow Melter Megarig $1.5B,
+      Tundra Titan $4.5B, **Inferno Flamethrower Truck $10B** (six axles, twin fuel tanks, a turret that throws a
+      24 × 24 m jet of fire; flickering fire cones + embers; replaces the Orbital Heat Lance, which old saves get
+      as the flamethrower truck, upgrades kept). Early tools were made stronger (wider, more power).
+      Bigger machines zoom the camera out. Prices are spaced ~3–5× apart; upgrades fill the gaps.
 - [x] **Per-machine upgrades** (Shop → Upgrades): every machine has Speed (+10%/level), Power (+20%/level) and
       Width (+8%/level), 5 levels each. Cost = price × base × 1.8^level, so fully upgrading a machine costs about
       as much as the next one. Width upgrades also make ride-on machines and vehicles a little wider.
@@ -69,9 +73,20 @@ Load order matters (see `index.html`): config → audio → terrain → world �
       arrow and a paid "Call the truck" shop truck, was tried and removed at the player's request.) Saves stay
       valid: loaded chunks can never hold more snow than the generated world, so snow saved where the depot now
       stands disappears.
-- [x] **Workers** (Shop → Workers): Neighbour Kid (shovel, $300), Blower Crew ($60K), Plow Driver ($15M),
-      Jet Crew ($4B); up to 3 of each, each extra hire ×3 the price. Own coloured coats/hats (drivers have a flag
-      on the cab); a small green "+$"; they only work while the game is open. Machines are merged into one mesh each.
+- [x] **Staff** (Shop → Staff), hired one at a time with names. **Crew** (up to 8; nth hire $300 × 3.2ⁿ) start with
+      a Hand Shovel; you buy each one their next machine (1× its price), allowed once your own best machine is at
+      least 3 steps above it (`gearGap`). Crew work at 50% of a machine's speed and power (`crewSkill`).
+      **Specialists**: Treasure Hunter (walks to the nearest buried treasure within 70 m of you and digs it up,
+      metal detector sweeping), Scout (gold diamonds on both maps for treasure within 80 m, +60 m each; sparkles
+      seen from further), Mechanic (+10% your speed and power each), Sales Agent (+5% all clearing income each),
+      Foreman (crew +20% each). Mechanic/Agent/Scout/Foreman wait at the depot lot. Old saves: each old worker
+      becomes a crew member with that worker's machine. Own coloured coats/hats (vehicles carry a flag); a small
+      green "+$"; they only work while the game is open. Machines are merged into one mesh each.
+- [x] **Gadgets** (Shop → Gadgets; buttons on the left, keys 1-7, then a recharge): Air Horn $100 (HONK, clears
+      a 3 m circle), Rocket Boots $900 (2.5× speed, no deep-snow slowdown, 8 s), Flamethrower $4K (7 s of fire,
+      6 m strip ahead), Snow Bomb $25K (lobbed 9 m, 4 m crater), Coin Magnet $120K (×2 pay for 20 s), Giant
+      Hairdryer $600K (melts a 5 m circle around you for 10 s), Snow Tornado $5M (a whirlwind wanders near you for
+      15 s). Sizes scale with your machine (× machine width / 3), comic pop-up words, their own sounds.
       **Smarter workers**: a 1 m walkability grid of the whole town (distance to the nearest building, fence, tree,
       rock; built once in ~40 ms) lets each worker find routes around obstacles and through gaps such as the yard
       gates (breadth-first search in a square of up to ±96 m, then the route is straightened). Each worker keeps
@@ -154,20 +169,24 @@ Load order matters (see `index.html`): config → audio → terrain → world �
       predecessor is already 60% cleared, and anyone standing in a closed district is moved home.
 
 ## Pacing
-`node`-based economy model (clears zones in order at ~35% efficiency, buys whichever upgrade/worker gives the most
-clearing per $, but saves up for the next machine; workers at ~40% efficiency; quest rewards ~+20% income):
-roughly **14 hours** of focused play to clear everything; real play is likely 20–30 hours. Model timeline:
-Blower ~0.5 h, Ride-on ~1.5 h, Plow Truck ~3.1 h, Rotary ~6.2 h, Jet ~9.7 h, Megarig ~12 h, Titan ~12.9 h,
-Orbital ~13.6 h, all clear ~13.75 h. (The model clears districts strictly in order, so the district contracts
-match it; before them, real players could skip ahead and go much faster. Not yet re-modelled for the combo
-and treasure bonuses, which add money.)
+`node`-based economy model (clears districts in order at ~35% efficiency, buys whichever upgrade / crew hire /
+crew machine / specialist gives the most clearing per $, but saves up for the next machine; crew at ~40%
+efficiency on top of `crewSkill`; quest rewards ~+20% income): roughly **9.5 hours** of focused play to clear
+everything (13 h at a lazier 25% efficiency); real play is likely 15–25 hours. Model timeline: Blower ~0.3 h,
+Ride-on ~1.1 h, Plow Truck ~2.8 h, Rotary ~6 h, Jet ~8 h, Titan ~9 h, Flamethrower Truck ~9.3 h, all clear
+~9.5 h. Before the staff rework it was ~14 h: stronger early tools, the in-between machines and a crew you can
+equip all speed things up, so the later districts now pay less (Park $132, Town $400, Rail $1,200, Airport
+$5,600, Glacier $45,000 per m³) and crew are limited (8, 50% skill, 3 steps below you). Not modelled: combo,
+treasures, hunters, gadgets (all add money).
 
 ## Tuning
 Everything is in `js/config.js`:
 - Zones: `depth` (m of snow), `value` ($ per m³).
 - Tools: `price`, `width`, `length`, `speed`, `power` (m of snow per second), `push` (deep-snow resistance), `view`.
 - Per-machine upgrades: `toolUpgrades` (`per`, `base`, `growth`, `max`) and `toolUpgradeMinBase`.
-- Workers: `workers` (`tool`, `price`, `growth`, `max`) and `workerRange`.
+- Staff: `staff` (`crewMax`, `crewPrice`, `crewGrowth`, `gearCost`, `gearGap`, `crewSkill`, `roles` with
+  `price`, `growth`, `max`, `per`) and `workerRange`. Gadgets: `gadgets` (`price`, `cooldown`, `time`); their
+  sizes and effects are in `js/gadgets.js`.
 - District contracts: `permits` (`startOpen`, `at`, `bonus`); the Mayor's contract texts are in `permitQuest()` in `js/quests.js`.
 - Quest texts, people and reward sizes are in `js/quests.js`. `zoneBonusFraction`, `zoneCompleteAt`.
 - `snowVisualScale` only changes how tall snow is drawn (gameplay/money unaffected).
@@ -176,8 +195,8 @@ Everything is in `js/config.js`:
 ## Known limitations / ideas for next
 1. Big machines' blades can clip through houses (collision uses a capped body radius so they fit between buildings).
 2. A machine that stops half-way into very deep snow leaves a jagged half-dug edge until the next pass.
-3. Workers and quests are tuned from a model, not from real play; watch reward sizes and worker strength.
-   A full crew of 12 adds ~100k triangles (≈205k on screen at worst); fine on a GPU, heavy for software.
+3. Staff, gadgets and quests are tuned from a model, not from real play; watch reward sizes and crew strength.
+   A full crew of 8 plus 2 hunters adds ~100k triangles (≈205k on screen at worst); fine on a GPU, heavy for software.
 4. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
 5. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.
 6. Not yet tested on real phones/laptops — only headless Chromium (software rendering). In that software

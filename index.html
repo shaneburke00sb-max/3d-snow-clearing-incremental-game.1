@@ -43,6 +43,7 @@
   <div id="find"></div>
   <div id="tut" hidden><span id="tut-text"></span></div>
 
+  <div id="gadget-bar" hidden></div>
   <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
   <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
   <button id="crew-btn" type="button" aria-label="Call your crew to you" hidden>👷<small>Call crew</small></button>
@@ -56,11 +57,12 @@
     <div class="panel wide">
       <div class="panel-head"><h2>Shop</h2><button id="shop-close" type="button" class="x" aria-label="Close">✕</button></div>
       <div class="tabs" role="tablist">
-        <button type="button" data-tab="tools" class="on">Equipment</button><button type="button" data-tab="upgrades">Upgrades<i class="dot" hidden></i></button><button type="button" data-tab="workers">Workers<i class="dot" hidden></i></button>
+        <button type="button" data-tab="tools" class="on">Equipment</button><button type="button" data-tab="upgrades">Upgrades<i class="dot" hidden></i></button><button type="button" data-tab="workers">Staff<i class="dot" hidden></i></button><button type="button" data-tab="gadgets">Gadgets<i class="dot" hidden></i></button>
       </div>
       <div id="shop-list"></div>
       <div id="shop-upgrades" hidden></div>
       <div id="shop-workers" hidden></div>
+      <div id="shop-gadgets" hidden></div>
     </div>
   </div>
 
@@ -130,6 +132,7 @@
   <script src="js/ui.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/permits.js"></script>
+  <script src="js/gadgets.js"></script>
   <script src="js/combo.js"></script>
   <script src="js/treasures.js"></script>
   <script src="js/tutorial.js"></script>

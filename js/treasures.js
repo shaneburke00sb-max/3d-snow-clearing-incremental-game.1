@@ -149,7 +149,7 @@
     // gold sparkles over buried treasure near you
     if (sparkT <= 0) {
       sparkT = 0.35;
-      const R = 30 + (W.unitsPerPixel ? W.unitsPerPixel * 200 : 0);
+      const R = 30 + SNOW.staffCount('scout') * 40 + (W.unitsPerPixel ? W.unitsPerPixel * 200 : 0);
       near(p.x, p.z, R, i => {
         const t = list[i];
         if (t.found || Math.random() > 0.45) return;

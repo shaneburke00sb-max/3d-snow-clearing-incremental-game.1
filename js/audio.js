@@ -70,8 +70,8 @@
     if (kind === 'walk') {
       noise(t, 0.07 + Math.random() * 0.04, v, 1800 + Math.random() * 1600, 1.2);
       noise(t + 0.02, 0.05, v * 0.6, 4200, 2, 'highpass');
-    } else if (kind === 'orbital') {
-      noise(t, 0.16, v * 0.7, 900, 0.7, 'lowpass');
+    } else if (kind === 'flame') {
+      noise(t, 0.22, v * 0.9, 500, 0.6, 'lowpass');
     } else {
       noise(t, 0.12, v * 0.8, 700 + Math.random() * 500, 0.8);
     }
@@ -110,6 +110,36 @@
     if (rare) [12, 16, 19, 24].forEach((n, i) => tone(660 * Math.pow(2, n / 12), t + 0.4 + i * 0.08, 0.5, 'triangle', 0.1));
   }
 
+  // ---------- gadgets ----------
+  function gadget(id) {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    if (id === 'horn') {                       // a big silly air horn
+      [233, 294, 350].forEach(f => tone(f, t, 0.9, 'sawtooth', 0.06));
+      tone(233, t + 0.95, 0.5, 'sawtooth', 0.06, null, 180);
+    } else if (id === 'bomb') {                // whistle, then boom
+      tone(1800, t, 0.45, 'sine', 0.06, null, 500);
+      noise(t + 0.45, 1.0, 0.5, 120, 0.7, 'lowpass'); noise(t + 0.45, 0.4, 0.2, 2000, 0.8);
+    } else if (id === 'flamer' || id === 'dryer') {
+      noise(t, id === 'flamer' ? 1.2 : 0.8, 0.25, id === 'flamer' ? 600 : 2500, 0.5, id === 'flamer' ? 'lowpass' : 'bandpass');
+    } else if (id === 'boots') {
+      noise(t, 0.6, 0.2, 900, 1); tone(200, t, 0.6, 'sawtooth', 0.04, null, 900);
+    } else if (id === 'magnet') {
+      [0, 7, 12, 19].forEach((n, i) => tone(523 * Math.pow(2, n / 12), t + i * 0.06, 0.4, 'square', 0.05));
+    } else if (id === 'tornado') {
+      noise(t, 1.6, 0.22, 400, 3); tone(120, t, 1.5, 'sine', 0.06, null, 300);
+    } else if (id === 'ready') {
+      tone(1320, t, 0.08, 'sine', 0.05); tone(1760, t + 0.06, 0.1, 'sine', 0.05);
+    }
+  }
+  function loop(kind, on) {                    // short repeating roar while a gadget is running
+    if (!ok() || !on) return;
+    const t = ctx.currentTime;
+    if (kind === 'flamer') noise(t, 0.3, 0.12, 500, 0.6, 'lowpass');
+    else if (kind === 'dryer') noise(t, 0.3, 0.07, 3000, 0.8);
+    else if (kind === 'tornado') noise(t, 0.3, 0.08, 350 + Math.random() * 200, 4);
+  }
+
   // ---------- engine hum for ride-on machines and vehicles ----------
   let eng = null;
   function buildEngine() {
@@ -124,14 +154,14 @@
   // called every frame by the player: kind of machine and how hard it's working (0..1)
   function engine(kind, load) {
     if (!eng || !ok()) return;
-    const t = ctx.currentTime, on = kind === 'ride' || kind === 'vehicle' || kind === 'orbital';
+    const t = ctx.currentTime, on = kind === 'ride' || kind === 'vehicle' || kind === 'flame';
     const want = on ? 0.05 + load * 0.07 : 0;
     eng.level += (want - eng.level) * 0.08;
     eng.g.gain.setTargetAtTime(eng.level, t, 0.05);
-    const base = kind === 'orbital' ? 70 : kind === 'ride' ? 62 : 42;
+    const base = kind === 'flame' ? 36 : kind === 'ride' ? 62 : 42;
     eng.o1.frequency.setTargetAtTime(base * (1 + load * 0.6), t, 0.1);
     eng.o2.frequency.setTargetAtTime(base * 0.51 * (1 + load * 0.6), t, 0.1);
-    eng.f.frequency.setTargetAtTime(kind === 'orbital' ? 900 : 300 + load * 500, t, 0.1);
+    eng.f.frequency.setTargetAtTime(kind === 'flame' ? 260 + load * 300 : 300 + load * 500, t, 0.1);
   }
 
   // ---------- music: a gentle, endless winter tune (pentatonic, made up as it plays) ----------
@@ -166,7 +196,7 @@
   function setMusic(on) { prefs.music = on; savePrefs(); if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.1); }
 
   SNOW.audio = {
-    start, clearing, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic,
+    start, clearing, gadget, loop, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic,
     get sound() { return prefs.sound; }, get music() { return prefs.music; }, get running() { return ok(); }
   };
 })();

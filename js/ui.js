@@ -46,7 +46,7 @@
     }
     chipName.textContent = t.name;
     const st = SNOW.toolStats();
-    chipStats.textContent = (t.kind === 'orbital' ? +(st.width / 2).toFixed(1) + ' m radius' : +st.width.toFixed(2) + ' m wide') + ' · ' + st.speed.toFixed(1) + ' m/s';
+    chipStats.textContent = (t.flame ? +st.width.toFixed(1) + ' m of fire' : +st.width.toFixed(2) + ' m wide') + ' · ' + st.speed.toFixed(1) + ' m/s';
   }
 
   // ---------- shop: Equipment / Upgrades / Workers tabs ----------
@@ -60,13 +60,13 @@
   function setTab(t) {
     tab = t;
     tabBtns.forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-    shopList.hidden = t !== 'tools'; upEl.hidden = t !== 'upgrades'; wkEl.hidden = t !== 'workers';
+    shopList.hidden = t !== 'tools'; upEl.hidden = t !== 'upgrades'; wkEl.hidden = t !== 'workers'; $('shop-gadgets').hidden = t !== 'gadgets';
     if (t === 'upgrades') upTool = state.equipped;
     shopKey = '';
     refreshShop();
   }
   function statLine(t) {
-    if (t.kind === 'orbital') return 'Melts a ' + t.width + ' m circle around you';
+    if (t.flame) return 'Melts a ' + t.width + ' × ' + t.length + ' m patch ahead with a jet of fire';
     return t.width + ' m wide · ' + t.speed + ' m/s · ' + (t.kind === 'walk' ? 'carried' : t.kind === 'ride' ? 'ride-on' : 'vehicle');
   }
   function buildShop() {
@@ -122,30 +122,81 @@
     updateMoney(true);
     refreshShop();
   }
+  // Staff tab: your crew (each with their own machine) and the specialists
   function renderWorkers() {
-    let html = '<p class="small">Workers clear snow near you while the game is open. They use their own machines and earn money for you.</p>';
-    C.workers.forEach(w => {
-      const n = state.workers[w.id] | 0, cost = SNOW.workerCost(w), max = n >= w.max, t = SNOW.tool(w.tool);
-      let dots = ''; for (let i = 0; i < w.max; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
-      html += '<div class="row-item' + (!max && state.money < cost ? ' dim' : '') + '"><span class="tier wk">' + (w.id === 'kid' ? '🧒' : w.id === 'teen' ? '🧑' : w.id === 'driver' ? '🚚' : '✈') + '</span>' +
-        '<span class="info"><b>' + w.name + ' <span class="lv">' + dots + '</span></b><small>' + w.desc + ' · uses a ' + t.name + '</small></span>' +
-        '<button type="button" data-w="' + w.id + '" class="' + (max ? '' : state.money >= cost ? 'buy' : '') + '"' + (max || state.money < cost ? ' disabled' : '') + '>' + (max ? 'Full crew' : 'Hire ' + fmt(cost)) + '</button></div>';
+    const SF = C.staff, crew = state.staff.filter(m => m.role === 'crew'), cc = SNOW.hireCost('crew'), full = crew.length >= SF.crewMax;
+    let html = '<p class="small">Staff work while the game is open (never while it\'s closed). Crew clear snow near you; specialists help in other ways.</p>';
+    html += '<h3 class="sub">Snow crew <span>' + crew.length + ' / ' + SF.crewMax + '</span></h3>';
+    html += '<div class="row-item' + (!full && state.money < cc ? ' dim' : '') + '"><span class="tier wk">👷</span><span class="info"><b>Hire a crew member</b>' +
+      '<small>Starts with a Hand Shovel; buy them better machines below. Crew work at ' + Math.round(SF.crewSkill * 100) + '% of a machine\'s speed and power, and can use machines ' + SF.gearGap + ' steps below your best.</small></span>' +
+      '<button type="button" data-hire="crew" class="' + (full ? '' : state.money >= cc ? 'buy' : '') + '"' + (full || state.money < cc ? ' disabled' : '') + '>' + (full ? 'Full crew' : 'Hire ' + fmt(cc)) + '</button></div>';
+    crew.forEach(m => {
+      const t = SNOW.tool(m.tool), nx = SNOW.nextGear(m), cost = nx ? SNOW.gearCost(nx) : 0;
+      const after = C.tools[C.tools.indexOf(t) + 1], needs = SNOW.gearNeeds(m);
+      html += '<div class="row-item crew"><span class="tier wk">🧑</span><span class="info"><b>' + m.name + '</b><small>Using: ' + t.name +
+        (nx ? ' · next: ' + nx.name : after && needs ? ' · their ' + after.name + ' unlocks when you own a ' + needs.name : after ? ' · already on the best machine they can use' : ' · the best there is!') + '</small></span>' +
+        '<button type="button" data-gear="' + state.staff.indexOf(m) + '" class="' + (nx && state.money >= cost ? 'buy' : '') + '"' + (!nx || state.money < cost ? ' disabled' : '') + '>' + (nx ? '⬆ ' + fmt(cost) : 'Top gear') + '</button></div>';
+    });
+    html += '<h3 class="sub">Specialists</h3>';
+    SF.roles.forEach(r => {
+      const n = SNOW.staffCount(r.id), cost = SNOW.hireCost(r.id), max = n >= r.max;
+      let dots = ''; for (let i = 0; i < r.max; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+      html += '<div class="row-item' + (!max && state.money < cost ? ' dim' : '') + '"><span class="tier wk">' + r.icon + '</span>' +
+        '<span class="info"><b>' + r.name + ' <span class="lv">' + dots + '</span></b><small>' + r.desc + '</small></span>' +
+        '<button type="button" data-hire="' + r.id + '" class="' + (max ? '' : state.money >= cost ? 'buy' : '') + '"' + (max || state.money < cost ? ' disabled' : '') + '>' + (max ? 'Hired' : 'Hire ' + fmt(cost)) + '</button></div>';
     });
     wkEl.innerHTML = html;
-    wkEl.querySelectorAll('button[data-w]').forEach(b => b.addEventListener('click', () => hire(b.dataset.w)));
+    wkEl.querySelectorAll('button[data-hire]').forEach(b => b.addEventListener('click', () => hire(b.dataset.hire)));
+    wkEl.querySelectorAll('button[data-gear]').forEach(b => b.addEventListener('click', () => upgradeCrew(+b.dataset.gear)));
   }
-  function hire(id) {
-    const w = C.workers.find(x => x.id === id), n = state.workers[id] | 0, cost = SNOW.workerCost(w);
-    if (n >= w.max || state.money < cost) return;
+  function hire(role) {
+    const cost = SNOW.hireCost(role);
+    if (SNOW.staffCount(role) >= SNOW.staffMax(role) || state.money < cost) return;
     state.money -= cost;
-    state.workers[id] = n + 1;
+    const m = { role, name: SNOW.newName() };
+    if (role === 'crew') m.tool = 'shovel';
+    state.staff.push(m);
     SNOW.workers.sync();
-    toast('Hired a ' + w.name + '!');
+    if (role === 'mechanic') { SNOW.player.equipVisuals(); updateChip(); }
+    toast(role === 'crew' ? m.name + ' joined your crew!' : 'Hired ' + m.name + ', your new ' + SNOW.roleDef(role).name + '!');
     SNOW.audio.buy();
     shopKey = '';
     updateMoney(true);
     refreshShop();
     SNOW.save();
+  }
+  function upgradeCrew(i) {
+    const m = state.staff[i]; if (!m || m.role !== 'crew') return;
+    const nx = SNOW.nextGear(m); if (!nx) return;
+    const cost = SNOW.gearCost(nx); if (state.money < cost) return;
+    state.money -= cost;
+    m.tool = nx.id;
+    SNOW.workers.sync();
+    toast(m.name + ' got a ' + nx.name + '!');
+    SNOW.audio.buy();
+    shopKey = '';
+    updateMoney(true);
+    refreshShop();
+    SNOW.save();
+  }
+  // Gadgets tab
+  const gdEl = $('shop-gadgets');
+  function renderGadgets() {
+    let html = '<p class="small">Gadgets are fun extras: buy one and a button appears on the left of the screen (or press its number key). After use they recharge.</p>';
+    C.gadgets.forEach(g => {
+      const own = !!state.gadgets[g.id];
+      html += '<div class="row-item' + (!own && state.money < g.price ? ' dim' : '') + '"><span class="tier wk">' + g.icon + '</span>' +
+        '<span class="info"><b>' + g.name + '</b><small>' + g.desc + ' · recharges in ' + g.cooldown + ' s</small></span>' +
+        '<button type="button" data-g="' + g.id + '" class="' + (own ? 'own' : state.money >= g.price ? 'buy' : '') + '"' + (own || state.money < g.price ? ' disabled' : '') + '>' + (own ? 'Owned' : fmt(g.price)) + '</button></div>';
+    });
+    gdEl.innerHTML = html;
+    gdEl.querySelectorAll('button[data-g]').forEach(b => b.addEventListener('click', () => {
+      const g = C.gadgets.find(x => x.id === b.dataset.g);
+      if (!SNOW.gadgets.buy(g.id)) return;
+      toast('Bought the ' + g.name + '! Use it with the ' + g.icon + ' button on the left.');
+      SNOW.audio.buy();
+      shopKey = ''; updateMoney(true); refreshShop();
+    }));
   }
   function equip(id) {
     state.equipped = id;
@@ -156,8 +207,10 @@
   function affordable() {
     const tools = C.tools.some(t => !state.owned[t.id] && state.money >= t.price);
     const ups = C.toolUpgrades.some(u => SNOW.upLevel(state.equipped, u.id) < u.max && state.money >= SNOW.toolUpCost(state.equipped, u.id));
-    const wks = C.workers.some(w => (state.workers[w.id] | 0) < w.max && state.money >= SNOW.workerCost(w));
-    return { tools, ups, wks, any: tools || ups || wks };
+    const wks = ['crew'].concat(C.staff.roles.map(r => r.id)).some(r => SNOW.staffCount(r) < SNOW.staffMax(r) && state.money >= SNOW.hireCost(r)) ||
+      state.staff.some(m => m.role === 'crew' && SNOW.nextGear(m) && state.money >= SNOW.gearCost(SNOW.nextGear(m)));
+    const gds = C.gadgets.some(g => !state.gadgets[g.id] && state.money >= g.price);
+    return { tools, ups, wks, gds, any: tools || ups || wks || gds };
   }
   function refreshShop() {
     rows.forEach(row => {
@@ -170,14 +223,18 @@
     const a = affordable();
     tabBtns[1].querySelector('.dot').hidden = !a.ups;
     tabBtns[2].querySelector('.dot').hidden = !a.wks;
+    tabBtns[3].querySelector('.dot').hidden = !a.gds;
     // rebuild the upgrade / worker lists only when something on them changes (not every frame)
     let key = tab;
     if (tab === 'upgrades') key += upTool + JSON.stringify(state.toolUp[upTool] || {}) + C.toolUpgrades.map(u => state.money >= SNOW.toolUpCost(upTool, u.id) ? 1 : 0).join('');
-    if (tab === 'workers') key += JSON.stringify(state.workers) + C.workers.map(w => state.money >= SNOW.workerCost(w) ? 1 : 0).join('');
+    if (tab === 'workers') key += JSON.stringify(state.staff) + Object.keys(state.owned).length + ['crew'].concat(C.staff.roles.map(r => r.id)).map(r => state.money >= SNOW.hireCost(r) ? 1 : 0).join('') +
+      state.staff.map(m => m.role === 'crew' && SNOW.nextGear(m) && state.money >= SNOW.gearCost(SNOW.nextGear(m)) ? 1 : 0).join('');
+    if (tab === 'gadgets') key += JSON.stringify(state.gadgets) + C.gadgets.map(g => state.money >= g.price ? 1 : 0).join('');
     if (key === shopKey) return;
     shopKey = key;
     if (tab === 'upgrades') renderUpgrades();
     if (tab === 'workers') renderWorkers();
+    if (tab === 'gadgets') renderGadgets();
   }
   let shopKey = '';
   function openPanel(el) { el.hidden = false; SNOW.input.clear(); }
@@ -283,6 +340,7 @@
     }
     drawPins();
     drawCrew();
+    drawScouted();
     const px = state.x / C.worldSize * 100, pz = state.z / C.worldSize * 100;
     dot.style.left = bigDot.style.left = px + '%';
     dot.style.top = bigDot.style.top = pz + '%';
@@ -308,6 +366,33 @@
         el.style.display = 'block';
         el.style.left = w.x / C.worldSize * 100 + '%'; el.style.top = w.z / C.worldSize * 100 + '%';
         el.style.background = '#' + w.look[0].toString(16).padStart(6, '0');
+      });
+    }
+  }
+  // Scouts: buried treasure near you shows as gold dots on both maps
+  const tdMini = [], tdBig = [];
+  function drawScouted() {
+    const n = SNOW.staffCount('scout');
+    const shown = [];
+    if (n) {
+      const R = 80 + C.staff.roles.find(r => r.id === 'scout').per * (n - 1), p = SNOW.player.pos;
+      const L = SNOW.treasures.list;
+      for (let i = 0; i < L.length && shown.length < 40; i++) {
+        const t = L[i];
+        if (!t.found && SNOW.permits.isOpen(t.zone) && (t.x - p.x) ** 2 + (t.z - p.z) ** 2 < R * R) shown.push(t);
+      }
+    }
+    const miniRot = $('map-dot').parentNode, bigRot = $('bigmap-dot').parentNode;
+    while (tdMini.length < shown.length) {
+      const a = document.createElement('i'); a.className = 'tdot small'; miniRot.insertBefore(a, $('map-dot')); tdMini.push(a);
+      const b = document.createElement('i'); b.className = 'tdot'; bigRot.insertBefore(b, $('bigmap-dot')); tdBig.push(b);
+    }
+    for (let i = 0; i < tdMini.length; i++) {
+      const t = shown[i];
+      [tdMini[i], tdBig[i]].forEach(el => {
+        if (!t) { el.style.display = 'none'; return; }
+        el.style.display = 'block';
+        el.style.left = t.x / C.worldSize * 100 + '%'; el.style.top = t.z / C.worldSize * 100 + '%';
       });
     }
   }

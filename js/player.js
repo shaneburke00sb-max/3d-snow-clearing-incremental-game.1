@@ -340,25 +340,108 @@
     return m;
   })();
 
-  models.orbital = (() => {
+  // ---- the massive flamethrower truck: six axles, twin fuel tanks, a turret nozzle and a jet of fire ----
+  models.flame = (() => {
     const m = g();
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(3, 5, 200, 16, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
-    beam.position.y = 100; m.add(beam);
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.4, 200, 10, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
-    core.position.y = 100; m.add(core);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(14.5, 16, 48),
-      new THREE.MeshBasicMaterial({ color: 0xff7f27, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.2; m.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.RingGeometry(9, 9.6, 40),
-      new THREE.MeshBasicMaterial({ color: 0xffc04d, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
-    ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.22; m.add(ring2);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(16, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.12, depthWrite: false }));
-    glow.rotation.x = -Math.PI / 2; glow.position.y = 0.15; m.add(glow);
-    m.userData.beam = beam; m.userData.ring = ring; m.userData.ring2 = ring2;
-    B(m, 0.16, 0.08, 0.26, 0x4a6a9a, 0.33, 0.95, 0.3); L(m, 0.05, 0.03, 0.05, 0xff4d4d, 0.33, 1.03, 0.38);   // remote control
+    B(m, 4.4, 1.0, 17, 0x2c2c2c, 0, 1.4, -2.5);                        // chassis
+    wheels(m, [-2.3, 2.3], [-9.5, -7.4, -5.3, 0.5, 2.6, 4.4], 1.25, 0.9, 0xff5a4e);
+    cab(m, 4.6, 3.0, 3.2, 0xc0392b, 0, 2.4, 4.6);
+    B(m, 4.6, 1.4, 1.6, 0xa93226, 0, 2.4, 6.6);                         // nose
+    grille(m, 3.0, 1.0, 2.6, 7.42); lights(m, 4.2, 3.2, 7.42, 0.4);
+    L(m, 3.4, 0.2, 0.2, 0xfff6d5, 0, 5.55, 5.4);                        // roof light bar
+    beacon(m, -1.8, 5.5, 3.4, 1.6); beacon(m, 1.8, 5.5, 3.4, 1.6);
+    [-1.2, 1.2].forEach(x => {                                          // fuel tanks with hazard bands
+      cyl(m, 1.15, 9.5, 0xe8e8e8, x, 3.6, -5.5, 'z', 16);
+      for (let i = 0; i < 5; i++) cyl(m, 1.2, 0.35, i % 2 ? 0x1c1c1c : 0xffc93c, x, 3.6, -9.5 + i * 2, 'z', 16);
+      cyl(m, 0.5, 0.3, 0x555555, x, 3.6, -10.4, 'z', 10);
+    });
+    B(m, 3.6, 0.6, 2.4, 0x555555, 0, 4.7, -1.2);                        // turret base
+    const tur = new THREE.Group(); tur.position.set(0, 5.6, -1.2); m.add(tur);
+    B(tur, 2.4, 1.6, 2.6, 0x7b241c, 0, 0, 0);
+    cyl(tur, 0.55, 7.5, 0x4a4a4a, 0, 0.8, 4.6, 'z', 12, 0.45);          // barrel
+    for (let i = 0; i < 4; i++) cyl(tur, 0.68, 0.22, 0x2c2c2c, 0, 0.8, 1.8 + i * 1.6, 'z', 12);
+    cyl(tur, 0.75, 0.6, 0x1c1c1c, 0, 0.8, 8.5, 'z', 12, 0.6);           // nozzle
+    const pilot = L(tur, 0.35, 0.35, 0.35, 0x6fc3ff, 0, 0.62, 8.95);    // blue pilot light
+    tur.rotation.x = 0.16;                                              // aimed a little down at the snow
+    // the jet of fire: two glowing cones from the nozzle out over the snow (shown while working)
+    const fire = new THREE.Group(); fire.position.set(0, 0.8, 8.9); tur.add(fire);
+    const fm = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(7, 24, 18, 1, true), fm(0xff5a1a, 0.42));
+    outer.rotation.x = -Math.PI / 2; outer.position.z = 12; fire.add(outer);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(3.2, 20, 14, 1, true), fm(0xffe27a, 0.55));
+    inner.rotation.x = -Math.PI / 2; inner.position.z = 10; fire.add(inner);
+    fire.visible = false;
+    m.userData.fire = fire; m.userData.pilot = pilot;
+    stack(m, -1.9, 5.4, 2.6, 1.6, 0.25); stack(m, 1.9, 5.4, 2.6, 1.6, 0.25);
+    [-1, 1].forEach(sd => B(m, 0.1, 0.4, 7, 0xffc93c, sd * 2.22, 1.6, -5));
+    return m;
+  })();
+
+  // ---- in-between machines ----
+  models.sled = (() => {                                                // walk-behind push plow on skids
+    const m = g();
+    [-1, 1].forEach(sd => { const h = B(m, 0.06, 0.06, 1.2, 0x9a6a3a, sd * 0.35, 0.72, 0.55); h.rotation.x = 0.6; });
+    B(m, 0.86, 0.07, 0.07, 0x2c2c2c, 0, 1.08, 0.06);
+    blade(m, 2.6, 0.62, 1.3, 0xff6b9e);
+    [-1.1, 1.1].forEach(x => B(m, 0.1, 0.08, 1.0, 0x7f8c8d, x, 0.0, 0.85));
+    B(m, 2.0, 0.08, 0.08, 0x7f8c8d, 0, 0.3, 0.95);
+    return m;
+  })();
+  models.atv = (() => {                                                 // quad bike with a front blade
+    const m = g();
+    B(m, 1.1, 0.4, 1.9, 0x2e86c1, 0, 0.55, -0.1);
+    B(m, 1.2, 0.18, 0.7, 0x1b4f72, 0, 0.95, 0.55); B(m, 1.2, 0.18, 0.6, 0x1b4f72, 0, 0.95, -0.75);   // racks
+    B(m, 0.5, 0.2, 0.8, 0x222222, 0, 1.0, -0.25);                       // seat
+    B(m, 0.9, 0.06, 0.06, 0x222222, 0, 1.35, 0.45); cyl(m, 0.04, 0.5, 0x555555, 0, 1.15, 0.45, 'y', 6);
+    L(m, 0.18, 0.12, 0.05, 0xfff6d5, -0.3, 0.8, 0.86); L(m, 0.18, 0.12, 0.05, 0xfff6d5, 0.3, 0.8, 0.86);
+    wheels(m, [-0.65, 0.65], [-0.7, 0.55], 0.36, 0.32, 0xf1c40f);
+    blade(m, 3.4, 0.6, 1.55, 0xf39c12);
+    stack(m, 0.3, 0.7, -0.95, 0.3, 0.05);
+    return m;
+  })();
+  models.pickup = (() => {                                              // pickup truck with a plow
+    const m = g();
+    B(m, 2.0, 0.45, 5.2, 0x2c2c2c, 0, 0.6, -0.4);
+    cab(m, 2.1, 1.3, 1.9, 0x3fd06a, 0, 1.05, 0.2);
+    B(m, 2.1, 0.8, 1.4, 0x2fae55, 0, 1.0, 1.8); grille(m, 1.4, 0.5, 1.05, 2.51); lights(m, 1.9, 1.35, 2.51, 0.2);
+    B(m, 2.1, 0.7, 2.4, 0x2fae55, 0, 1.0, -2.1);                        // bed
+    B(m, 1.8, 0.1, 2.2, 0x1e1e1e, 0, 1.62, -2.1);
+    B(m, 1.7, 0.5, 1.0, 0x95a5a6, 0, 1.65, -2.3);                       // salt bags
+    beacon(m, 0, 2.43, 0.2, 1.1);
+    wheels(m, [-0.95, 0.95], [-2.0, 1.4], 0.48, 0.38);
+    const b = blade(m, 4.6, 0.9, 0, 0xf1c40f); b.position.set(0, 0, 2.75); b.rotation.y = -0.12;
+    m.userData.exhaust.push({ x: 0.8, y: 0.5, z: -3.1, shade: 0.5 });
+    return m;
+  })();
+  models.loader = (() => {                                              // wheel loader with a big bucket
+    const m = g();
+    B(m, 2.6, 1.3, 3.0, 0xf1c40f, 0, 1.0, -1.8);                        // engine body
+    for (let i = 0; i < 4; i++) B(m, 2.64, 0.06, 0.3, 0x2c2c2c, 0, 1.6 + i * 0.18, -2.6);
+    B(m, 2.2, 1.0, 1.6, 0xf1c40f, 0, 1.0, 0.6);
+    cab(m, 2.0, 1.9, 1.8, 0xf4d03f, 0, 2.0, -0.4);
+    beacon(m, 0, 4.02, -0.4, 1.2);
+    stack(m, 0.8, 2.3, -2.8, 1.0, 0.12);
+    wheels(m, [-1.35, 1.35], [-2.2, 1.1], 0.9, 0.6);
+    [-0.85, 0.85].forEach(x => { const a = B(m, 0.25, 0.3, 2.6, 0x2c2c2c, x, 1.4, 2.4); a.rotation.x = 0.35; });
+    const bk = new THREE.Group(); bk.position.set(0, 0, 3.7); m.add(bk);
+    B(bk, 6.2, 0.15, 1.4, 0x7f8c8d, 0, 0, 0);                           // bucket floor
+    B(bk, 6.2, 1.5, 0.15, 0xd4ac0d, 0, 0, -0.65);                       // back
+    [-3.05, 3.05].forEach(x => B(bk, 0.12, 1.3, 1.4, 0xd4ac0d, x, 0, 0));
+    for (let i = 0; i < 9; i++) B(bk, 0.18, 0.12, 0.3, 0x555555, -2.8 + i * 0.7, 0, 0.8);   // teeth
+    return m;
+  })();
+  models.snowcat = (() => {                                             // tracked groomer: front blade, rear tiller
+    const m = g();
+    track(m, -1.9, 6.2, 1.1, 1.3, -0.6); track(m, 1.9, 6.2, 1.1, 1.3, -0.6);
+    B(m, 3.0, 1.1, 5.4, 0xe74c3c, 0, 1.1, -0.6);
+    cab(m, 2.8, 1.8, 2.4, 0xff6b5e, 0, 2.2, 0.9);
+    lights(m, 2.6, 2.75, 2.11, 0.24); L(m, 2.2, 0.15, 0.15, 0xfff6d5, 0, 4.15, 1.4);
+    beacon(m, -1.0, 4.1, 0.2); beacon(m, 1.0, 4.1, 0.2);
+    stack(m, 1.1, 2.2, -2.2, 1.2, 0.12);
+    const b = blade(m, 8.5, 1.4, 0, 0x4fc3ff); b.position.set(0, 0, 3.4);
+    B(m, 4.4, 0.8, 1.2, 0x2c2c2c, 0, 0.3, -4.3);                        // tiller housing
+    drum(m, 0.4, 4.2, 0xbdc3c7, 0, 0.45, -4.9, 10);
+    B(m, 4.6, 0.06, 1.0, 0xf3f7fd, 0, 0.02, -5.6);                      // groomed "corduroy" flap
     return m;
   })();
   Object.keys(models).forEach(k => { models[k].visible = false; root.add(models[k]); });
@@ -366,9 +449,9 @@
   root.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; });
 
   // Body radius (collision + where the footprint starts) per tool
-  const BODY = { hands: 0.35, shovel: 0.35, wide: 0.35, blower: 0.4, rider: 1.1, truck: 1.4, rotary: 1.8, jet: 2.2, melter: 3.0, titan: 4.0, orbital: 0.35 };
+  const BODY = { hands: 0.35, shovel: 0.35, wide: 0.35, sled: 0.4, blower: 0.4, atv: 1.0, rider: 1.1, pickup: 1.3, truck: 1.4, loader: 1.6, rotary: 1.8, snowcat: 2.0, jet: 2.2, melter: 3.0, titan: 4.0, flame: 4.0 };
   // Distance from the player to the centre of the clearing footprint (matches where each model's blade is)
-  const BLADE = { hands: 0.45, shovel: 1.1, wide: 1.2, blower: 1.6, rider: 1.8, truck: 3.0, rotary: 4.3, jet: 4.8, melter: 7.0, titan: 10, orbital: 0 };
+  const BLADE = { hands: 0.45, shovel: 1.1, wide: 1.2, sled: 1.35, blower: 1.6, atv: 1.9, rider: 1.8, pickup: 2.9, truck: 3.0, loader: 4.2, rotary: 4.3, snowcat: 4.6, jet: 4.8, melter: 7.0, titan: 10, flame: 20 };
 
   // ---------- state ----------
   const pos = new THREE.Vector3();
@@ -385,7 +468,7 @@
     person.position.set(0, t.kind === 'ride' ? 0.75 : 0, t.kind === 'ride' ? -0.55 : 0);
     // Width upgrades make machines a little wider (walking tools stay as they are)
     const wm = SNOW.toolStats().width / t.width;
-    models[t.id].scale.x = t.kind === 'walk' || t.kind === 'orbital' ? 1 : 1 + (wm - 1) * 0.5;
+    models[t.id].scale.x = t.kind === 'walk' ? 1 : 1 + (wm - 1) * 0.5;
     W.setView(t.view);
   }
 
@@ -398,7 +481,10 @@
 
   function onPuff(x, y, z) {
     const t = tool();
-    if (t.id === 'jet' || t.id === 'melter' || t.id === 'orbital') {
+    if (t.flame) {                                                       // burst of steam and embers
+      W.spawn(x, y + 0.2, z, (Math.random() - 0.5) * 2, 3 + Math.random() * 3, (Math.random() - 0.5) * 2, 1.2, -1, 0.82);
+      if (Math.random() < 0.5) W.spawnColor(x, y + 0.3, z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.6, -2, 1, 0.45 + Math.random() * 0.4, 0.1);
+    } else if (t.id === 'jet' || t.id === 'melter') {
       W.spawn(x, y + 0.2, z, (Math.random() - 0.5) * 2, 3 + Math.random() * 3, (Math.random() - 0.5) * 2, 1.2, -1, 0.82); // steam
     } else if (t.id === 'blower' || t.id === 'rotary' || t.id === 'titan') {
       // thrown out to the right of the machine
@@ -437,22 +523,18 @@
       const st = SNOW.toolStats();
       const power = st.power * dt;
       let earned;
-      if (tl.kind === 'orbital') {
-        earned = SNOW.snow.clearFootprint('circle', pos.x, pos.z, 0, 1, st.width, st.width, power, onPuff);
-      } else {
-        const fd = BLADE[tl.id];
-        earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, st.width, tl.length, power, onPuff);
-      }
-      if (earned > 0) { SNOW.earn(earned, pos.x + hx * body * 2, pos.z + hz * body * 2); SNOW.audio.clearing(tl.kind, earned); }
+      const fd = BLADE[tl.id];
+      earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, st.width, tl.length, power, onPuff);
+      if (earned > 0) { SNOW.earn(earned, pos.x + hx * Math.min(fd, body * 2), pos.z + hz * Math.min(fd, body * 2)); SNOW.audio.clearing(tl.flame ? 'flame' : tl.kind, earned); }
       workLoad = earned > 0 ? 1 : 0.4;
-      slow = 1 / (1 + SNOW.snow.stats.avgDepth / tl.push);
+      slow = SNOW.gadgets.noSlow() ? 1 : 1 / (1 + SNOW.snow.stats.avgDepth / tl.push);
     }
     // facing alignment: vehicles must turn before they drive off
     const align = mag > 0.08 ? Math.max(0, hx * dirX + hz * dirZ) : 0;
-    const target = SNOW.toolStats().speed * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
+    const target = SNOW.toolStats().speed * SNOW.gadgets.speedMult() * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
     speed += (target - speed) * Math.min(1, dt * 8);
     if (mag <= 0.08) workLoad = 0;
-    SNOW.audio.engine(tl.kind, Math.min(1, speed / Math.max(0.1, SNOW.toolStats().speed)) * 0.6 + workLoad * 0.4);
+    SNOW.audio.engine(tl.flame ? 'flame' : tl.kind, Math.min(1, speed / Math.max(0.1, SNOW.toolStats().speed)) * 0.6 + workLoad * 0.4);
     if (speed > 0.01) {
       pos.x += hx * speed * dt;
       pos.z += hz * speed * dt;
@@ -480,12 +562,12 @@
     const sw = Math.sin(walkPhase) * Math.min(1, speed * 0.8);
     if (tl.kind === 'ride') { legL.rotation.x = legR.rotation.x = -1.3; }
     else { legL.rotation.x = sw * 0.7; legR.rotation.x = -sw * 0.7; }
-    const holding = tl.kind !== 'vehicle' && tl.id !== 'hands' && tl.id !== 'orbital';
+    const holding = tl.kind !== 'vehicle' && tl.id !== 'hands';
     if (holding || tl.kind === 'ride') { armL.rotation.x = armR.rotation.x = -1.0 + Math.sin(walkPhase * 2) * 0.05; }
     else if (tl.id === 'hands' && mag > 0.08) { armL.rotation.x = -1.3 + Math.sin(t * 12) * 0.4; armR.rotation.x = -1.3 - Math.sin(t * 12) * 0.4; }
     else { armL.rotation.x = -sw * 0.6; armR.rotation.x = sw * 0.6; }
     // Squash and stretch: a little bounce in every step, a springy pop when equipping
-    const bounce = tl.kind === 'walk' || tl.kind === 'orbital' ? Math.abs(Math.sin(walkPhase)) * Math.min(1, speed * 0.6) : 0;
+    const bounce = tl.kind === 'walk' ? Math.abs(Math.sin(walkPhase)) * Math.min(1, speed * 0.6) : 0;
     let sq = 1 + bounce * 0.07 - (mag > 0.08 && speed < 0.3 ? 0.04 * Math.abs(Math.sin(t * 10)) : 0);
     person.position.y = (tl.kind === 'ride' ? 0.75 : 0) + bounce * 0.1;
     head.rotation.z = Math.sin(walkPhase) * 0.08 * Math.min(1, speed);
@@ -503,10 +585,21 @@
       mdl.position.y = mag > 0.08 ? Math.abs(Math.sin(t * 22)) * 0.06 : Math.sin(t * 40) * 0.008;
       mdl.scale.y = 1 + (mag > 0.08 ? Math.sin(t * 22) * 0.015 : 0);
     }
-    if (tl.id === 'orbital') {
-      mdl.userData.beam.material.opacity = 0.22 + Math.sin(t * 8) * 0.06;
-      mdl.userData.ring.rotation.z = t;
-      mdl.userData.ring2.rotation.z = -t * 1.7;
+    if (tl.flame) {
+      // the fire jet flickers while you drive; the pilot light glows when idle
+      const fire = mdl.userData.fire, on = mag > 0.08;
+      fire.visible = on;
+      if (on) {
+        const f = 0.9 + Math.sin(t * 31) * 0.06 + Math.random() * 0.06;
+        fire.scale.set(f, f, 0.95 + Math.sin(t * 23) * 0.05);
+        const wm = SNOW.toolStats().width / tl.width, d0 = BLADE.flame - tl.length / 2;
+        for (let k = 0; k < 4; k++) {
+          const d = d0 + Math.random() * tl.length, sx = (Math.random() - 0.5) * tl.width * wm * (d - d0 + 4) / (tl.length + 4);
+          const fx = pos.x + hx * d + Math.cos(heading) * sx, fz = pos.z + hz * d - Math.sin(heading) * sx;
+          W.spawnColor(fx, 0.6 + Math.random() * 1.5, fz, hx * 4, 2 + Math.random() * 3, hz * 4, 0.7, -3, 1, 0.35 + Math.random() * 0.5, 0.05);
+        }
+      }
+      mdl.userData.pilot.visible = !on;
     }
     // Moving parts: wheels turn with speed, augers/drums/fans spin while working, beacons blink
     const ud = mdl.userData, working = mag > 0.08;

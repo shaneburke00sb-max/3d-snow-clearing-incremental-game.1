@@ -24,9 +24,14 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
 ## How to play
 
 - You start with your bare hands in your own front yard. Each bit of snow you clear earns money.
-- Open the **Shop** (from anywhere) to buy better equipment (11 tiers, from a hand shovel up to an orbital heat
-  lance), upgrade each machine's speed, power and width, and hire workers who clear the snow around them while you
-  play (the 👷 **Call crew** button brings them to you). Your business, the blue **Snow Day Co. depot**, stands
+- Open the **Shop** (from anywhere) to buy better equipment (16 machines, from a hand shovel up to a massive
+  flamethrower truck) and upgrade each machine's speed, power and width.
+- Hire **staff** in the Shop: crew members who clear snow around you (each starts with a shovel, and you buy them
+  better machines one by one), plus specialists: a treasure hunter, a scout, a mechanic, a sales agent and a
+  foreman. The 👷 **Call crew** button brings your crew to you. Staff only work while the game is open.
+- Buy **gadgets** for fun bursts of clearing: an air horn, rocket boots, a flamethrower, snow bombs, a coin
+  magnet, a giant hairdryer and a snow tornado. Use them with the buttons on the left (or keys 1–7); each one
+  recharges after use. Your business, the blue **Snow Day Co. depot**, stands
   across the street from your yard.
 - Keep clearing **without stopping** to build a **combo** (up to ×3 on your own earnings). Pause too long and it drains.
 - About 600 **treasures** are buried in the snow (look for gold sparkles). Dig one up for a cash bonus; each new kind

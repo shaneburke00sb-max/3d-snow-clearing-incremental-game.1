@@ -9,7 +9,8 @@
     owned: { hands: true },
     equipped: 'hands',
     toolUp: {},              // per-machine upgrade levels: { truck: { speed: 2, power: 1, width: 0 } }
-    workers: {},             // hired workers per kind: { kid: 2 }
+    staff: [],               // hired people: { role: 'crew' | 'hunter' | ..., name, tool (crew only) }
+    gadgets: {},             // gadgets you own: { horn: true }
     quests: { active: [], next: 25, story: 0, done: 0, inbox: [] },
     x: T0, z: T0 + 12, heading: Math.PI,
     playTime: 0,
@@ -27,13 +28,38 @@
   function toolStats(id) {
     const t = tool(id), m = {};
     C.toolUpgrades.forEach(u => { m[u.id] = 1 + u.per * upLevel(t.id, u.id); });
-    return { speed: t.speed * m.speed, power: t.power * m.power, width: t.width * m.width, length: t.length, push: t.push };
+    const mech = staffBonus('mechanic');
+    return { speed: t.speed * m.speed * mech, power: t.power * m.power * mech, width: t.width * m.width, length: t.length, push: t.push };
   }
   function toolUpCost(toolId, upId) {
     const t = tool(toolId), u = C.toolUpgrades.find(x => x.id === upId);
     return Math.round(Math.max(C.toolUpgradeMinBase, t.price) * u.base * Math.pow(u.growth, upLevel(toolId, upId)));
   }
-  function workerCost(w) { return Math.round(w.price * Math.pow(w.growth, state.workers[w.id] | 0)); }
+  // ---------- staff ----------
+  const SF = C.staff;
+  const staffCount = role => state.staff.reduce((n, m) => n + (m.role === role ? 1 : 0), 0);
+  const roleDef = role => SF.roles.find(r => r.id === role);
+  // multiplier from specialists (mechanic, agent, foreman): 1 + per × how many you have
+  function staffBonus(role) { const r = roleDef(role); return 1 + (r && r.per || 0) * staffCount(role); }
+  function hireCost(role) {
+    if (role === 'crew') return Math.round(SF.crewPrice * Math.pow(SF.crewGrowth, staffCount('crew')));
+    const r = roleDef(role); return Math.round(r.price * Math.pow(r.growth, staffCount(role)));
+  }
+  function staffMax(role) { return role === 'crew' ? SF.crewMax : roleDef(role).max; }
+  // The next machine a crew member can be given: one step up, allowed once your own best machine is at least
+  // SF.gearGap steps above it. gearNeeds = the machine you'd need to own to unlock their next one.
+  const bestOwned = () => { let b = 0; C.tools.forEach((t, k) => { if (state.owned[t.id]) b = k; }); return b; };
+  function nextGear(member) {
+    const i = C.tools.findIndex(t => t.id === member.tool), nx = C.tools[i + 1];
+    return nx && i + 1 <= bestOwned() - SF.gearGap ? nx : null;
+  }
+  function gearNeeds(member) { const i = C.tools.findIndex(t => t.id === member.tool); return C.tools[i + 1 + SF.gearGap] || null; }
+  const gearCost = t => Math.round(t.price * SF.gearCost);
+  function newName() {
+    const used = new Set(state.staff.map(m => m.name));
+    const free = SF.names.filter(n => !used.has(n));
+    return free.length ? free[(Math.random() * free.length) | 0] : 'Helper ' + (state.staff.length + 1);
+  }
 
   // ---------- IndexedDB ----------
   let db = null;
@@ -73,9 +99,12 @@
         if (!meta || meta.version !== C.saveVersion) return resolve(false);
         state.money = Math.max(0, +meta.money || 0);
         state.totalEarned = Math.max(0, +meta.totalEarned || 0);
+        // the Orbital Heat Lance became the Inferno Flamethrower Truck
+        const rename = id => id === 'orbital' ? 'flame' : id;
         state.owned = { hands: true };
-        (meta.owned || []).forEach(id => { if (C.tools.some(t => t.id === id)) state.owned[id] = true; });
-        state.equipped = state.owned[meta.equipped] ? meta.equipped : 'hands';
+        (meta.owned || []).forEach(id => { id = rename(id); if (C.tools.some(t => t.id === id)) state.owned[id] = true; });
+        state.equipped = state.owned[rename(meta.equipped)] ? rename(meta.equipped) : 'hands';
+        if (meta.toolUp && meta.toolUp.orbital) { meta.toolUp.flame = meta.toolUp.orbital; }
         // Per-machine upgrades and workers (new in v3 of the game; older saves simply have none)
         state.toolUp = {};
         if (meta.toolUp) C.tools.forEach(t => {
@@ -83,8 +112,19 @@
           const o = {}; C.toolUpgrades.forEach(u => { o[u.id] = Math.max(0, Math.min(u.max, src[u.id] | 0)); });
           state.toolUp[t.id] = o;
         });
-        state.workers = {};
-        if (meta.workers) C.workers.forEach(w => { state.workers[w.id] = Math.max(0, Math.min(w.max, meta.workers[w.id] | 0)); });
+        state.staff = [];
+        if (Array.isArray(meta.staff)) meta.staff.forEach(m => {
+          if (!m || typeof m.name !== 'string') return;
+          if (m.role === 'crew') state.staff.push({ role: 'crew', name: m.name, tool: C.tools.some(t => t.id === m.tool) ? m.tool : 'shovel' });
+          else if (roleDef(m.role)) state.staff.push({ role: m.role, name: m.name });
+        });
+        else if (meta.workers) {
+          // older saves: worker kinds become crew members with the machine that kind used
+          const was = { kid: 'shovel', teen: 'blower', driver: 'truck', jetcrew: 'jet' };
+          Object.keys(was).forEach(k => { for (let i = 0; i < Math.min(3, meta.workers[k] | 0); i++) state.staff.push({ role: 'crew', name: newName(), tool: was[k] }); });
+        }
+        state.gadgets = {};
+        if (meta.gadgets) C.gadgets.forEach(g => { if (meta.gadgets[g.id]) state.gadgets[g.id] = true; });
         if (meta.quests && Array.isArray(meta.quests.active)) {
           const q = meta.quests;
           state.quests = { active: q.active.slice(0, 6), next: +q.next || 20, story: q.story | 0, done: q.done | 0, inbox: Array.isArray(q.inbox) ? q.inbox.slice(-30) : [] };
@@ -120,7 +160,7 @@
       tx.objectStore('meta').put({
         version: C.saveVersion, money: state.money, totalEarned: state.totalEarned,
         owned: Object.keys(state.owned).filter(k => state.owned[k]), equipped: state.equipped,
-        toolUp: state.toolUp, workers: state.workers, quests: state.quests, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
+        toolUp: state.toolUp, staff: state.staff, gadgets: state.gadgets, quests: state.quests, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
         zonesDone: state.zonesDone, open: state.open, won: state.won, treasures: state.treasures, tut: state.tut, savedAt: Date.now()
       }, 'progress');
       const store = tx.objectStore('chunks');
@@ -147,7 +187,7 @@
   SNOW.upLevel = upLevel;
   SNOW.toolStats = toolStats;
   SNOW.toolUpCost = toolUpCost;
-  SNOW.workerCost = workerCost;
+  Object.assign(SNOW, { staffCount, staffBonus, hireCost, staffMax, nextGear, gearNeeds, gearCost, newName, roleDef });
   SNOW.load = load;
   SNOW.save = save;
   SNOW.resetSave = reset;

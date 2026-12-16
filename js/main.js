@@ -7,7 +7,7 @@
 
   // Your own clearing: × combo × treasure-collection bonus
   SNOW.earn = function (amount, x, z) {
-    amount *= SNOW.combo.mult * SNOW.treasures.bonus();
+    amount *= SNOW.combo.mult * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult();
     SNOW.combo.onClear();
     state.money += amount;
     state.totalEarned += amount;
@@ -16,7 +16,7 @@
   };
   // workers' earnings: no big floater / coins
   SNOW.earnQuiet = function (amount) {
-    amount *= SNOW.treasures.bonus();
+    amount *= SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult();
     state.money += amount;
     state.totalEarned += amount;
     SNOW.quests.onEarn(amount);
@@ -50,6 +50,7 @@
     SNOW.ui.init();
     SNOW.workers.sync();
     SNOW.quests.refresh();
+    SNOW.gadgets.init();
     if (state.refunded) SNOW.ui.toast('Upgrades are now per machine! Your old Warm Boots / Better Grip were refunded: +' + SNOW.ui.fmt(state.refunded), true);
     SNOW.ui.showHint(false); // the guided start shows the first tip
     window.addEventListener('resize', W.resize);
@@ -107,6 +108,7 @@
     SNOW.quests.update(dt, time);
     SNOW.combo.update(dt);
     SNOW.treasures.update(dt);
+    SNOW.gadgets.update(dt, time);
     SNOW.tutorial.update(dt);
 
     slowAcc += dt;
