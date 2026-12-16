@@ -15,6 +15,8 @@
 
   const depth = new Uint8Array(G * G);
   const zoneTotal = new Float64Array(ZN), zoneLeft = new Float64Array(ZN);
+  const zoneOpen = new Uint8Array(ZN).fill(1);   // districts you hold a contract for (others can't be cleared)
+  function setOpen(n) { for (let i = 0; i < ZN; i++) zoneOpen[i] = i < n ? 1 : 0; }
   let totalBytes = 0, leftBytes = 0, tilesLeft = 0, tilesTotal = 0;
   // Minimap blocks: 8x8 tiles (4 m) each -> 256 x 256
   const BT = 8, BN = G / BT;
@@ -302,6 +304,8 @@
         }
         const i = tz * G + tx;
         const d = depth[i];
+        let zi = 0;
+        if (d) { zi = tileZone(tx, tz); if (!zoneOpen[zi]) continue; }
         n++;
         if (!d) continue;
         sumD += d;
@@ -311,7 +315,6 @@
         depth[i] = nd;
         const got = d - nd;
         removedB += got;
-        const zi = tileZone(tx, tz);
         zoneLeft[zi] -= got;
         leftBytes -= got;
         earned += got * BYTE_M * TILE_AREA * C.zones[zi].value;
@@ -363,7 +366,7 @@
 
   SNOW.snow = {
     G, NC, CT, CM, BN, BT, TILE, BYTE_M,
-    depth, zoneTotal, zoneLeft, blockLeft, blockTotal, blockDirty, blockDirtyList, saveDirty,
+    depth, zoneTotal, zoneLeft, zoneOpen, setOpen, tileZone, blockLeft, blockTotal, blockDirty, blockDirtyList, saveDirty,
     generate, recount, updateVisible, markAllDirty, clearFootprint, heightAt, getChunk, setChunk, stats,
     get totalBytes() { return totalBytes; }, get leftBytes() { return leftBytes; },
     get tilesLeft() { return tilesLeft; }, get tilesTotal() { return tilesTotal; },

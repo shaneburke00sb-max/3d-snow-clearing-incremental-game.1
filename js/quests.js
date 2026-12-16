@@ -80,7 +80,7 @@
     const p = SNOW.player.pos, T = SNOW.terrain;
     const width = SNOW.toolStats().width;
     const extra = Math.max(3.5, Math.min(28, 2.5 + width * 1.6));
-    const maxZone = Math.min(C.zones.length - 1, T.zoneAt(p.x, p.z) + 1);
+    const maxZone = Math.min(state.open - 1, T.zoneAt(p.x, p.z) + 1);
     let best = null, bestD = 1e9;
     for (let i = 0; i < 60; i++) {
       const pr = T.props[(Math.random() * T.props.length) | 0];
@@ -92,6 +92,7 @@
       if (q().active.some(o => o.type === 'area' && Math.hypot(o.x - pr.x, o.z - pr.z) < 20)) continue;
       const size = pr.type === 'pine' || pr.type === 'deadtree' || pr.type === 'rock' || pr.type === 'icespike' ? pr.w * 1.2 : Math.max(pr.w, pr.d) / 2;
       const r = size + extra;
+      if (SNOW.permits.blocked(pr.x, pr.z, r)) continue;     // runs into a district you can't enter yet
       const b = areaBytes({ x: pr.x, z: pr.z, r });
       const full = Math.PI * r * r / (C.tile * C.tile) * C.zones[zi].depth / C.maxSnow * 255;
       if (b.sum < full * 0.45) continue;            // already mostly cleared
@@ -143,7 +144,7 @@
         return makeArea(from, pick(ASKS[lm.pr.type]), { x: lm.pr.x, z: lm.pr.z, r: lm.r, label: LANDMARK[lm.pr.type] }, Math.round(pm * 1.5), 0.5);
       }
     }
-    if (roll < 0.85) {
+    if (roll < 0.85 && !(zi === state.open - 1 && state.open < C.zones.length)) { // (the Mayor's contract already covers the newest district)
       const zt = S.zoneTotal[zi] || 1, cleared = 1 - S.zoneLeft[zi] / zt;
       if (cleared < 0.9) {
         const target = Math.min(1, Math.ceil((cleared + 0.08) * 20) / 20);
@@ -163,9 +164,30 @@
     refresh();
   }
 
+  // The Mayor's contract for the next district: always on offer once the intro messages are done
+  function permitQuest() {
+    const prev = state.open - 1, next = state.open, P = C.permits;
+    const lines = [
+      null, null,
+      'Snow Day Co., the town has noticed you! Clear ' + Math.round(P.at * 100) + '% of Maple Street and I\'ll sign a contract for Frozen Park. The pay is much better out there.',
+      'Frozen Park is looking wonderful. Get it ' + Math.round(P.at * 100) + '% cleared and the council will commission you for Town Square, shops and all!',
+      'The shopkeepers love you! Clear ' + Math.round(P.at * 100) + '% of Town Square and the Rail Yard contract is yours.',
+      'The trains are moving again! Clear ' + Math.round(P.at * 100) + '% of the Rail Yard and I\'ll get you clearance for the Airport.',
+      'Flights are landing again! Clear ' + Math.round(P.at * 100) + '% of the Airport and I\'ll hand you the biggest contract of all: The Glacier Fields.'
+    ];
+    return { type: 'permit', zone: prev, next, target: P.at, from: 'mayor', text: lines[next] || ('Clear ' + Math.round(P.at * 100) + '% of ' + C.zones[prev].name + ' to earn the contract for ' + C.zones[next].name + '.'),
+      reward: Math.round(S.zoneValue(prev) * P.bonus) };
+  }
+  function checkPermit() {
+    const Q = q();
+    Q.active = Q.active.filter(o => o.type !== 'permit' || o.next >= state.open); // stale contract (district already open)
+    if (Q.story < 5 || state.open >= C.zones.length || Q.active.some(o => o.type === 'permit')) return;
+    addQuest(permitQuest());
+  }
+
   function tryNew() {
     const Q = q();
-    if (Q.active.length >= 3) return;
+    if (Q.active.filter(o => o.type !== 'permit').length >= 3) return;
     let o = null;
     if (Q.story < 5) {
       o = storyQuest();
@@ -180,6 +202,7 @@
   // ---------- progress ----------
   function progressOf(o) {
     if (o.type === 'area') return o.start ? 1 - areaBytes(o).sum / o.start : 1;
+    if (o.type === 'permit') return SNOW.permits.cleared(o.zone) / o.target;
     if (o.type === 'zone') { const zt = S.zoneTotal[o.zone] || 1; return (1 - S.zoneLeft[o.zone] / zt) / o.target; }
     if (o.type === 'earn') return (state.totalEarned - o.base) / o.amount;
     if (o.type === 'hire') return (state.workers[o.kind] | 0) > o.base ? 1 : 0;
@@ -195,7 +218,8 @@
       if (Math.abs(p - o.progress) > 0.001) { o.progress = p; changed = true; }
       if (p >= 1) {
         o.done = true; o.seen = false; changed = true;
-        SNOW.ui.toast('✔ ' + PEOPLE[o.from].name + ': job done! Claim your reward in Messages.', true);
+        SNOW.ui.toast(o.type === 'permit' ? '📜 Mayor Frostwick: the ' + C.zones[o.next].name + ' contract is ready! Accept it in Messages.'
+          : '✔ ' + PEOPLE[o.from].name + ': job done! Claim your reward in Messages.', true);
         notify(o, true);
       }
     });
@@ -210,7 +234,8 @@
     const Q = q();
     Q.active.splice(Q.active.indexOf(o), 1);
     Q.done++;
-    Q.inbox.push({ from: o.from, text: pick(THANKS) + ' (+' + fmt(o.reward) + ')', t: Date.now() });
+    Q.inbox.push({ from: o.from, text: (o.type === 'permit' ? 'It\'s official: ' + C.zones[o.next].name + ' is yours to clear. Here\'s a signing bonus!' : pick(THANKS)) + ' (+' + fmt(o.reward) + ')', t: Date.now() });
+    if (o.type === 'permit') SNOW.permits.unlock(o.next);
     if (Q.inbox.length > 30) Q.inbox.shift();
     Q.next = Math.min(Q.next, 12);
     const r = btn.getBoundingClientRect();
@@ -300,17 +325,18 @@
   function card(o) {
     const P = PEOPLE[o.from];
     const div = document.createElement('div');
-    div.className = 'msg' + (o.done ? ' done' : '');
+    div.className = 'msg' + (o.done ? ' done' : '') + (o.type === 'permit' ? ' permit' : '');
     let goal = '';
     if (o.type === 'area') goal = o.label === 'driveway' ? 'Clear the top of the driveway' : o.label ? 'Clear around the ' + o.label : 'Clear the marked area';
     else if (o.type === 'zone') goal = 'Clear ' + Math.round(o.target * 100) + '% of ' + C.zones[o.zone].name;
+    else if (o.type === 'permit') goal = '📜 Clear ' + Math.round(o.target * 100) + '% of ' + C.zones[o.zone].name + ' to open ' + C.zones[o.next].name;
     else if (o.type === 'earn') goal = 'Earn ' + fmt(o.amount);
     else if (o.type === 'hire') goal = 'Hire a ' + C.workers.find(w => w.id === o.kind).name;
     else if (o.type === 'upgrade') goal = 'Buy any upgrade';
     div.innerHTML = '<span class="face" style="background:' + P.color + '">' + P.face + '</span>' +
       '<div class="body"><b>' + P.name + '</b><p></p><div class="goal"><span></span><em>Reward ' + fmt(o.reward) + '</em></div>' +
       '<div class="bar"><i style="width:' + Math.round(o.progress * 100) + '%"></i></div></div>' +
-      '<button type="button" class="' + (o.done ? 'claim' : 'show') + '">' + (o.done ? 'Claim' : o.type === 'area' ? 'Show' : Math.round(o.progress * 100) + '%') + '</button>';
+      '<button type="button" class="' + (o.done ? 'claim' : 'show') + '">' + (o.done ? (o.type === 'permit' ? 'Accept' : 'Claim') : o.type === 'area' ? 'Show' : Math.round(o.progress * 100) + '%') + '</button>';
     div.querySelector('p').textContent = o.text;
     div.querySelector('.goal span').textContent = goal;
     const btn = div.querySelector('button');
@@ -327,7 +353,7 @@
       const e = document.createElement('p'); e.className = 'small empty'; e.textContent = 'No messages right now. Keep clearing, someone will need your help soon!';
       listEl.appendChild(e);
     }
-    Q.active.slice().sort((a, b) => b.done - a.done).forEach(o => listEl.appendChild(card(o)));
+    Q.active.slice().sort((a, b) => (b.done - a.done) || ((b.type === 'permit') - (a.type === 'permit'))).forEach(o => listEl.appendChild(card(o)));
     if (Q.inbox.length) {
       const h = document.createElement('h3'); h.textContent = 'Earlier'; listEl.appendChild(h);
       Q.inbox.slice(-6).reverse().forEach(m => {
@@ -355,7 +381,7 @@
     const P = PEOPLE[o.from];
     notifyEl.innerHTML = '<span class="face" style="background:' + P.color + '">' + P.face + '</span><div><b></b><p></p></div>';
     notifyEl.querySelector('b').textContent = P.name;
-    notifyEl.querySelector('p').textContent = finished ? 'Thank you! Tap to claim your reward.' : o.text;
+    notifyEl.querySelector('p').textContent = finished ? (o.type === 'permit' ? 'Your contract for ' + C.zones[o.next].name + ' is ready. Tap to accept!' : 'Thank you! Tap to claim your reward.') : o.text;
     notifyEl.classList.remove('show'); void notifyEl.offsetWidth; notifyEl.classList.add('show');
     SNOW.audio.chime();
     clearTimeout(notifyT);
@@ -372,7 +398,7 @@
     Q.next -= dt;
     if (Q.next <= 0) tryNew();
     checkT += dt;
-    if (checkT > 0.5) { checkT = 0; check(); }
+    if (checkT > 0.5) { checkT = 0; checkPermit(); check(); }
     updateMarkers(t);
   }
 

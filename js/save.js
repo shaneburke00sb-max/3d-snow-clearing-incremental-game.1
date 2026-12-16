@@ -14,6 +14,7 @@
     x: T0, z: T0 + 12, heading: Math.PI,
     playTime: 0,
     zonesDone: [],
+    open: null,
     won: false,
     treasures: [],           // indices of the buried treasures you've dug up
     tut: 0                   // guided-start step (saves from before it existed skip it)
@@ -101,6 +102,7 @@
         state.won = !!meta.won;
         state.treasures = Array.isArray(meta.treasures) ? meta.treasures.filter(n => Number.isInteger(n) && n >= 0) : [];
         state.tut = meta.tut == null ? 99 : meta.tut | 0;
+        state.open = meta.open == null ? null : meta.open | 0;
         chunks.forEach(([k, v]) => SNOW.snow.setChunk(k, v instanceof Uint8Array ? v : new Uint8Array(v)));
         resolve(true);
       };
@@ -119,7 +121,7 @@
         version: C.saveVersion, money: state.money, totalEarned: state.totalEarned,
         owned: Object.keys(state.owned).filter(k => state.owned[k]), equipped: state.equipped,
         toolUp: state.toolUp, workers: state.workers, quests: state.quests, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
-        zonesDone: state.zonesDone, won: state.won, treasures: state.treasures, tut: state.tut, savedAt: Date.now()
+        zonesDone: state.zonesDone, open: state.open, won: state.won, treasures: state.treasures, tut: state.tut, savedAt: Date.now()
       }, 'progress');
       const store = tx.objectStore('chunks');
       const dirty = Array.from(SNOW.snow.saveDirty);

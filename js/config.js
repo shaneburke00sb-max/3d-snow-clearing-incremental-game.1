@@ -23,6 +23,9 @@ SNOW.CONFIG = {
     { id: 'airport', name: 'Airport',            depth: 1.80, value: 16000,   map: '#7aa6ff' },
     { id: 'glacier', name: 'The Glacier Fields', depth: 2.60, value: 150000,  map: '#a8e4ff' }
   ],
+  // Districts open one at a time: the Mayor offers the next contract once the newest open district is this
+  // far cleared. Accepting pays a signing bonus (this fraction of the finished district's total snow value).
+  permits: { startOpen: 2, at: 0.6, bonus: 0.05 },
   zoneBonusFraction: 0.05, // finishing a zone pays this fraction of the zone's total snow value
   zoneCompleteAt: 0.995,   // fraction cleared that counts as "zone cleared"
 

@@ -38,6 +38,9 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
   Frozen Park. Main Street divides the park from Town Square, a highway separates the Airport, a railway marks the
   Rail Yard, and a frozen river cuts off The Glacier Fields. Striped marker poles stand along every border.
   Snow is deeper but worth far more in the later districts.
+- You start with your Yard and Maple Street. Every other district is closed off with red-and-white barricades
+  until **Mayor Frostwick** gives you its contract: clear 60% of the newest district and his message lets you
+  accept the next one (with a signing bonus). Closed districts are greyed out with a 🔒 on the map.
 - Click the minimap to see the whole town, each district's name and progress, and gold pins for job locations.
 - Progress saves automatically in your browser. To start over, open the ☰ menu and choose **Reset save**.
 - If the game feels slow, open the ☰ menu and set **Graphics** to **Low** or **Fast** (turns shadows down or off).

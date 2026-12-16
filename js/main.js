@@ -40,6 +40,7 @@
     hadSave = await SNOW.load();
     SNOW.snow.recount();
     SNOW.treasures.afterLoad();
+    SNOW.permits.afterLoad();
     SNOW.bootMs = Math.round(performance.now() - t0);
 
     W.resize();

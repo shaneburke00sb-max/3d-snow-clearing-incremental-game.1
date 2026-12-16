@@ -191,7 +191,7 @@
   let img = null, zoneRGB = null, mapChanged = true;
   const bigMap = $('bigmap'), bctx = bigMap.getContext('2d');
   let blockZone = null, blockEdge = null, blockRiver = null;
-  const labels = [], pinsMini = [], pinsBig = [];
+  const labels = [], labelZone = [], pinsMini = [], pinsBig = [];
   function initMap() {
     const BN = S().BN, M = C.worldSize, mpb = M / BN, T = SNOW.terrain, zm = T.zoneMap;
     mini.width = mini.height = BN;
@@ -219,7 +219,7 @@
       const at = LABEL_AT[i] || [sums[i][0] / sums[i][2] / BN, sums[i][1] / sums[i][2] / BN];
       const el = document.createElement('span'); el.className = 'map-label'; el.textContent = z.name;
       el.style.left = at[0] * 100 + '%'; el.style.top = at[1] * 100 + '%';
-      bigRot.appendChild(el); labels.push(el);
+      bigRot.appendChild(el); labels.push(el); labelZone.push(i);
     });
     // your depot, on both maps
     const D = SNOW.terrain.DEPOT, dl = (D.lot.x0 + D.lot.x1) / 2 / C.worldSize * 100 + '%', dt = (D.lot.z0 + D.bld.z) / 2 / C.worldSize * 100 + '%';
@@ -257,6 +257,10 @@
       let r, g, bl;
       if (blockEdge[b]) { r = 35; g = 52; bl = 77; }              // district border line
       else if (!tot) { r = 120; g = 128; bl = 145; }             // buildings
+      else if (!sn.zoneOpen[blockZone[b]]) {                      // closed district: grey hatching
+        const bx = b % BN, bz = (b / BN) | 0, h = (bx + bz) % 6 < 2;
+        r = h ? 150 : 178; g = h ? 158 : 186; bl = h ? 172 : 200;
+      }
       else {
         // cleared ground shows the district's full colour; snow is a pale version of it
         const z = blockRiver[b] ? [70, 180, 255] : zoneRGB[blockZone[b]];
@@ -311,6 +315,19 @@
     bctx.imageSmoothingEnabled = false;
     bctx.drawImage(mini, 0, 0, bigMap.width, bigMap.height);
   }
+  // a district opened (or on start): repaint the map and mark closed districts' names
+  function refreshLocks() {
+    if (!img) return;
+    const sn = S();
+    for (let b = 0; b < sn.BN * sn.BN; b++) if (!sn.blockDirty[b]) { sn.blockDirty[b] = 1; sn.blockDirtyList.push(b); }
+    labels.forEach((el, k) => {
+      const zi = labelZone[k], open = sn.zoneOpen[zi];
+      el.textContent = (open ? '' : '🔒 ') + C.zones[zi].name;
+      el.classList.toggle('locked', !open);
+    });
+    drawMap();
+    if (!$('map-panel').hidden) refreshZoneList();
+  }
   function refreshZoneList() {
     const sn = S(), ul = $('zone-list');
     ul.innerHTML = '';
@@ -318,8 +335,10 @@
       const tot = sn.zoneTotal[i], left = sn.zoneLeft[i];
       const pct = tot ? (1 - left / tot) * 100 : 100;
       const li = document.createElement('li');
-      li.innerHTML = '<i style="background:' + z.map + '"></i><b>' + z.name + '</b><span>' + pct.toFixed(pct < 10 ? 2 : 1) + '%</span>' +
-        '<em>$' + fmtNum(z.value) + ' / m³</em>';
+      const open = sn.zoneOpen[i];
+      li.className = open ? '' : 'locked';
+      li.innerHTML = '<i style="background:' + z.map + '"></i><b>' + (open ? '' : '🔒 ') + z.name + '</b><span>' + (open ? pct.toFixed(pct < 10 ? 2 : 1) + '%' : 'Closed') + '</span>' +
+        '<em>' + (open ? '$' + fmtNum(z.value) + ' / m³' : i === state.open ? 'Contract: clear ' + Math.round(C.permits.at * 100) + '% of ' + C.zones[i - 1].name : 'Needs the earlier contracts') + '</em>';
       ul.appendChild(li);
     });
   }
@@ -525,6 +544,7 @@
     refreshTreasureCount(false);
     buildShop();
     initMap();
+    refreshLocks();
     updateChip();
     updateProgress();
     updateMoney();
@@ -534,6 +554,6 @@
   SNOW.ui = {
     markQuality,
     init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress, popAt, flyCoin, openMap,
-    updateChip, drawMap, checkGoals, openShop, treasureFound, showHint: s => { $('hint').hidden = !s; }
+    updateChip, drawMap, checkGoals, refreshLocks, openShop, treasureFound, showHint: s => { $('hint').hidden = !s; }
   };
 })();

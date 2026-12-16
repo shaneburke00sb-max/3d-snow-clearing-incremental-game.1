@@ -40,6 +40,9 @@
         });
       } else mark(o.x - o.hw, o.z - o.hd, o.x + o.hw - 1e-6, o.z + o.hd - 1e-6); // box: every cell it touches (thin fences too)
     });
+    // districts without a contract are off limits
+    const zm = SNOW.terrain.zoneMap, open = S.zoneOpen;
+    for (let i = 0; i < M * M; i++) if (!open[zm[i]]) nav[i] = 0;
     for (let i = 0; i < M; i++) { nav[i] = nav[(M - 1) * M + i] = nav[i * M] = nav[i * M + M - 1] = 0; } // world edge
     // two-pass chamfer distance transform (4 = 1 m straight, 6 ≈ 1.41 m diagonal)
     for (let z = 1; z < M; z++) for (let x = 1; x < M - 1; x++) {
@@ -354,5 +357,5 @@
     }
   }
 
-  SNOW.workers = { sync, update, callAll, buildNav, get list() { return list; }, get nav() { return nav; } };
+  SNOW.workers = { sync, update, callAll, buildNav, resetNav: () => { nav = null; list.forEach(w => { w.path = null; w.planT = 0; }); }, get list() { return list; }, get nav() { return nav; } };
 })();

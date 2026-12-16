@@ -23,6 +23,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/treasures.js` | ~600 buried treasures (fixed places from the seed, 4 in your yard), gold sparkles nearby, dig-up pop + confetti, collection + earnings bonus per kind |
 | `js/tutorial.js` | Guided start: move → combo → buy the shovel → treasure → messages, with a bubble pointing at the button |
 | `js/workers.js` | Hired helpers: 1 m walkability grid + route finding, nearest-reachable-snow targeting around a home patch, Call crew, earn money (only while the game is open) |
+| `js/permits.js` | District contracts: which districts are open, barricades along closed borders, blocking the player, "closed" messages, unlocking, old-save migration |
 | `js/quests.js` | Messages from townspeople: scripted intro + random jobs, progress, rewards, world pins, off-screen arrows |
 | `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, districts + borders, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
 | `js/world.js` | Renderer, fixed isometric ortho camera that follows the player, lights + sun shadows, graphics quality setting, ground texture, instanced props in 128 m sectors, particles, ambient snowfall |
@@ -34,7 +35,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/main.js` | Boot behind a loading screen, game loop, autosave |
 | `vendor/` | `three.min.js` (Three.js r159, MIT) and `fredoka/` (font files + licence) |
 
-Load order matters (see `index.html`): config → audio → terrain → world → snow → save → player → workers → depot → input → ui → quests → combo → treasures → tutorial → main.
+Load order matters (see `index.html`): config → audio → terrain → world → snow → save → player → workers → depot → input → ui → quests → permits → combo → treasures → tutorial → main.
 
 ## What's built (v2)
 - [x] **World**: 1,024 × 1,024 m, 0.5 m tiles → 4,194,304 tiles (3.8 M with snow; the rest is under buildings).
@@ -141,12 +142,25 @@ Load order matters (see `index.html`): config → audio → terrain → world �
       save loads is retired quietly. **Guided start** for new games (`state.tut`; older saves skip it).
       **Next goal**: the money box shows the next machine and a progress bar (green when you can buy it).
 
+- [x] **District contracts** (`permits` in config): districts open in order. A new game has the Yard and Maple
+      Street (`startOpen: 2`). Once the newest open district is `at` (60%) cleared, Mayor Frostwick's contract
+      message (quest type `permit`, always shown, not counted in the 3-job limit) can be accepted: it opens the
+      next district and pays `bonus` (5%) of the finished district's total snow value. Closed districts: snow
+      can't be cleared (`snow.zoneOpen`, checked per tile in `clearFootprint`), the player slides along the
+      border (5-point check in `permits.blocked`) and gets a message saying what's needed, workers' nav grid
+      treats them as walls, landmark jobs and the Mayor's random % jobs avoid them, and the map hatches them grey
+      with 🔒. Barricades (instanced posts + striped boards, tall enough to show over the closed side's snow) are
+      rebuilt whenever a district opens. Saves from before this had no `open`: they get every district whose
+      predecessor is already 60% cleared, and anyone standing in a closed district is moved home.
+
 ## Pacing
 `node`-based economy model (clears zones in order at ~35% efficiency, buys whichever upgrade/worker gives the most
 clearing per $, but saves up for the next machine; workers at ~40% efficiency; quest rewards ~+20% income):
 roughly **14 hours** of focused play to clear everything; real play is likely 20–30 hours. Model timeline:
 Blower ~0.5 h, Ride-on ~1.5 h, Plow Truck ~3.1 h, Rotary ~6.2 h, Jet ~9.7 h, Megarig ~12 h, Titan ~12.9 h,
-Orbital ~13.6 h, all clear ~13.75 h.
+Orbital ~13.6 h, all clear ~13.75 h. (The model clears districts strictly in order, so the district contracts
+match it; before them, real players could skip ahead and go much faster. Not yet re-modelled for the combo
+and treasure bonuses, which add money.)
 
 ## Tuning
 Everything is in `js/config.js`:
@@ -154,6 +168,7 @@ Everything is in `js/config.js`:
 - Tools: `price`, `width`, `length`, `speed`, `power` (m of snow per second), `push` (deep-snow resistance), `view`.
 - Per-machine upgrades: `toolUpgrades` (`per`, `base`, `growth`, `max`) and `toolUpgradeMinBase`.
 - Workers: `workers` (`tool`, `price`, `growth`, `max`) and `workerRange`.
+- District contracts: `permits` (`startOpen`, `at`, `bonus`); the Mayor's contract texts are in `permitQuest()` in `js/quests.js`.
 - Quest texts, people and reward sizes are in `js/quests.js`. `zoneBonusFraction`, `zoneCompleteAt`.
 - `snowVisualScale` only changes how tall snow is drawn (gameplay/money unaffected).
 - Changing `seed`, `worldSize`, `tile`, zones' `depth`, or the border shapes in `terrain.js` changes the world → bump `saveVersion` and `dbName`.

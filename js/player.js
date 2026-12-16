@@ -456,7 +456,16 @@
     if (speed > 0.01) {
       pos.x += hx * speed * dt;
       pos.z += hz * speed * dt;
-      SNOW.terrain.resolve(pos.x, pos.z, Math.min(body, 3), tmp);
+      const ox = pos.x - hx * speed * dt, oz = pos.z - hz * speed * dt, br = Math.min(body, 3);
+      SNOW.terrain.resolve(pos.x, pos.z, br, tmp);
+      // districts without a contract: slide along the barrier, never through it
+      const P = SNOW.permits;
+      if (P.blocked(tmp.x, tmp.z, br)) {
+        if (!P.blocked(tmp.x, oz, br)) tmp.z = oz;
+        else if (!P.blocked(ox, tmp.z, br)) tmp.x = ox;
+        else { tmp.x = ox; tmp.z = oz; }
+        P.bump(tmp.x, tmp.z, br);
+      }
       pos.x = tmp.x; pos.z = tmp.z;
     }
 

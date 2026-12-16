@@ -461,3 +461,9 @@ b, strong { font-weight: 700; }
   #tr-btn { font-size: 15px; padding: 5px 10px; }
   #goal { font-size: 11px; }
 }
+
+/* ---------- district contracts ---------- */
+.map-label.locked { background: rgba(70, 82, 102, 0.85); color: #fff; }
+#zone-list li.locked { background: #e9edf2; color: #7a8698; }
+#zone-list li.locked i { opacity: 0.4; }
+.msg.permit { background: linear-gradient(180deg, #fff8e1, #fff); box-shadow: inset 0 0 0 2px #ffc93c; }
