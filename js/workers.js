@@ -156,9 +156,11 @@
       armL: person && person.getObjectByName('armL'), armR: person && person.getObjectByName('armR'),
       x: 0, z: 0, y: 0, heading: Math.random() * 6.28, speed: 0, phase: Math.random() * 6,
       mode: 'work', path: null, pi: 0, goal: -1, planT: 0, holdT: 0, rideT: 0,
-      lastX: 0, lastZ: 0, stuckT: 0, earned: 0, popT: Math.random() * 2, block: new Map()
+      lastX: 0, lastZ: 0, stuckT: 0, earned: 0, popT: Math.random() * 2, block: new Map(), bumps: 0,
+      homeX: 0, homeZ: 0  // the patch it works around: where it was hired or last called to
     };
     placeNear(wk, SNOW.player.pos.x, SNOW.player.pos.z, 3 + index * 1.5);
+    wk.homeX = wk.x; wk.homeZ = wk.z;
     W.scene.add(root);
     list.push(wk);
   }
@@ -207,13 +209,17 @@
     if (wk.path && snowyCell(ai) && nav[ai] >= need && lineClear(wk.x, wk.z, ax, az, need) && !taken(wk, ai)) {
       wk.path = [{ x: ax, z: az }]; wk.pi = 0; wk.goal = ai; return;
     }
-    // 2. otherwise the nearest reachable snow, searching outwards (the patch beside the row comes first)
+    // 2. otherwise the nearest reachable snow, searching outwards, staying around its home patch
+    //    (within HOME_R of where it was hired / called) until that patch is clear
+    const HOME_R2 = HOME_R * HOME_R;
     const ok = (i) => snowyCell(i) && !taken(wk, i) && !(wk.block.get(i) > now);
-    for (const R of [24, 60, 96]) {
-      const g = bfs(wk.x, wk.z, wk.x, wk.z, R, need, ok);
+    const okHome = (i, x, z) => (x + 0.5 - wk.homeX) ** 2 + (z + 0.5 - wk.homeZ) ** 2 < HOME_R2 && ok(i);
+    for (const [R, test] of [[24, okHome], [60, okHome], [60, ok], [96, ok]]) {
+      const g = bfs(wk.x, wk.z, wk.x, wk.z, R, need, test);
       if (g >= 0) {
         wk.path = routeTo(g, wk.x, wk.z, need); wk.pi = 0;
         const last = wk.path[wk.path.length - 1]; wk.goal = cellOf(last.x, last.z);
+        if (test === ok) { wk.homeX = last.x; wk.homeZ = last.z; } // home patch done: this is the new one
         return;
       }
     }
@@ -247,6 +253,7 @@
     return n;
   }
 
+  const HOME_R = 30;
   function puff(x, y, z) {
     if (Math.random() < 0.4) W.spawn(x, y + 0.1, z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.6, 18, 1);
   }
@@ -256,6 +263,7 @@
     if (!list.length) return;
     if (!nav) buildNav();
     clock += dt;
+    let plans = 0; // route searches this frame (spread out so no frame does more than two)
     const p = SNOW.player.pos;
     for (let i = 0; i < list.length; i++) {
       const wk = list[i], tl = wk.tool;
@@ -263,7 +271,7 @@
         wk.rideT -= dt;
         if (wk.rideT <= 0) {
           placeNear(wk, p.x, p.z, 4 + Math.random() * 3);
-          wk.root.visible = true; wk.mode = 'work'; wk.path = null; wk.planT = 0; wk.speed = 0;
+          wk.root.visible = true; wk.mode = 'work'; wk.path = null; wk.planT = 0; wk.speed = 0; wk.homeX = p.x; wk.homeZ = p.z;
           for (let k = 0; k < 10; k++) W.spawn(wk.x, 0.6, wk.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.7, 20, 1);
         }
         continue;
@@ -271,12 +279,12 @@
       // ---- decide where to go ----
       wk.planT -= dt;
       if (wk.mode === 'called') {
-        if (Math.hypot(wk.x - p.x, wk.z - p.z) < 6) { wk.mode = 'work'; wk.path = null; wk.planT = 0; }
-        else if (!wk.path || wk.planT <= 0 || wk.pi >= wk.path.length) planToPlayer(wk);
+        if (Math.hypot(wk.x - p.x, wk.z - p.z) < 6) { wk.mode = 'work'; wk.path = null; wk.planT = 0; wk.homeX = p.x; wk.homeZ = p.z; }
+        else if ((!wk.path || wk.planT <= 0 || wk.pi >= wk.path.length) && plans < 2) { plans++; planToPlayer(wk); }
       }
       if (wk.mode === 'work') {
         const done = !wk.path || wk.pi >= wk.path.length;
-        if ((done && wk.holdT <= 0) || wk.planT <= 0) planWork(wk, clock);
+        if (((done && wk.holdT <= 0) || wk.planT <= 0) && plans < 2) { plans++; planWork(wk, clock); }
       }
       if (wk.mode === 'riding') continue;
       // ---- steer along the route ----
@@ -309,6 +317,7 @@
       wk.speed += (target - wk.speed) * Math.min(1, dt * 6);
       wk.x += hx * wk.speed * dt; wk.z += hz * wk.speed * dt;
       SNOW.terrain.resolve(wk.x, wk.z, radiusOf(tl), tmp);
+      if (Math.abs(tmp.x - wk.x) + Math.abs(tmp.z - wk.z) > 0.02) wk.bumps++;
       wk.x = tmp.x; wk.z = tmp.z;
       // stuck (pushed back by something)? avoid that spot for a while and plan again
       wk.stuckT += dt;

@@ -18,7 +18,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 |---|---|
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, per-machine upgrades, workers, save settings |
 | `js/depot.js` | Your business building (Snow Day Co. depot): model + sign, "in the lot" check, spinning coin, guide arrow, the paid shop truck |
-| `js/workers.js` | Hired helpers: pick snowy spots near you, sweep in rows, earn money (only while the game is open) |
+| `js/workers.js` | Hired helpers: 1 m walkability grid + route finding, nearest-reachable-snow targeting around a home patch, Call crew, earn money (only while the game is open) |
 | `js/quests.js` | Messages from townspeople: scripted intro + random jobs, progress, rewards, world pins, off-screen arrows |
 | `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, districts + borders, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
 | `js/world.js` | Renderer, fixed isometric ortho camera that follows the player, lights + sun shadows, graphics quality setting, ground texture, instanced props in 128 m sectors, particles, ambient snowfall |
@@ -71,10 +71,18 @@ Load order matters (see `index.html`): config → terrain → world → snow →
       The truck drives straight in and may pass through buildings on the way (it never parks inside one). Saves stay valid: loaded chunks can
       never hold more snow than the generated world, so snow saved where the depot now stands disappears.
 - [x] **Workers** (Shop → Workers): Neighbour Kid (shovel, $300), Blower Crew ($60K), Plow Driver ($15M),
-      Jet Crew ($4B); up to 3 of each, each extra hire ×3 the price. They pick snowy spots within 28 m of you
-      and sweep them in rows, with their own coloured coats/hats (drivers have a flag on the cab). They earn
-      money with a small green "+$". They only work while the game is open; nothing is earned while it's closed.
-      If you drive far away they catch up. Worker machines are merged into one mesh each to keep draw calls low.
+      Jet Crew ($4B); up to 3 of each, each extra hire ×3 the price. Own coloured coats/hats (drivers have a flag
+      on the cab); a small green "+$"; they only work while the game is open. Machines are merged into one mesh each.
+      **Smarter workers**: a 1 m walkability grid of the whole town (distance to the nearest building, fence, tree,
+      rock; built once in ~40 ms) lets each worker find routes around obstacles and through gaps such as the yard
+      gates (breadth-first search in a square of up to ±96 m, then the route is straightened). Each worker keeps
+      sweeping straight while there's snow ahead, otherwise heads for the nearest snow it can reach, staying within
+      30 m of its home patch (where it was hired or last called to) until that's clear, then moves on. Workers
+      avoid each other's targets, and a spot they get stuck on is skipped for 20 s. At most two route searches per
+      frame. **Call crew** (👷 button, shown once you have workers) brings everyone to you by the best route;
+      anyone more than 85 m away, or with no way through, hops in the company truck and appears beside you
+      2–3 s later. Workers show as coloured dots on both maps. Tested against the previous version (same crew,
+      2 game-minutes in the yard): ~40% more money, collisions down from ~90 to ~2 a minute per worker.
 - [x] **Messages / quests** (💬 button): townspeople text you with jobs. Intro chain: Mom (clear the top of the
       driveway) → Theo next door (hire him) → Mrs. Mabel Pine (clear around her house) → Coach Dana (buy an
       upgrade) → Mayor Frostwick (clear part of Maple Street). After that a new message arrives every 70–130 s
