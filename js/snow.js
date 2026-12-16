@@ -50,6 +50,9 @@
         forTilesInRect(c.x - c.hw, c.z - c.hd, c.x + c.hw, c.z + c.hd, i => { depth[i] = 0; });
       }
     });
+    // The depot's block starts plowed
+    const L = T.DEPOT.block;
+    forTilesInRect(L.x0, L.z0, L.x1 - 0.01, L.z1 - 0.01, i => { depth[i] = 0; });
     // Initial totals (the goal never changes)
     zoneTotal.fill(0);
     totalBytes = 0; tilesTotal = 0;
@@ -351,7 +354,11 @@
   function setChunk(ci, data) {
     if (!data || data.length !== CT * CT) return;
     const cx0 = (ci % NC) * CT, cz0 = ((ci / NC) | 0) * CT;
-    for (let r = 0; r < CT; r++) depth.set(data.subarray(r * CT, r * CT + CT), (cz0 + r) * G + cx0);
+    // never more snow than the generated world has (keeps old saves valid if a building moved in)
+    for (let r = 0; r < CT; r++) {
+      const o = (cz0 + r) * G + cx0;
+      for (let c = 0; c < CT; c++) { const v = data[r * CT + c]; if (v < depth[o + c]) depth[o + c] = v; }
+    }
   }
 
   SNOW.snow = {

@@ -17,6 +17,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | File | Purpose |
 |---|---|
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 11 tools, per-machine upgrades, workers, save settings |
+| `js/depot.js` | Your business building (Snow Day Co. depot): model + sign, "in the lot" check, spinning coin, guide arrow |
 | `js/workers.js` | Hired helpers: pick snowy spots near you, sweep in rows, earn money (only while the game is open) |
 | `js/quests.js` | Messages from townspeople: scripted intro + random jobs, progress, rewards, world pins, off-screen arrows |
 | `js/terrain.js` | `SNOW.buildTerrain()`: seeded noise, districts + borders, ground types (roads, ice, runways…), props + colliders, collision `resolve()` |
@@ -29,7 +30,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/main.js` | Boot behind a loading screen, game loop, autosave |
 | `vendor/` | `three.min.js` (Three.js r159, MIT) and `fredoka/` (font files + licence) |
 
-Load order matters (see `index.html`): config → terrain → world → snow → save → player → input → ui → main.
+Load order matters (see `index.html`): config → terrain → world → snow → save → player → workers → depot → input → ui → quests → main.
 
 ## What's built (v2)
 - [x] **World**: 1,024 × 1,024 m, 0.5 m tiles → 4,194,304 tiles (3.8 M with snow; the rest is under buildings).
@@ -57,6 +58,13 @@ Load order matters (see `index.html`): config → terrain → world → snow →
       Width (+8%/level), 5 levels each. Cost = price × base × 1.8^level, so fully upgrading a machine costs about
       as much as the next one. Width upgrades also make ride-on machines and vehicles a little wider.
       The old global Warm Boots / Better Grip upgrades were removed; old saves get their cost refunded.
+- [x] **Depot (your business)**: the blue Snow Day Co. building fills the Maple block just south of your yard
+      (`DEPOT` in `terrain.js`), facing the camera, with a plowed tarmac lot and parking bays. New machines and
+      workers can only be bought while standing in the lot (a spinning gold coin marks it; the Shop button glows
+      there). Away from it, the Shop's Equipment/Workers tabs show the distance and a **Show the way** button that
+      puts a 🏢 arrow at the screen edge and auto-opens the Shop on arrival. Switching owned machines and
+      per-machine upgrades work anywhere. The depot is marked on both maps. Saves stay valid: loaded chunks can
+      never hold more snow than the generated world, so snow saved where the depot now stands disappears.
 - [x] **Workers** (Shop → Workers): Neighbour Kid (shovel, $300), Blower Crew ($60K), Plow Driver ($15M),
       Jet Crew ($4B); up to 3 of each, each extra hire ×3 the price. They pick snowy spots within 28 m of you
       and sweep them in rows, with their own coloured coats/hats (drivers have a flag on the cab). They earn
@@ -132,14 +140,17 @@ Everything is in `js/config.js`:
 2. A machine that stops half-way into very deep snow leaves a jagged half-dug edge until the next pass.
 3. Workers and quests are tuned from a model, not from real play; watch reward sizes and worker strength.
    A full crew of 12 adds ~100k triangles (≈205k on screen at worst); fine on a GPU, heavy for software.
-4. Sound (shovel crunch, engine hum, jet roar) via generated WebAudio.
-5. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
-6. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.
-7. Not yet tested on real phones/laptops — only headless Chromium (software rendering). In that software
+4. The depot is in the middle of the town, so late-game trips back from the Glacier Fields or the far corners
+   can be 400+ m. Ideas if that gets tedious: a second branch depot in a far district, or a paid "call the
+   truck" that brings the shop to you.
+5. Sound (shovel crunch, engine hum, jet roar) via generated WebAudio.
+6. Day/night cycle and weather; collectibles buried in the snow (lost mittens, buried cars worth bonuses).
+7. Saving: currently snow chunks are written raw; fine (max ~4 MB) but could be compressed.
+8. Not yet tested on real phones/laptops — only headless Chromium (software rendering). In that software
    renderer shadows cost a lot (≈22 fps off vs ≈8 fps on); a real GPU should handle them far better, and the
    automatic step-down covers weak machines.
-8. Graphics ideas still open: chimney smoke, streetlights and lit windows, fences/mailboxes/snowmen, tyre tracks
+9. Graphics ideas still open: chimney smoke, streetlights and lit windows, fences/mailboxes/snowmen, tyre tracks
    and footprints, a sky gradient and distant mountains, day/night, a more detailed character.
-9. Option 2 from the graphics discussion: free ready-made 3D models (Kenney / Quaternius, CC0). Needs the
+10. Option 2 from the graphics discussion: free ready-made 3D models (Kenney / Quaternius, CC0). Needs the
    modern ES-module build of Three.js, so local play would need `python3 -m http.server` instead of
    double-clicking; GitHub Pages works either way.

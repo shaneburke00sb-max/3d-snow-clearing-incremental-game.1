@@ -71,6 +71,15 @@ SNOW.buildTerrain = function () {
   const MAIN_X0 = 600, MAIN_X1 = 610;
   const MAPLE = { x0: 432, x1: 600, z0: 430, z1: 602 }, RING = 10;
   const YARD = { x0: 488, x1: 540, z0: 486, z1: 542 };
+  // Your business: the Snow Day Co. depot fills the Maple block just south of your yard (across the street).
+  // Building at the north end facing south (towards the camera), a plowed parking lot in front of it;
+  // standing in the lot opens the full shop. The rest of the block is plowed too, so you can walk round.
+  const DEPOT = {
+    block: { x0: 488, x1: 544, z0: 552, z1: 592 },
+    bld: { x: 516, z: 563, w: 32, d: 14, h: 9 },
+    lot: { x0: 490, x1: 542, z0: 571, z1: 590 },
+    door: { x: 516, z: 571 }
+  };
   const inBox = (b, x, z) => x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1;
   function zoneAtM(x, z) {
     if (x < riverX(z) - RIVER_HW) return 6;                // glacier, west of the river
@@ -139,6 +148,19 @@ SNOW.buildTerrain = function () {
   // Your driveway (out through the yard gate to the street) + front path
   for (let z = CZ - 6; z < CZ + 32; z++) for (let x = CX + 8; x < CX + 14; x++) groundMap[z * M + x] = GT.DRIVE;
   for (let z = CZ - 4; z < CZ + 30; z++) for (let x = CX - 1; x < CX + 1; x++) if (mod(z, 3) < 2) groundMap[z * M + x] = GT.PATH;
+  // Depot parking lot: tarmac with a yellow border and parking bays
+  {
+    const L = DEPOT.lot;
+    for (let z = DEPOT.block.z0; z < DEPOT.block.z1; z++) for (let x = DEPOT.block.x0; x < DEPOT.block.x1; x++) {
+      let g = GT.TARMAC;
+      if (inBox(L, x, z)) {
+        const edge = x === L.x0 || x === L.x1 - 1 || z === L.z0 || z === L.z1 - 1;
+        const bay = z >= L.z1 - 7 && z < L.z1 - 1 && mod(x - L.x0, 6) === 0 && Math.abs(x - DEPOT.door.x) > 4;
+        g = edge || bay ? GT.LINE : GT.TARMAC;
+      }
+      groundMap[z * M + x] = g;
+    }
+  }
 
   // ---------- props + colliders ----------
   // Collider: box {x,z,hw,hd} or circle {x,z,r}. Spatial hash in 16 m cells.
@@ -184,8 +206,10 @@ SNOW.buildTerrain = function () {
     props.push({ type, x, z, w: s, d: s, h: s, rot: rng() * Math.PI * 2, tint: tint || 0 });
     addCollider({ x, z, r, solid: false });
   }
+  const reserved = (x, z, hw, hd) => x + hw > DEPOT.block.x0 && x - hw < DEPOT.block.x1 && z + hd > DEPOT.block.z0 && z - hd < DEPOT.block.z1;
   function tryBox(type, x, z, w, d, h, rot, tint, pad) {
     const sw = rot ? d : w, sd = rot ? w : d;
+    if (reserved(x, z, sw / 2, sd / 2)) return false;
     if (x - sw / 2 < 4 || z - sd / 2 < 4 || x + sw / 2 > M - 4 || z + sd / 2 > M - 4) return false;
     if (nearStart(x, z, Math.max(sw, sd) / 2 + 4)) return false;
     if (overlaps(x, z, sw / 2, sd / 2, pad == null ? 1 : pad)) return false;
@@ -195,13 +219,15 @@ SNOW.buildTerrain = function () {
   function tryTree(type, x, z, s, zoneOk) {
     const zi = zoneMap[(z | 0) * M + (x | 0)];
     if (zoneOk && !zoneOk(zi, groundMap[(z | 0) * M + (x | 0)])) return false;
-    if (x < 4 || z < 4 || x > M - 4 || z > M - 4 || nearStart(x, z, 5)) return false;
+    if (x < 4 || z < 4 || x > M - 4 || z > M - 4 || nearStart(x, z, 5) || reserved(x, z, 2, 2)) return false;
     if (overlaps(x, z, 1.2 * s, 1.2 * s, 0.5)) return false;
     addRound(type, x, z, 0.7 * s, s, (rng() * 4) | 0);
     return true;
   }
   const zoneAt = (x, z) => zoneMap[Math.min(M - 1, Math.max(0, z | 0)) * M + Math.min(M - 1, Math.max(0, x | 0))];
 
+  // Your depot (model built in depot.js; only its collider lives here)
+  addCollider({ x: DEPOT.bld.x, z: DEPOT.bld.z, hw: DEPOT.bld.w / 2, hd: DEPOT.bld.d / 2, solid: true });
   // Your house + garage
   addBox('house', CX - 3, CZ - 13, 14, 10, 6, 0, 0);
   addBox('garage', CX + 11, CZ - 12, 9, 9, 4.5, 0, 0);
@@ -361,7 +387,7 @@ SNOW.buildTerrain = function () {
   }
 
   SNOW.terrain = {
-    M, CX, CZ, GT, zoneMap, groundMap, props, colliders, START,
+    M, CX, CZ, GT, zoneMap, groundMap, props, colliders, START, DEPOT,
     features: { riverX, hwyZ, railZ, MAIN_X0, MAPLE, YARD },
     driftAt: (x, z) => sample(driftGrid, x, z),
     zoneAt, resolve

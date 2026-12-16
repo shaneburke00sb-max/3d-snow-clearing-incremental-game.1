@@ -40,6 +40,7 @@
     W.resize();
     W.applyQuality(W.quality);
     SNOW.player.init();
+    SNOW.depot.init();
     SNOW.ui.init();
     SNOW.workers.sync();
     SNOW.quests.refresh();
@@ -98,6 +99,7 @@
     SNOW.ui.updateMoney();
     SNOW.ui.tickFloaters(dt);
     SNOW.quests.update(dt, time);
+    SNOW.depot.update(dt, time);
 
     slowAcc += dt;
     if (slowAcc > 0.5) {

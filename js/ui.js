@@ -53,6 +53,22 @@
   let shopOpen = false, tab = 'tools', upTool = null;
   const rows = [];
   const tabBtns = Array.from(shop.querySelectorAll('.tabs button'));
+  const noteEl = $('depot-note');
+  const atDepot = () => !SNOW.depot || SNOW.depot.here;
+  // Machines and workers are only sold at your depot; upgrades and switching machines you own work anywhere
+  function renderNote() {
+    if (tab === 'upgrades') { noteEl.hidden = true; return; }
+    noteEl.hidden = false;
+    if (atDepot()) { noteEl.className = 'here'; noteEl.innerHTML = '<span>🏢</span><b>You\'re at your depot.</b> ' + (tab === 'tools' ? 'Buy any machine you can afford.' : 'Hire any worker you can afford.'); return; }
+    const m = Math.round(SNOW.depot.distance());
+    noteEl.className = '';
+    noteEl.innerHTML = '<span>🏢</span><span class="txt"><b>' + (tab === 'tools' ? 'New machines are' : 'Workers are') + ' sold at your depot</b><small>' + m + ' m away' +
+      (tab === 'tools' ? ' · machines you own can be switched here' : '') + '</small></span><button type="button" class="way">' + (SNOW.depot.guiding ? 'Showing the way' : 'Show the way') + '</button>';
+    noteEl.querySelector('.way').addEventListener('click', () => { SNOW.depot.guide(); closeShop(); });
+  }
+  function closeShop() { shopOpen = false; shop.hidden = true; }
+  function openShop() { shopOpen = true; shopKey = ''; refreshShop(); openPanel(shop); }
+  function depotChanged() { shopKey = ''; if (shopOpen) refreshShop(); }
   tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
   function setTab(t) {
     tab = t;
@@ -74,7 +90,7 @@
       const btn = r.querySelector('button');
       btn.addEventListener('click', () => {
         if (state.owned[t.id]) { equip(t.id); return; }
-        if (state.money < t.price) return;
+        if (state.money < t.price || !atDepot()) return;
         state.money -= t.price;
         state.owned[t.id] = true;
         equip(t.id);
@@ -124,14 +140,14 @@
       let dots = ''; for (let i = 0; i < w.max; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
       html += '<div class="row-item' + (!max && state.money < cost ? ' dim' : '') + '"><span class="tier wk">' + (w.id === 'kid' ? '🧒' : w.id === 'teen' ? '🧑' : w.id === 'driver' ? '🚚' : '✈') + '</span>' +
         '<span class="info"><b>' + w.name + ' <span class="lv">' + dots + '</span></b><small>' + w.desc + ' · uses a ' + t.name + '</small></span>' +
-        '<button type="button" data-w="' + w.id + '" class="' + (max ? '' : state.money >= cost ? 'buy' : '') + '"' + (max || state.money < cost ? ' disabled' : '') + '>' + (max ? 'Full crew' : 'Hire ' + fmt(cost)) + '</button></div>';
+        '<button type="button" data-w="' + w.id + '" class="' + (max ? '' : !atDepot() ? 'far' : state.money >= cost ? 'buy' : '') + '"' + (max || state.money < cost || !atDepot() ? ' disabled' : '') + '>' + (max ? 'Full crew' : 'Hire ' + fmt(cost)) + '</button></div>';
     });
     wkEl.innerHTML = html;
     wkEl.querySelectorAll('button[data-w]').forEach(b => b.addEventListener('click', () => hire(b.dataset.w)));
   }
   function hire(id) {
     const w = C.workers.find(x => x.id === id), n = state.workers[id] | 0, cost = SNOW.workerCost(w);
-    if (n >= w.max || state.money < cost) return;
+    if (n >= w.max || state.money < cost || !atDepot()) return;
     state.money -= cost;
     state.workers[id] = n + 1;
     SNOW.workers.sync();
@@ -154,18 +170,20 @@
     return { tools, ups, wks, any: tools || ups || wks };
   }
   function refreshShop() {
+    const dep = atDepot();
     rows.forEach(row => {
       const t = row.t, owned = state.owned[t.id], eq = state.equipped === t.id;
       row.btn.textContent = eq ? 'Equipped' : owned ? 'Equip' : fmt(t.price);
-      row.btn.disabled = eq || (!owned && state.money < t.price);
-      row.btn.className = eq ? 'eq' : owned ? 'own' : state.money >= t.price ? 'buy' : '';
+      row.btn.disabled = eq || (!owned && (state.money < t.price || !dep));
+      row.btn.className = eq ? 'eq' : owned ? 'own' : !dep ? 'far' : state.money >= t.price ? 'buy' : '';
       row.r.classList.toggle('dim', !owned && state.money < t.price);
     });
     const a = affordable();
     tabBtns[1].querySelector('.dot').hidden = !a.ups;
     tabBtns[2].querySelector('.dot').hidden = !a.wks;
     // rebuild the upgrade / worker lists only when something on them changes (not every frame)
-    let key = tab;
+    let key = tab + dep + (dep ? '' : Math.round(SNOW.depot.distance() / 10) + SNOW.depot.guiding);
+    if (key !== noteKey) { noteKey = key; renderNote(); }
     if (tab === 'upgrades') key += upTool + JSON.stringify(state.toolUp[upTool] || {}) + C.toolUpgrades.map(u => state.money >= SNOW.toolUpCost(upTool, u.id) ? 1 : 0).join('');
     if (tab === 'workers') key += JSON.stringify(state.workers) + C.workers.map(w => state.money >= SNOW.workerCost(w) ? 1 : 0).join('');
     if (key === shopKey) return;
@@ -173,11 +191,11 @@
     if (tab === 'upgrades') renderUpgrades();
     if (tab === 'workers') renderWorkers();
   }
-  let shopKey = '';
+  let shopKey = '', noteKey = '';
   function openPanel(el) { el.hidden = false; SNOW.input.clear(); }
-  $('shop-btn').addEventListener('click', () => { shopOpen = true; shopKey = ''; refreshShop(); openPanel(shop); });
-  $('shop-close').addEventListener('click', () => { shopOpen = false; shop.hidden = true; });
-  shop.addEventListener('click', e => { if (e.target === shop) { shopOpen = false; shop.hidden = true; } });
+  $('shop-btn').addEventListener('click', openShop);
+  $('shop-close').addEventListener('click', closeShop);
+  shop.addEventListener('click', e => { if (e.target === shop) closeShop(); });
 
   // ---------- minimap ----------
   const S = () => SNOW.snow;
@@ -214,6 +232,13 @@
       const el = document.createElement('span'); el.className = 'map-label'; el.textContent = z.name;
       el.style.left = at[0] * 100 + '%'; el.style.top = at[1] * 100 + '%';
       bigRot.appendChild(el); labels.push(el);
+    });
+    // your depot, on both maps
+    const D = SNOW.terrain.DEPOT, dl = (D.lot.x0 + D.lot.x1) / 2 / C.worldSize * 100 + '%', dt = (D.lot.z0 + D.bld.z) / 2 / C.worldSize * 100 + '%';
+    [[miniRot, 'dpin small'], [bigRot, 'dpin']].forEach(([par, cls]) => {
+      const e = document.createElement('i'); e.className = cls; e.style.left = dl; e.style.top = dt;
+      if (cls === 'dpin') e.textContent = '🏢';
+      par.insertBefore(e, par.querySelector('i'));
     });
     for (let i = 0; i < 3; i++) {
       const a = document.createElement('i'); a.className = 'qpin small'; miniRot.appendChild(a); pinsMini.push(a);
@@ -437,6 +462,6 @@
   SNOW.ui = {
     markQuality,
     init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress, popAt, flyCoin, openMap,
-    updateChip, drawMap, checkGoals, showHint: s => { $('hint').hidden = !s; }
+    updateChip, drawMap, checkGoals, openShop, depotChanged, showHint: s => { $('hint').hidden = !s; }
   };
 })();
