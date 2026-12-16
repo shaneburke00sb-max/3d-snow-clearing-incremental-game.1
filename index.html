@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#bcd3e6">
+  <title>Snow Day Tycoon</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud-top">
+    <div class="money-box">
+      <div id="money">$0</div>
+      <div id="clear-pct">0% cleared</div>
+    </div>
+    <div id="saved">Saved ✓</div>
+    <button id="menu-btn" type="button" aria-label="Menu">☰</button>
+  </div>
+
+  <div id="hint">Drag across the snow to clear it!</div>
+  <div id="floaters"></div>
+  <div id="toast"></div>
+
+  <div id="toolbar" aria-label="Tools"></div>
+
+  <div id="menu" hidden>
+    <div class="panel">
+      <h2>Snow Day Tycoon</h2>
+      <h3>Areas</h3>
+      <ul id="areas"></ul>
+      <p class="stat">Total earned: <b id="stat-earned">$0</b></p>
+      <p class="small">Progress saves automatically in this browser.</p>
+      <div class="row">
+        <button id="reset-btn" type="button" class="danger">Reset save</button>
+        <button id="menu-close" type="button">Back to shoveling</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading">Loading…</div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/tools.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
