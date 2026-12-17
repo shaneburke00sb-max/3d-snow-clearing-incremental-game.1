@@ -41,7 +41,7 @@
   function updateChip() {
     const t = SNOW.tool();
     if (chipName.textContent && chipName.textContent !== t.name) {
-      const chip = $('tool-chip'); chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
+      const chip = $('tool-chip'); SNOW.replay(chip, 'pop');
       if (SNOW.player && SNOW.player.pop) SNOW.player.pop();
     }
     chipName.textContent = t.name;
@@ -127,10 +127,10 @@
   // Staff tab: your crew (each with their own machine) and the specialists
   function renderWorkers() {
     const SF = C.staff, crew = state.staff.filter(m => m.role === 'crew'), cc = SNOW.hireCost('crew'), full = crew.length >= SF.crewMax;
-    let html = '<p class="small">Staff work while the game is open (never while it\'s closed). Crew clear snow near you (or wherever you send them: 🏢 → Crew); specialists help in other ways. Everyone is paid a wage while the game runs.</p>';
+    let html = '<p class="small">Staff work while the game is open (never while it\'s closed). Crew clear snow near you (or wherever you send them: 🏢 → Crew); specialists help in other ways. ' + (SNOW.finance.live ? 'Everyone is paid a wage while the game runs.' : 'They work for free until your business is a ' + SNOW.finance.liveRank() + '; after that they\'re paid a wage while the game runs.') + '</p>';
     html += '<h3 class="sub">Snow crew <span>' + crew.length + ' / ' + SF.crewMax + '</span></h3>';
     html += '<div class="row-item' + (!full && state.money < cc ? ' dim' : '') + '"><span class="tier wk">👷</span><span class="info"><b>Hire a crew member</b>' +
-      '<small>Starts with a Hand Shovel; buy them better machines below. Crew work at ' + Math.round(SNOW.finance.crewSkill() * 100) + '% of a machine\'s speed and power, and can use machines up to ' + (SF.gearGap === 1 ? 'one step' : SF.gearGap + ' steps') + ' below your best. Wage: about ' + fmt(SNOW.finance.wageOf({ role: 'crew', tool: 'shovel' })) + '/min to start (more on bigger machines and in richer districts).</small></span>' +
+      '<small>Starts with a Hand Shovel; buy them better machines below. Crew work at ' + Math.round(SNOW.finance.crewSkill() * 100) + '% of a machine\'s speed and power, and can use machines up to ' + (SF.gearGap === 1 ? 'one step' : SF.gearGap + ' steps') + ' below your best. Wage: about ' + fmt(SNOW.finance.wageOf({ role: 'crew', tool: 'shovel' })) + '/min to start (more on bigger machines and in richer districts)' + (SNOW.finance.live ? '' : ', from ' + SNOW.finance.liveRank()) + '.</small></span>' +
       '<button type="button" data-hire="crew" class="' + (full ? '' : state.money >= cc ? 'buy' : '') + '"' + (full || state.money < cc ? ' disabled' : '') + '>' + (full ? 'Full crew' : 'Hire ' + fmt(cc)) + '</button></div>';
     crew.forEach(m => {
       const t = SNOW.tool(m.tool), nx = SNOW.nextGear(m), cost = nx ? SNOW.gearCost(nx) : 0;
@@ -145,7 +145,7 @@
       const n = SNOW.staffCount(r.id), cost = SNOW.hireCost(r.id), max = n >= r.max;
       let dots = ''; for (let i = 0; i < r.max; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
       html += '<div class="row-item' + (!max && state.money < cost ? ' dim' : '') + '"><span class="tier wk">' + r.icon + '</span>' +
-        '<span class="info"><b>' + r.name + ' <span class="lv">' + dots + '</span></b><small>' + r.desc + (r.id === 'mechanic' ? ' · machines wear 20% slower each' : '') + ' · wage ' + fmt(SNOW.finance.wageOf({ role: r.id })) + '/min</small></span>' +
+        '<span class="info"><b>' + r.name + ' <span class="lv">' + dots + '</span></b><small>' + r.desc + (r.id === 'mechanic' ? ' · machines wear 20% slower each' : '') + ' · wage ' + fmt(SNOW.finance.wageOf({ role: r.id })) + '/min' + (SNOW.finance.live ? '' : ' from ' + SNOW.finance.liveRank()) + '</small></span>' +
         '<button type="button" data-hire="' + r.id + '" class="' + (max ? '' : state.money >= cost ? 'buy' : '') + '"' + (max || state.money < cost ? ' disabled' : '') + '>' + (max ? 'Hired' : 'Hire ' + fmt(cost)) + '</button></div>';
     });
     if (nextRole) html += '<div class="row-item locked"><span class="tier wk">❔</span><span class="info"><b>A new specialist</b><small>' + SNOW.unlocks.roleHint(nextRole.id) + '</small></span><button type="button" disabled>🔒</button></div>';
@@ -207,7 +207,7 @@
   // a little party when you buy a new machine
   function celebrate(t) {
     SNOW.feel.newMachine(t);
-    shop.classList.remove('bought'); void shop.offsetWidth; shop.classList.add('bought');
+    SNOW.replay(shop, 'bought');
   }
   function equip(id) {
     state.equipped = id;
@@ -554,7 +554,7 @@
     const sn = S();
     const pct = sn.zoneTotal[zi] ? (1 - sn.zoneLeft[zi] / sn.zoneTotal[zi]) * 100 : 100;
     banner.innerHTML = '<b>' + z.name + '</b><span>$' + fmtNum(z.value) + ' per m³ · ' + pct.toFixed(1) + '% cleared</span>';
-    banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
+    SNOW.replay(banner, 'show');
     clearTimeout(bannerT);
     bannerT = setTimeout(() => banner.classList.remove('show'), 3000);
   }
@@ -581,7 +581,7 @@
     d.classList.remove('small');
     d.style.left = scr.x + 'px';
     d.style.top = (scr.y - 40) + 'px';
-    d.classList.remove('go'); void d.offsetWidth; d.classList.add('go');
+    SNOW.replay(d, 'go');
     const n = Math.min(3, 1 + Math.floor(Math.log10(1 + pending))); // 1 coin for small change, up to 3
     for (let i = 0; i < n; i++) flyCoin(scr.x, scr.y - 30, i * 0.07);
     SNOW.audio.coin(SNOW.combo.level);
@@ -593,12 +593,12 @@
   function popAt(amount, x, y, z) {
     wpos.set(x, y, z);
     SNOW.world.worldToScreen(wpos, wscr);
-    if (wscr.x < 0 || wscr.y < 0 || wscr.x > window.innerWidth || wscr.y > window.innerHeight) return;
+    if (wscr.x < 0 || wscr.y < 0 || wscr.x > SNOW.world.screenW || wscr.y > SNOW.world.screenH) return;
     const d = pool[poolNext]; poolNext = (poolNext + 1) % pool.length;
     d.textContent = '+' + fmt(amount, true);
     d.style.left = wscr.x + 'px'; d.style.top = (wscr.y - 20) + 'px';
     d.classList.add('small');
-    d.classList.remove('go'); void d.offsetWidth; d.classList.add('go');
+    SNOW.replay(d, 'go');
   }
 
   // ---------- coins that fly into the money counter ----------
@@ -608,18 +608,22 @@
     const c = document.createElement('i'); c.className = 'coin'; coinLayer.appendChild(c); coins.push(c);
     c.addEventListener('animationend', () => {
       c.classList.remove('fly');
-      moneyBox.classList.remove('bump'); void moneyBox.offsetWidth; moneyBox.classList.add('bump');
+      SNOW.replay(moneyBox, 'bump');
     });
   }
-  let coinNext = 0;
+  let coinNext = 0, coinAt = null, coinAtW = 0, coinAtH = 0;
   function flyCoin(x, y, delay) {
     const c = coins[coinNext]; coinNext = (coinNext + 1) % coins.length;
-    const r = coinIco.getBoundingClientRect();
+    // where the coin icon is (measured once, and again after the window changes size)
+    if (!coinAt || coinAtW !== SNOW.world.screenW || coinAtH !== SNOW.world.screenH) {
+      coinAt = coinIco.getBoundingClientRect(); coinAtW = SNOW.world.screenW; coinAtH = SNOW.world.screenH;
+    }
+    const r = coinAt;
     c.style.setProperty('--x0', x + 'px'); c.style.setProperty('--y0', y + 'px');
     c.style.setProperty('--jx', ((Math.random() - 0.5) * 50).toFixed(0) + 'px');
     c.style.setProperty('--x1', (r.left + r.width / 2) + 'px'); c.style.setProperty('--y1', (r.top + r.height / 2) + 'px');
     c.style.animationDelay = delay + 's';
-    c.classList.remove('fly'); void c.offsetWidth; c.classList.add('fly');
+    SNOW.replay(c, 'fly');
   }
 
   // ---------- toast + saved ----------
@@ -632,7 +636,7 @@
     toastT = setTimeout(() => toastEl.classList.remove('show'), long ? 4000 : 2000);
   }
   const savedEl = $('saved');
-  function flashSaved() { savedEl.classList.remove('show'); void savedEl.offsetWidth; savedEl.classList.add('show'); }
+  function flashSaved() { SNOW.replay(savedEl, 'show'); }
 
   // ---------- menu ----------
   const menu = $('menu');
@@ -718,7 +722,7 @@
   function refreshTreasureCount(pop) {
     trCount.textContent = SNOW.treasures.foundCount;
     trBtn.hidden = !SNOW.treasures.foundCount;
-    if (pop) { trBtn.classList.remove('pop'); void trBtn.offsetWidth; trBtn.classList.add('pop'); }
+    if (pop) { SNOW.replay(trBtn, 'pop'); }
   }
   function renderBook() {
     const TR = SNOW.treasures, cnt = TR.counts();

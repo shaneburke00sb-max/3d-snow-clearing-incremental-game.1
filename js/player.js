@@ -61,14 +61,20 @@
   const hatMat = mat(HAT).clone();
   person.traverse(o => { if (o.isMesh && o.material === mat(HAT)) o.material = hatMat; });
   function setHat(color) { hatMat.color.setHex(color); }
+  const LIMBS = { legL: 1, legR: 1, armL: 1, armR: 1 };
+  const personTemplate = person.clone();   // unmerged copy: crew get their own coat and hat colours from it
+  // your character: body and scarf in one draw call (head wobbles, limbs swing, the hat can be recoloured)
+  W.bakeStatic(person, o => LIMBS[o.name] || o === head);
   function makePerson(coat, hat) {
-    const c = person.clone();
+    const c = personTemplate.clone();
     c.traverse(o => {
       if (!o.isMesh) return;
       if (o.material === mat(COAT)) o.material = mat(coat);
       else if (o.material === mat(HAT) || o.material === hatMat) o.material = mat(hat);
     });
     c.position.set(0, 0, 0); c.scale.set(1, 1, 1); c.visible = true;
+    // head, body and hat in one draw call; arms and legs swing, so they stay separate
+    W.bakeStatic(c, o => LIMBS[o.name]);
     return c;
   }
   let lastDepth = 0;       // snow depth at the blade last frame (for Rocket Boots)
@@ -449,6 +455,14 @@
     B(m, 4.6, 0.06, 1.0, 0xf3f7fd, 0, 0.02, -5.6);                      // groomed "corduroy" flap
     return m;
   })();
+  // One draw call for each machine's fixed parts; wheels, drums, fans, beacons, the chute and fire stay separate
+  Object.keys(models).forEach(k => {
+    const ud = models[k].userData, moving = new Set();
+    (ud.spin || []).forEach(s => moving.add(s.o));
+    (ud.flash || []).forEach(o => moving.add(o));
+    ['chute', 'fire', 'pilot'].forEach(n => { if (ud[n]) moving.add(ud[n]); });
+    W.bakeStatic(models[k], o => moving.has(o));
+  });
   Object.keys(models).forEach(k => { models[k].visible = false; root.add(models[k]); });
   // Solid parts cast shadows (glowing/transparent parts don't)
   root.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; });
@@ -653,7 +667,7 @@
       const parts = [];
       m.traverse(o => {
         if (!o.isMesh || o.material.transparent) return;
-        parts.push({ geo: o.geometry, m: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), c: o.material.color.getHex() });
+        parts.push({ geo: o.geometry, m: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), c: o.material.vertexColors ? null : o.material.color.getHex() });
       });
       m.scale.x = sx;
       mergedCache[id] = W.merge(parts);

@@ -325,12 +325,13 @@
     arrowsEl.appendChild(a); arrows.push(a);
   }
   const scr = { x: 0, y: 0 }, v3 = new THREE.Vector3();
+  function hideArrow(ar) { if (ar._k !== 'off') { ar._k = 'off'; ar.style.display = 'none'; } }
   function updateMarkers(t) {
     const areas = q().active.filter(o => o.type === 'area' && !o.done).slice(0, 3).concat(SNOW.contracts ? SNOW.contracts.markerAreas().slice(0, 2) : []);
-    const Wd = window.innerWidth, Hd = window.innerHeight;
+    const Wd = W.screenW, Hd = W.screenH;
     for (let i = 0; i < 5; i++) {
       const m = markers[i], a = areas[i], ar = arrows[i];
-      if (!a) { m.g.visible = false; ar.style.display = 'none'; continue; }
+      if (!a) { m.g.visible = false; hideArrow(ar); continue; }
       m.g.visible = true;
       const top = S.heightAt(a.x, a.z);
       m.g.position.set(a.x, 0.1, a.z);
@@ -357,13 +358,16 @@
       v3.set(a.x, top, a.z);
       W.worldToScreen(v3, scr);
       const pad = 46;
-      if (scr.x > pad && scr.x < Wd - pad && scr.y > pad + 60 && scr.y < Hd - pad - 60) { ar.style.display = 'none'; continue; }
+      if (scr.x > pad && scr.x < Wd - pad && scr.y > pad + 60 && scr.y < Hd - pad - 60) { hideArrow(ar); continue; }
       const cx = Wd / 2, cy = Hd / 2, dx = scr.x - cx, dy = scr.y - cy;
       const k = Math.min((Wd / 2 - pad) / Math.abs(dx || 1e-6), (Hd / 2 - pad - 60) / Math.abs(dy || 1e-6));
+      const face = a.face || PEOPLE[a.from].face, key = Math.round(cx + dx * k) + ',' + Math.round(cy + dy * k) + ',' + Math.atan2(dy, dx).toFixed(2) + face;
+      if (ar._k === key) continue;
+      ar._k = key;
       ar.style.display = 'flex';
-      ar.style.left = (cx + dx * k) + 'px'; ar.style.top = (cy + dy * k) + 'px';
-      ar.firstChild.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
-      ar.lastChild.textContent = a.face || PEOPLE[a.from].face;
+      ar.style.left = Math.round(cx + dx * k) + 'px'; ar.style.top = Math.round(cy + dy * k) + 'px';
+      ar.firstChild.style.transform = 'rotate(' + Math.atan2(dy, dx).toFixed(2) + 'rad)';
+      if (ar.lastChild.textContent !== face) ar.lastChild.textContent = face;
     }
   }
 
@@ -432,7 +436,7 @@
     notifyEl.innerHTML = '<span class="face" style="background:' + P.color + '">' + P.face + '</span><div><b></b><p></p></div>';
     notifyEl.querySelector('b').textContent = P.name;
     notifyEl.querySelector('p').textContent = finished || o.type === 'gift' ? (o.type === 'gift' ? 'Sent you a present! Tap to open it.' : o.type === 'permit' ? 'Your contract for ' + C.zones[o.next].name + ' is ready. Tap to accept!' : 'Thank you! Tap to claim your reward.') : o.text;
-    notifyEl.classList.remove('show'); void notifyEl.offsetWidth; notifyEl.classList.add('show');
+    SNOW.replay(notifyEl, 'show');
     SNOW.audio.chime();
     clearTimeout(notifyT);
     notifyT = setTimeout(() => notifyEl.classList.remove('show'), 6000);

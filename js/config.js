@@ -1,6 +1,13 @@
 // All tunable numbers live here. Change these to rebalance the game.
 window.SNOW = window.SNOW || {};
 
+// Restart a CSS animation by taking its class off and putting it back on the next frame. (The usual trick of
+// reading offsetWidth in between forces the browser to lay out the whole page mid-frame, which is slow on phones.)
+SNOW.replay = function (el, cls) {
+  el.classList.remove(cls);
+  requestAnimationFrame(() => el.classList.add(cls));
+};
+
 SNOW.CONFIG = {
   // ---------- world ----------
   worldSize: 1024,       // metres per side
@@ -117,6 +124,9 @@ SNOW.CONFIG = {
   // "Call the service van" works anywhere at servicePremium × the price.
   finance: {
     wageShare: 0.25, crewUtil: 0.5, specialistWage: 0.004,
+    // Running costs (wages, fuel, wear) only start at business rank fromRank (Town Contractor, with the campus),
+    // so the early game is just clearing snow and buying things.
+    fromRank: 3,
     motorFrom: 'blower', tankSeconds: 240, fuelShare: 0.05, wearSeconds: 600, repairShare: 0.05,
     servicePremium: 2, serviceRange: 13, emptyMult: 0.35
   },

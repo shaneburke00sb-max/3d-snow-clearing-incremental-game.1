@@ -102,7 +102,7 @@
     pop.innerHTML = '<span class="ico">' + a.icon + '</span><div><small>ACHIEVEMENT</small><b></b><span class="d"></span></div>';
     pop.querySelector('b').textContent = a.name;
     pop.querySelector('.d').textContent = '+2% money forever' + (hat ? ' · new hat: ' + hat.name : '');
-    pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
+    SNOW.replay(pop, 'show');
     SNOW.audio.achievement();
     const p = SNOW.player.pos; SNOW.feel.confetti(p.x, 2.5, p.z, 24);
     clearTimeout(popT);
@@ -115,7 +115,7 @@
     cnt.textContent = n + '/' + LG.ACH.length;
     const ready = LG.data.daily.done && !LG.data.daily.claimed;
     btn.classList.toggle('ready', ready);
-    if (isNew) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+    if (isNew) { SNOW.replay(btn, 'pop'); }
   }
   let t = 0, winterSeen = null;
   function update(dt) {

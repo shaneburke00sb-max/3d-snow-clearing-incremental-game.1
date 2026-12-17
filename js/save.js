@@ -153,7 +153,7 @@
         state.treasures = Array.isArray(meta.treasures) ? meta.treasures.filter(n => Number.isInteger(n) && n >= 0) : [];
         state.tut = meta.tut == null ? 99 : meta.tut | 0;
         state.open = meta.open == null ? null : meta.open | 0;
-        if (meta.fin && typeof meta.fin === 'object') state.fin = { fuel: meta.fin.fuel || {}, cond: meta.fin.cond || {}, ref: +meta.fin.ref || 0, told: !!meta.fin.told };
+        if (meta.fin && typeof meta.fin === 'object') state.fin = { fuel: meta.fin.fuel || {}, cond: meta.fin.cond || {}, ref: +meta.fin.ref || 0, told: !!meta.fin.told, live: !!meta.fin.live };
         if (meta.con && typeof meta.con === 'object' && Array.isArray(meta.con.active)) state.con = meta.con;
         if (meta.fac && typeof meta.fac === 'object') state.fac = { plots: Array.isArray(meta.fac.plots) ? meta.fac.plots : [], branches: Array.isArray(meta.fac.branches) ? meta.fac.branches : [] };
         if (meta.res && typeof meta.res === 'object') state.res = { lv: meta.res.lv || {}, cur: meta.res.cur || null };

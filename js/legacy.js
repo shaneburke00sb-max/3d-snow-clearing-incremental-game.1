@@ -153,6 +153,7 @@
         state.unlocks = { upgrades: true, staff: true, gadgets: true };
         state.gadgets.horn = true;
         state.quests.gift = true;
+        state.fin.told = true;          // they already know about fuel, wear and wages
       }
       persist();
     }

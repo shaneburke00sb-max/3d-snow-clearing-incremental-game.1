@@ -97,7 +97,29 @@
       aqStart = now + 1500; aqFrames = 0;
     } else aqDone = true;
   }
+  // Speed meter: open the game with ?fps on the end of the address to show frame rate and load on screen.
+  const meter = /[?&]fps\b/.test(location.search) ? (() => {
+    const el = document.createElement('div');
+    el.id = 'fps-meter';
+    document.body.appendChild(el);
+    let n = 0, t0 = performance.now(), worst = 0, renderMs = 0;
+    return {
+      frame(now, gap, rMs) {
+        n++; worst = Math.max(worst, gap); renderMs = renderMs * 0.95 + rMs * 0.05;
+        if (now - t0 < 1000) return;
+        const fps = n * 1000 / (now - t0), info = W.renderer.info.render;
+        el.className = fps >= 50 ? 'ok' : fps >= 30 ? 'meh' : 'bad';
+        el.textContent = Math.round(fps) + ' fps · worst ' + Math.round(worst) + ' ms\n' +
+          'game ' + frameMs.toFixed(1) + ' ms · draw ' + renderMs.toFixed(1) + ' ms\n' +
+          info.calls + ' draws · ' + Math.round(info.triangles / 1000) + 'k tris\n' +
+          'graphics ' + W.quality + ' · ' + Math.round(innerWidth * W.dpr) + '×' + Math.round(innerHeight * W.dpr) + ' px';
+        SNOW.speed = { fps, worst, game: frameMs, draw: renderMs, calls: info.calls, tris: info.triangles };
+        n = 0; t0 = now; worst = 0;
+      }
+    };
+  })() : null;
   function frame(now) {
+    const gap = now - lastT;
     const rdt = Math.min(0.05, (now - lastT) / 1000);
     const dt = rdt * SNOW.feel.timeScale(); // slow motion for big moments
     lastT = now;
@@ -146,7 +168,9 @@
     autoQuality(now);
     frameMs = frameMs * 0.95 + (performance.now() - f0) * 0.05;
     SNOW.frameMs = frameMs;
+    const r0 = performance.now();
     W.renderer.render(W.scene, W.camera);
+    if (meter) meter.frame(now, gap, performance.now() - r0);
     requestAnimationFrame(frame);
   }
 

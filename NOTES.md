@@ -328,3 +328,32 @@ Everything is in `js/config.js`:
   close, Upgrades / Staff / specialist unlocks, Uncle Gus's gift, gadgets tab reveal order, every gadget's
   cooldown matches `CONFIG.gadgets`. Exits non-zero on any failure. Other test scripts so far lived only in
   session scratch folders; add them under `tests/` the same way when they're worth keeping.
+
+## Simpler early game + phone speed pass
+- **Running costs start at Town Contractor** (`CONFIG.finance.fromRank: 3`, the rank that opens the campus,
+  roughly 50 min of focused play in the economy model). Before that: no fuel, no wear, no wages, no strikes, no
+  fuel gauges. `finance.live` gates it; `fin.live` remembers the one-time explainer toast (saved; New Winter
+  marks it as already told). The Staff tab says crew work for free until then.
+- **Speed meter**: add `?fps` to the address (e.g. `.../index.html?fps`) for frame rate, worst frame, game and
+  draw time, draw calls, triangles, graphics level and resolution, top-left middle of the screen.
+- **Phone check** (headless Chromium, Pixel 5 emulation, CPU slowed 4× like a mid-range phone; no GPU, so its
+  frame rate means nothing, but CPU time, draw calls and triangles do):
+
+  | Stage | Game logic ms/frame | Draw calls | Triangles |
+  |---|---|---|---|
+  | Early (yard, shovel) | 6.1 → 2.7 | 91 → 64 | 150k → 77k |
+  | Mid (Town Square, Plow Truck, 6 crew) | 12.1 → 5.6 | 283 → 185 | 179k → 134k |
+  | Late (Westbrook, Titan, 12 crew, tornado) | 16.6 → 7.7 | 356 → 230 | 164k → 113k |
+
+  Load to playable: about 3 s on the slowed phone (2.2 s of it generating the world).
+- What changed for it:
+  - `W.bakeStatic(root, keep)` merges a model's fixed parts into one vertex-coloured mesh (Lambert + an unlit
+    one for lights). Used for every player machine (wheels, drums, fans, beacons, chute, fire stay separate),
+    the player's body (head, limbs, recolourable hat stay) and each crew person (limbs stay). Crew outfits are
+    cloned from an unmerged `personTemplate`.
+  - Props are drawn per 64 m sector (was 128 m) with a 14 m margin (was 40 m).
+  - Snow chunk rebuilds stop after ~2.5 ms a frame (at least one per frame).
+  - No forced page layouts mid-frame: `SNOW.replay(el, cls)` restarts CSS animations on the next frame instead
+    of reading `offsetWidth`; screen size is cached as `W.screenW/H`; the coin target is measured once.
+- Not checked on a real phone. Next: open `?fps` on a phone; if it's under ~45 fps, the remaining big costs
+  are the snow chunk meshes (up to ~110 draws when zoomed far out) and shadows (already off on Fast).

@@ -96,7 +96,7 @@
     }
     lastKind = kind;
     banner.innerHTML = '<b>' + D.icon + ' ' + D.name + '</b><span>' + D.sub + '</span><i></i>';
-    banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
+    SNOW.replay(banner, 'show');
     SNOW.audio.eventStart(kind);
     SNOW.feel.shake(0.4);
     return true;
@@ -239,7 +239,7 @@
     if (target && ev) {
       const v = new THREE.Vector3(target.x, target.y, target.z), scr = { x: 0, y: 0 };
       W.worldToScreen(v, scr);
-      const Wd = innerWidth, Hd = innerHeight, pad = 46;
+      const Wd = W.screenW, Hd = W.screenH, pad = 46;
       if (scr.x > pad && scr.x < Wd - pad && scr.y > pad + 60 && scr.y < Hd - pad - 60) arrow.style.display = 'none';
       else {
         const cx = Wd / 2, cy = Hd / 2, ddx = scr.x - cx, ddy = scr.y - cy;

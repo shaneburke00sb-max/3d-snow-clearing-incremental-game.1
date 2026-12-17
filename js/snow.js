@@ -259,9 +259,11 @@
       if (!keep.has(ci)) { group.remove(e.mesh); free.push(e.mesh); active.delete(ci); }
     });
     let built = 0;
+    // at most `budget` chunks and about 2.5 ms a frame (slow phones), but always at least one
+    const tEnd = performance.now() + 2.5, more = () => built < budget && (built === 0 || performance.now() < tEnd);
     // Rebuild dirty visible chunks first (they're where the action is), then new ones nearest-first
-    active.forEach((e, ci) => { if (e.dirty && built < budget) { uploadChunk(e, ci); built++; } });
-    for (let k = 0; k < wanted.length && built < budget; k++) {
+    active.forEach((e, ci) => { if (e.dirty && more()) { uploadChunk(e, ci); built++; } });
+    for (let k = 0; k < wanted.length && more(); k++) {
       const ci = wanted[k];
       if (active.has(ci)) continue;
       const e = { mesh: free.pop() || makeMesh(), dirty: true };

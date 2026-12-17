@@ -22,7 +22,7 @@
     active = false;
     const l = levelFor(t);
     if (l !== level) {
-      if (l > level) { SNOW.audio.comboUp(l); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
+      if (l > level) { SNOW.audio.comboUp(l); SNOW.replay(el, 'up'); }
       else if (l === 0) SNOW.audio.comboLost();
       level = l;
       best = Math.max(best, l);

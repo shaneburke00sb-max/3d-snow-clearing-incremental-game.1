@@ -38,8 +38,11 @@
   const costPerMin = () => COST.reduce((a, c) => a + perMin(c), 0);
 
   // ---------- machines: fuel + wear ----------
+  // running costs switch on at business rank F.fromRank (before that there's no fuel, wear or wages)
+  const live = () => !!SNOW.business && SNOW.business.rank >= F.fromRank;
+  const liveRank = () => C.business.ranks[F.fromRank].name;
   const motorIdx = () => C.tools.findIndex(t => t.id === F.motorFrom);
-  const isMotor = t => C.tools.indexOf(t || SNOW.tool()) >= motorIdx();
+  const isMotor = t => live() && C.tools.indexOf(t || SNOW.tool()) >= motorIdx();
   const fuelOf = id => { const f = fin().fuel[id]; return f == null ? 1 : f; };
   const condOf = id => { const c = fin().cond[id]; return c == null ? 1 : c; };
   const fac = id => SNOW.facilities ? SNOW.facilities.has(id) : false;
@@ -126,9 +129,11 @@
     const busy = F.crewUtil * 60 * t.width * t.power * crewSkill() * C.zones[zi].value / (1 + C.zones[zi].depth / t.push);
     return F.wageShare * busy * wageMult();
   }
-  const wagesPerMin = () => state.staff.reduce((a, m) => a + wageOf(m), 0);
+  const wageNow = m => live() ? wageOf(m) : 0;
+  const wagesPerMin = () => state.staff.reduce((a, m) => a + wageNow(m), 0);
   let owed = new Map(), payT = 0, strike = false;
   function payWages(dt) {
+    if (!live()) { owed.clear(); strike = false; return; }
     state.staff.forEach(m => owed.set(m, (owed.get(m) || 0) + wageOf(m) * dt / 60));
     payT += dt;
     if (payT < 5) return;
@@ -177,6 +182,14 @@
     hudT -= dt;
     if (hudT <= 0) {
       hudT = 0.25; refreshHud();
+      // the moment the business gets big enough for running costs: explain them once
+      if (live() && !fin().live) {
+        fin().live = true;
+        if (!fin().told) {
+          fin().told = true;
+          SNOW.ui.toast('🏢 You\'re a ' + liveRank() + ' now: a real business! From here on your crew are paid wages, and motor machines (Snow Blower and up) burn fuel and wear out. Fill up at ⛽ gas stations or the depot. See 🏢 → Money for your profit.', true);
+        }
+      }
       if (!fin().told && isMotor(SNOW.tool()) && state.tut >= 3) {
         fin().told = true;
         SNOW.ui.toast('⛽🔧 Motor machines burn fuel and wear out (gauges bottom-left). Fill up at any gas station or the depot, and repair at the depot.', true);
@@ -212,14 +225,14 @@
     h += '<div class="crewbar"><span>Send everyone to:</span><select data-all="1">' + options(null) + '</select></div>';
     h += '<div class="tscroll"><table class="crewt"><tr><th>Crew</th><th>Machine</th><th>Job</th><th>Earns/min</th><th>Wage</th><th>Net</th></tr>';
     crew.forEach((m, i) => {
-      const e = memberPerMin(m), w = wageOf(m), net = e - w;
+      const e = memberPerMin(m), w = wageNow(m), net = e - w;
       h += '<tr><td><b>' + m.name + '</b></td><td>' + (C.tools.find(t => t.id === m.tool) || {}).name + '</td><td><select data-i="' + state.staff.indexOf(m) + '">' + options(m.assign) + '</select></td>' +
         '<td>' + fmt(e) + '</td><td class="neg">−' + fmt(w) + '</td><td class="' + (net >= 0 ? 'pos' : 'neg') + '">' + (net < 0 ? '−' : '') + fmt(Math.abs(net)) + '</td></tr>';
     });
     h += '</table></div>';
     if (spec.length) {
       h += '<h3 class="sub">Specialists</h3><table class="crewt"><tr><th>Name</th><th>Role</th><th>Wage</th></tr>';
-      spec.forEach(m => { const r = SNOW.roleDef(m.role); h += '<tr><td><b>' + m.name + '</b></td><td>' + r.icon + ' ' + r.name + '</td><td class="neg">−' + fmt(wageOf(m)) + '/min</td></tr>'; });
+      spec.forEach(m => { const r = SNOW.roleDef(m.role); h += '<tr><td><b>' + m.name + '</b></td><td>' + r.icon + ' ' + r.name + '</td><td class="neg">−' + fmt(wageNow(m)) + '/min</td></tr>'; });
       h += '</table>';
     }
     return h;
@@ -245,7 +258,7 @@
 
   SNOW.finance = {
     income, cost, perMin, memberPerMin, zonePerMin, incomePerMin, costPerMin, update,
-    isMotor, fuelOf, condOf, machineMult, onDrive, service, servicePoints, tankPrice, repairPrice,
+    get live() { return live(); }, liveRank, isMotor, fuelOf, condOf, machineMult, onDrive, service, servicePoints, tankPrice, repairPrice,
     wageOf, wagesPerMin, crewSkill, get strike() { return strike; }, renderMoney, renderCrew, bindCrew, refreshHud
   };
 })();

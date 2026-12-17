@@ -106,6 +106,7 @@
       let g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
       g.deleteAttribute('uv');
       if (p.m) g.applyMatrix4(p.m);
+      if (p.c == null && g.attributes.color) return g;     // already coloured per vertex (a baked part)
       const n = g.attributes.position.count, col = new Float32Array(n * 3);
       tmpCol.set(p.c);
       for (let i = 0; i < n; i++) { col[i * 3] = tmpCol.r; col[i * 3 + 1] = tmpCol.g; col[i * 3 + 2] = tmpCol.b; }
@@ -149,6 +150,41 @@
   })();
   const roof = (w, h, d, x, y0, z, c, ry) => ({ geo: PRISM, m: mtx(x, y0, z, w, h, d, ry), c });
 
+  // Merge every part of a model that never moves on its own into one mesh (one draw call instead of dozens).
+  // `keep(obj)` marks parts that animate or change (wheels, beacons, limbs, recolourable hats): they and
+  // everything under them stay as they are. A merged mesh that had children is swapped for an empty
+  // placeholder so its children keep their place.
+  const bakedLit = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const bakedGlow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  function bakeStatic(root, keep) {
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const lit = [], glow = [], gone = [];
+    (function walk(o) {
+      o.children.forEach(c => {
+        if (keep(c)) return;
+        const m = c.material;
+        if (c.isMesh && c.visible && m && !Array.isArray(m) && !m.transparent && !m.map && (m.isMeshLambertMaterial || m.isMeshBasicMaterial)) {
+          (m.isMeshBasicMaterial ? glow : lit).push({ geo: c.geometry, m: new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld), c: m.vertexColors ? null : m.color.getHex() });
+          gone.push(c);
+        }
+        walk(c);
+      });
+    })(root);
+    if (lit.length + glow.length < 3) return 0;
+    gone.forEach(c => {
+      const parent = c.parent;
+      if (!c.children.length) { parent.remove(c); return; }
+      const ph = new THREE.Object3D();
+      ph.name = c.name; ph.position.copy(c.position); ph.quaternion.copy(c.quaternion); ph.scale.copy(c.scale);
+      c.children.slice().forEach(k => ph.add(k));
+      parent.children[parent.children.indexOf(c)] = ph; ph.parent = parent; c.parent = null;
+    });
+    if (lit.length) { const mm = new THREE.Mesh(merge(lit), bakedLit); mm.castShadow = true; root.add(mm); }
+    if (glow.length) root.add(new THREE.Mesh(merge(glow), bakedGlow));
+    return gone.length;
+  }
+  world.bakeStatic = bakeStatic;
   world.merge = merge; world.mtx = mtx; world.bx = bx; world.rbx = rbx; world.mat = mat; world.box = box; world.roundBox = roundBox;
 
   // ---------- ground ----------
@@ -422,7 +458,7 @@
   };
 
   const UNIFORM = { pine: 1, deadtree: 1, rock: 1, icespike: 1, stake: 1, lamp: 1, watertower: 1, silo: 1 };
-  const SECTOR = 128, SN = M / SECTOR;
+  const SECTOR = 64, SN = M / SECTOR;     // props are drawn per 64 m sector, only near the view
   const sectors = []; // {group, x0, z0}
   const propMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   function buildProps() {
@@ -481,7 +517,7 @@
   }
   function updateSectors(x0, z0, x1, z1) {
     setPropDetail(propsLo ? view > 60 : view > 66); // hysteresis so it doesn't flip back and forth
-    const pad = 40;
+    const pad = 14;   // a little beyond the screen, for shadows cast from just off-screen
     for (let i = 0; i < sectors.length; i++) {
       const s = sectors[i];
       s.group.visible = s.x0 < x1 + pad && s.x0 + SECTOR > x0 - pad && s.z0 < z1 + pad && s.z0 + SECTOR > z0 - pad;
@@ -561,6 +597,7 @@
   let W = 1, Hh = 1;
   function resize() {
     W = window.innerWidth; Hh = window.innerHeight;
+    world.screenW = W; world.screenH = Hh;   // cached: reading innerWidth mid-frame can force a page layout
     renderer.setSize(W, Hh, false);
     pitch = THREE.MathUtils.degToRad(W / Hh < 0.8 ? 52 : 40);
   }
