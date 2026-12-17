@@ -38,6 +38,9 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
   you find (12 to collect, 🎁 button) adds +3% to all your earnings forever.
 - **Random events** pop up every few minutes: 🌟 Golden Snow (a patch that pays ×10), ⚪ Snowball Rush (smash the giant
   snowballs for a jackpot), 🦍 Yeti Sighting (catch the yeti to get the stolen coins back) and 🌨️ Blizzard (×2 pay).
+- Watch **Snow Day Co. grow**: as you earn, your business climbs 7 ranks (from *Kid with a Shovel* to *Snow Tycoon*),
+  each adding +5% income, and your depot across the street grows from a garden shed into a golden headquarters.
+  Tap the 🏢 rank under your money for the company dashboard with your income graph and stats.
 - 🏆 **Goals**: 24 achievements (each adds +2% money forever, some unlock hats for your character) and a new
   **daily challenge** every day.
 - **New Winter**: once you win the Town Square contract, you can restart the town with fresh snow for ❄ Snowflake

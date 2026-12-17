@@ -92,6 +92,20 @@ SNOW.CONFIG = {
   ],
   // Combo: seconds of non-stop clearing needed for each level, and the multiplier on your own earnings.
   // After `grace` seconds without clearing, the built-up time drains `drain` times faster than it grew.
+  // Business ranks: reached by money earned this winter. Each rank adds perRank to all income and grows the
+  // depot one stage (shed → garage → depot → depot + yard → office tower → headquarters → golden HQ).
+  business: {
+    perRank: 0.05,
+    ranks: [
+      { name: 'Kid with a Shovel',  at: 0,     depot: 'Garden shed' },
+      { name: 'Local Odd-Jobber',   at: 300,   depot: 'Small garage' },
+      { name: 'Small Business',     at: 1e4,   depot: 'The depot' },
+      { name: 'Town Contractor',    at: 5e5,   depot: 'Depot with offices and a salt dome' },
+      { name: 'Regional Operator',  at: 2e7,   depot: 'Office tower' },
+      { name: 'Snow Empire',        at: 1e9,   depot: 'Glass headquarters with a helipad' },
+      { name: 'Snow Tycoon',        at: 2e10,  depot: 'Golden headquarters' }
+    ]
+  },
   combo: {
     levels: [{ at: 0, mult: 1 }, { at: 5, mult: 1.25 }, { at: 12, mult: 1.5 }, { at: 25, mult: 2 }, { at: 45, mult: 2.5 }, { at: 75, mult: 3 }],
     grace: 1.2, drain: 6

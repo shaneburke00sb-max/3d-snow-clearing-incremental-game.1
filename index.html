@@ -17,6 +17,7 @@
       <div class="money-box" id="money-box">
         <i class="coin-ico">$</i>
         <div id="money">$0</div>
+        <button id="biz-line" type="button" aria-label="Your company">🏢 <span id="biz-rank"></span> ›</button>
         <div id="progress"><i id="progress-fill"></i></div>
         <div id="progress-text">0% of all snow cleared</div>
         <div id="tiles-text"></div>
@@ -46,6 +47,7 @@
   <div id="tut" hidden><span id="tut-text"></span></div>
   <div id="event-banner"></div>
   <div id="ach-pop"></div>
+  <div id="rankup"></div>
 
   <div id="gadget-bar" hidden></div>
   <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
@@ -91,6 +93,13 @@
       <div class="panel-head"><h2>Treasures</h2><button id="book-close" type="button" class="x" aria-label="Close">✕</button></div>
       <p class="small" id="book-sum"></p>
       <div id="book-grid"></div>
+    </div>
+  </div>
+
+  <div id="company" class="overlay" hidden>
+    <div class="panel wide">
+      <div class="panel-head"><h2>❄ Snow Day Co.</h2><button id="company-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <div id="company-body"></div>
     </div>
   </div>
 
@@ -155,6 +164,7 @@
   <script src="js/feel.js"></script>
   <script src="js/events.js"></script>
   <script src="js/goals.js"></script>
+  <script src="js/business.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/main.js"></script>
 </body>

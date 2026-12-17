@@ -19,7 +19,8 @@
     won: false,
     treasures: [],           // indices of the buried treasures you've dug up
     tut: 0,                  // guided-start step (saves from before it existed skip it)
-    unlocks: { upgrades: false, staff: false, gadgets: false }  // Shop tabs revealed so far
+    unlocks: { upgrades: false, staff: false, gadgets: false }, // Shop tabs revealed so far
+    biz: { rank: null, hist: [], best: 0 }                       // business rank + income history (js/business.js)
   };
 
   function tool(id) { return C.tools.find(t => t.id === (id || state.equipped)) || C.tools[0]; }
@@ -144,6 +145,7 @@
         state.treasures = Array.isArray(meta.treasures) ? meta.treasures.filter(n => Number.isInteger(n) && n >= 0) : [];
         state.tut = meta.tut == null ? 99 : meta.tut | 0;
         state.open = meta.open == null ? null : meta.open | 0;
+        if (meta.biz && typeof meta.biz === 'object') state.biz = { rank: meta.biz.rank == null ? null : meta.biz.rank | 0, hist: Array.isArray(meta.biz.hist) ? meta.biz.hist : [], best: +meta.biz.best || 0 };
         // saves from before gradual unlocks already know every tab
         const all = meta.unlocks == null;
         state.unlocks = { upgrades: all || !!(meta.unlocks && meta.unlocks.upgrades), staff: all || !!(meta.unlocks && meta.unlocks.staff), gadgets: all || !!(meta.unlocks && meta.unlocks.gadgets) };
@@ -165,7 +167,7 @@
         version: C.saveVersion, money: state.money, totalEarned: state.totalEarned,
         owned: Object.keys(state.owned).filter(k => state.owned[k]), equipped: state.equipped,
         toolUp: state.toolUp, staff: state.staff, gadgets: state.gadgets, quests: state.quests, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
-        zonesDone: state.zonesDone, open: state.open, won: state.won, treasures: state.treasures, tut: state.tut, unlocks: state.unlocks, savedAt: Date.now()
+        zonesDone: state.zonesDone, open: state.open, won: state.won, treasures: state.treasures, tut: state.tut, unlocks: state.unlocks, biz: state.biz, savedAt: Date.now()
       }, 'progress');
       const store = tx.objectStore('chunks');
       const dirty = Array.from(SNOW.snow.saveDirty);

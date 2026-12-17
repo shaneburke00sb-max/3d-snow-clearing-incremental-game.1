@@ -7,7 +7,7 @@
 
   // Your own clearing: × combo × treasure-collection bonus
   SNOW.earn = function (amount, x, z) {
-    amount *= SNOW.combo.mult * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.events.earnMult(x, z);
+    amount *= SNOW.combo.mult * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.business.mult() * SNOW.events.earnMult(x, z);
     SNOW.combo.onClear();
     SNOW.feel.onEarn(amount);
     state.money += amount;
@@ -17,7 +17,7 @@
   };
   // workers' earnings: no big floater / coins
   SNOW.earnQuiet = function (amount) {
-    amount *= SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.events.quietMult();
+    amount *= SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.business.mult() * SNOW.events.quietMult();
     state.money += amount;
     state.totalEarned += amount;
     SNOW.quests.onEarn(amount);
@@ -48,7 +48,7 @@
     W.resize();
     W.applyQuality(W.quality);
     SNOW.player.init();
-    SNOW.depot.init();
+    SNOW.business.init(); // also builds the depot at your rank's stage
     SNOW.ui.init();
     SNOW.workers.sync();
     SNOW.quests.refresh();
@@ -121,6 +121,8 @@
     SNOW.legacy.update(rdt);
     SNOW.feel.update(rdt);
     SNOW.goals.update(rdt);
+    SNOW.business.update(rdt);
+    SNOW.depot.update(rdt);
     SNOW.tutorial.update(dt);
 
     slowAcc += dt;

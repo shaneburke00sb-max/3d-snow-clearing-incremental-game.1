@@ -17,7 +17,8 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | File | Purpose |
 |---|---|
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 16 machines, per-machine upgrades, staff, gadgets, save settings |
-| `js/depot.js` | Your business building (Snow Day Co. depot): model + sign (a landmark; the Shop works anywhere) |
+| `js/depot.js` | Your business building, in 7 stages that grow with your rank (shed → garage → depot → depot + yard → office tower → glass HQ → golden HQ); grow-in animation; turns see-through while you stand behind it |
+| `js/business.js` | Business rank (7 ranks by money earned this winter, +5% income each), rank-up card, HUD rank line, company dashboard (stats, income graph, rank ladder) |
 | `js/audio.js` | All sound, generated with Web Audio (no files): snow crunch, coin dings that climb with the combo, engine hum, buy/message/reward/treasure jingles, endless pentatonic music; Sound / Music toggles saved in localStorage |
 | `js/combo.js` | Combo meter: seconds of non-stop clearing → ×1.25…×3 on your own earnings; drains after a short pause; paused while a panel is open |
 | `js/treasures.js` | ~600 buried treasures (fixed places from the seed, 4 in your yard), gold sparkles nearby, dig-up pop + confetti, collection + earnings bonus per kind |
@@ -256,3 +257,18 @@ Everything is in `js/config.js`:
   Blower → crew can have up to the Snow Sled). Economy model at 35% efficiency: whole town in about 6.2 h of
   focused play (was 9.5 h), and the Tundra Titan becomes the last machine bought before finishing (the Inferno
   truck is no longer needed). Raise prices or lower `crewSkill` if this feels too fast.
+
+
+## Business growth: ranks, growing depot, company dashboard
+- 7 ranks by money earned this winter (`CONFIG.business`): Kid with a Shovel ($0), Local Odd-Jobber ($300),
+  Small Business ($10k), Town Contractor ($500k), Regional Operator ($20M), Snow Empire ($1B), Snow Tycoon ($20B).
+  In the economy model these come at about 1 min, 6 min, 50 min, 2.7 h, 5.1 h and 5.8 h of focused play.
+  Each rank adds +5% to all income (yours and staff), up to +30%.
+- The depot grows one stage per rank on the same footprint. Stage 3+ adds a salt dome and fuel pump beside the
+  building (new colliders; crew routes are rebuilt). Tall stages fade to see-through (and stop casting a shadow)
+  while you're behind them, so they never hide your yard.
+- Rank-up: a big card, confetti, fanfare, and the new building grows out of the ground with dust and confetti.
+- 🏢 rank line under your money opens the company dashboard: rank, progress to the next one, an income-per-minute
+  graph (log scale, sampled every 20 s of play, kept to 240 points), fleet, staff, snow cleared, districts,
+  treasures, time in business, and the rank ladder.
+- Old saves get their rank quietly on load (no celebration). New Winter resets the rank (and the depot) to the start.

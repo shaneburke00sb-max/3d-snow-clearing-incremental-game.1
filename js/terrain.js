@@ -390,6 +390,6 @@ SNOW.buildTerrain = function () {
     M, CX, CZ, GT, zoneMap, groundMap, props, colliders, START, DEPOT,
     features: { riverX, hwyZ, railZ, MAIN_X0, MAPLE, YARD },
     driftAt: (x, z) => sample(driftGrid, x, z),
-    zoneAt, resolve
+    zoneAt, resolve, addCollider
   };
 };
