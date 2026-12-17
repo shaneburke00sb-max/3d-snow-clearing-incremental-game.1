@@ -111,6 +111,7 @@
     W.updateFlakes(dt, time);
     SNOW.ui.updateMoney();
     SNOW.ui.tickFloaters(dt);
+    SNOW.ui.tickMap(rdt);
     SNOW.quests.update(dt, time);
     SNOW.combo.update(dt);
     SNOW.treasures.update(dt);

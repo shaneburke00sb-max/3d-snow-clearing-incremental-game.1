@@ -411,6 +411,97 @@
   function drawBig() {
     bctx.imageSmoothingEnabled = false;
     bctx.drawImage(mini, 0, 0, bigMap.width, bigMap.height);
+    if (mz > 1.4) detailDirty = true;
+  }
+
+  // ---------- zoom + pan on the big map ----------
+  // The whole map (canvas + markers) is scaled with CSS, so every marker stays in the right place.
+  // Zoomed in, a sharp detail image of just the visible area (0.5 m snow tiles, ground, buildings, trees)
+  // is drawn on top of the blocky overview.
+  const mapBox = $('bigmap-box'), bigRotEl = $('bigmap-dot').parentNode, detail = $('bigmap-detail'), dctx = detail.getContext('2d');
+  const MZ_MAX = 10;
+  let mz = 1, mfx = 0.5, mfz = 0.5, detailDirty = true, detailT = 0, groundPx = null;
+  function clampView() {
+    mz = Math.max(1, Math.min(MZ_MAX, mz));
+    const h = 0.5 / mz;
+    mfx = Math.max(h, Math.min(1 - h, mfx)); mfz = Math.max(h, Math.min(1 - h, mfz));
+  }
+  function applyView() {
+    clampView();
+    bigRotEl.style.transform = 'rotate(45deg) scale(' + mz + ') translate(' + ((0.5 - mfx) * 100) + '%, ' + ((0.5 - mfz) * 100) + '%)';
+    bigRotEl.style.setProperty('--mz', mz);
+    detailDirty = true;
+    $('mz-in').disabled = mz >= MZ_MAX; $('mz-out').disabled = mz <= 1;
+  }
+  function zoomBy(f) { mz *= f; applyView(); }
+  function centreOnMe() { mfx = state.x / C.worldSize; mfz = state.z / C.worldSize; applyView(); }
+  $('mz-in').addEventListener('click', () => { if (mz === 1) { mfx = state.x / C.worldSize; mfz = state.z / C.worldSize; } zoomBy(2); });
+  $('mz-out').addEventListener('click', () => zoomBy(0.5));
+  $('mz-me').addEventListener('click', () => { if (mz < 3) mz = 3; centreOnMe(); });
+  mapBox.addEventListener('wheel', e => { e.preventDefault(); if (mz === 1 && e.deltaY < 0) { mfx = state.x / C.worldSize; mfz = state.z / C.worldSize; } zoomBy(Math.pow(1.0015, -e.deltaY)); }, { passive: false });
+  // drag to pan, two fingers to pinch-zoom
+  const ptrs = new Map(); let pinch0 = 0, z0 = 1;
+  mapBox.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    mapBox.setPointerCapture(e.pointerId);
+    mapBox.classList.add('drag');
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = mz; }
+  });
+  mapBox.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) { mz = z0 * d / pinch0; applyView(); } return; }
+    // screen movement → map movement (the map is turned 45°)
+    const size = bigRotEl.offsetWidth * mz, c = Math.SQRT1_2;
+    mfx -= (dx * c + dy * c) / size; mfz -= (-dx * c + dy * c) / size;
+    applyView();
+  });
+  const endPtr = e => { ptrs.delete(e.pointerId); if (!ptrs.size) mapBox.classList.remove('drag'); pinch0 = 0; };
+  mapBox.addEventListener('pointerup', endPtr); mapBox.addEventListener('pointercancel', endPtr);
+
+  const SNOWC = [244, 249, 255];
+  function drawDetail() {
+    detailDirty = false;
+    if (mz <= 1.4) { detail.hidden = true; return; }
+    const M = C.worldSize, sn = S(), T = SNOW.terrain, G = sn.G, zm = T.zoneMap;
+    if (!groundPx && SNOW.world.groundCanvas) groundPx = SNOW.world.groundCanvas.getContext('2d').getImageData(0, 0, M, M).data;
+    if (!groundPx) return;
+    // the visible area (the box is taller than the turned map, so draw a bit more than 1/zoom)
+    const span = Math.min(1, 1.5 / mz), fx0 = Math.max(0, Math.min(1 - span, mfx - span / 2)), fz0 = Math.max(0, Math.min(1 - span, mfz - span / 2));
+    const N = detail.width, x0 = fx0 * M, z0 = fz0 * M, mpp = span * M / N, TL = C.tile;
+    const im = dctx.createImageData(N, N), d = im.data;
+    for (let py = 0; py < N; py++) {
+      const wz = z0 + (py + 0.5) * mpp, mzI = Math.min(M - 1, wz | 0), tz = Math.min(G - 1, (wz / TL) | 0);
+      for (let px = 0; px < N; px++) {
+        const wx = x0 + (px + 0.5) * mpp, mx = Math.min(M - 1, wx | 0), tx = Math.min(G - 1, (wx / TL) | 0);
+        const gi = (mzI * M + mx) * 4, o = (py * N + px) * 4;
+        let r = groundPx[gi], g = groundPx[gi + 1], b = groundPx[gi + 2];
+        const dep = sn.depth[tz * G + tx];
+        if (!sn.zoneOpen[zm[mzI * M + mx]]) { const h = ((px + py) >> 3) & 1; r = h ? 160 : 186; g = h ? 168 : 194; b = h ? 182 : 208; }
+        else if (dep) { const f = Math.min(0.92, 0.6 + dep / 255 * 1.2), sh = dep / 255 * 40; r += (SNOWC[0] - sh - r) * f; g += (SNOWC[1] - sh * 0.7 - g) * f; b += (SNOWC[2] - b) * f; }
+        d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+      }
+    }
+    dctx.putImageData(im, 0, 0);
+    // buildings, cars, rocks (boxes) and trees (circles) inside the area
+    const k = 1 / mpp, x1 = x0 + span * M, z1 = z0 + span * M;
+    const cols = T.colliders;
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i], ext = c.r || Math.max(c.hw, c.hd);
+      if (c.x + ext < x0 || c.x - ext > x1 || c.z + ext < z0 || c.z - ext > z1) continue;
+      if (c.r) { dctx.fillStyle = '#3f9a5c'; dctx.beginPath(); dctx.arc((c.x - x0) * k, (c.z - z0) * k, Math.max(1.5, c.r * k), 0, 7); dctx.fill(); }
+      else { dctx.fillStyle = '#7d879c'; dctx.fillRect((c.x - c.hw - x0) * k, (c.z - c.hd - z0) * k, c.hw * 2 * k, c.hd * 2 * k); }
+    }
+    detail.style.left = fx0 * 100 + '%'; detail.style.top = fz0 * 100 + '%';
+    detail.style.width = detail.style.height = span * 100 + '%';
+    detail.hidden = false;
+  }
+  function tickMap(dt) {
+    if ($('map-panel').hidden) return;
+    detailT += dt;
+    if (detailDirty || (mz > 1.4 && detailT > 1)) { detailT = 0; drawDetail(); }
   }
   // a district opened (or on start): repaint the map and mark closed districts' names
   function refreshLocks() {
@@ -439,8 +530,12 @@
       ul.appendChild(li);
     });
   }
-  function openMap() { refreshZoneList(); drawBig(); openPanel($('map-panel')); }
-  $('map-wrap').addEventListener('click', openMap);
+  function openMap(x, z) {
+    refreshZoneList(); drawBig();
+    if (typeof x === 'number') { mz = Math.max(mz, 4); mfx = x / C.worldSize; mfz = z / C.worldSize; }
+    applyView(); openPanel($('map-panel')); drawDetail();
+  }
+  $('map-wrap').addEventListener('click', () => openMap());
   $('map-close').addEventListener('click', () => { $('map-panel').hidden = true; });
   $('map-panel').addEventListener('click', e => { if (e.target.id === 'map-panel') $('map-panel').hidden = true; });
 
@@ -653,7 +748,7 @@
 
   SNOW.ui = {
     markQuality,
-    init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress, popAt, flyCoin, openMap,
+    tickMap, init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress, popAt, flyCoin, openMap,
     updateChip, drawMap, checkGoals, refreshLocks, openShop, treasureFound, showHint: s => { $('hint').hidden = !s; }
   };
 })();

@@ -241,3 +241,12 @@ Everything is in `js/config.js`:
 - **Feel**: screen shake (bomb, events, big moments), MEGA CLEAR when a second's earnings are 4× your average,
   slow motion + confetti + fanfare when a district is cleared, a zoom punch + snow ring + fanfare for each new machine.
 - Not yet tuned by real play: event frequency and jackpot sizes, token formula and perk costs.
+
+## Fixes: Rocket Boots, map zoom, cheaper Wide Shovel
+- Rocket Boots now dig harder while active (power × the extra speed, including the ignored deep-snow slow-down),
+  so each metre is cleared as well as at walking pace. Measured: before, about 37% as much snow per metre as walking;
+  now about 95%.
+- The big map zooms (＋/－ buttons, mouse wheel, pinch) up to 10× and pans by dragging; 📍 centres on you.
+  Zoomed in, a sharp image of the visible area is drawn from the real snow tiles, the ground texture and the
+  colliders (buildings grey, trees green); markers keep their size. Job "Show" buttons open the map zoomed on the job.
+- Wide Shovel: $300 → $150.

@@ -161,6 +161,7 @@
       d[i * 4] = p[0] + j; d[i * 4 + 1] = p[1] + j; d[i * 4 + 2] = p[2] + j; d[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
+    world.groundCanvas = cv;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = THREE.NearestFilter;

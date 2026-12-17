@@ -52,7 +52,7 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
 - You start with your Yard and Maple Street. Every other district is closed off with red-and-white barricades
   until **Mayor Frostwick** gives you its contract: clear 60% of the newest district and his message lets you
   accept the next one (with a signing bonus). Closed districts are greyed out with a 🔒 on the map.
-- Click the minimap to see the whole town, each district's name and progress, and gold pins for job locations.
+- Click the minimap to see the whole town (zoom with ＋/－, the mouse wheel or a pinch; drag to move around), each district's name and progress, and gold pins for job locations.
 - Progress saves automatically in your browser. To start over, open the ☰ menu and choose **Reset save**.
 - If the game feels slow, open the ☰ menu and set **Graphics** to **Low** or **Fast** (turns shadows down or off).
   The game also lowers it by itself on slow devices until you pick a setting.

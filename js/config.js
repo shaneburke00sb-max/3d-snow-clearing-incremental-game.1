@@ -38,7 +38,7 @@ SNOW.CONFIG = {
   tools: [
     { id: 'hands',   name: 'Bare Hands',          price: 0,      width: 0.8, length: 0.5, speed: 1.7, power: 0.45, push: 0.5,  kind: 'walk',    view: 28 },
     { id: 'shovel',  name: 'Hand Shovel',         price: 25,     width: 1.2, length: 0.55, speed: 1.9, power: 0.7, push: 0.7,  kind: 'walk',    view: 30 },
-    { id: 'wide',    name: 'Wide Shovel',         price: 300,    width: 2.0, length: 0.6, speed: 2.0, power: 0.75, push: 0.75, kind: 'walk',    view: 34 },
+    { id: 'wide',    name: 'Wide Shovel',         price: 150,    width: 2.0, length: 0.6, speed: 2.0, power: 0.75, push: 0.75, kind: 'walk',    view: 34 },
     { id: 'sled',    name: 'Push Sled Plow',      price: 1800,   width: 2.6, length: 0.8, speed: 2.2, power: 0.9,  push: 0.9,  kind: 'walk',    view: 37 },
     { id: 'blower',  name: 'Snow Blower',         price: 8000,   width: 3.0, length: 0.8, speed: 2.2, power: 1.2,  push: 1.2,  kind: 'walk',    view: 40 },
     { id: 'atv',     name: 'ATV Plow',            price: 40e3,   width: 3.4, length: 1.0, speed: 3.6, power: 1.3,  push: 1.4,  kind: 'ride',    view: 48 },

@@ -599,3 +599,14 @@ b, strong { font-weight: 700; }
 #blizzard[hidden] { display: none; }
 @keyframes bliz { from { filter: brightness(1); } to { filter: brightness(1.08); } }
 @media (max-width: 520px) { #event-banner { bottom: auto; top: calc(200px + env(safe-area-inset-top)); min-width: 0; width: 70%; } #event-banner b { font-size: 16px; } #event-banner span { font-size: 12px; } }
+
+/* ---------- zoomable big map ---------- */
+.bigmap-box { position: relative; overflow: hidden; border-radius: 20px; background: #e9f1fa; touch-action: none; cursor: grab; }
+.bigmap-box.drag { cursor: grabbing; }
+.map-rot.big { transition: transform 0.12s ease-out; }
+.bigmap-box.drag .map-rot.big { transition: none; }
+.map-rot.big > *:not(canvas) { scale: calc(1 / var(--mz, 1)); }
+.map-rot.big #bigmap-detail { position: absolute; border: 0; border-radius: 0; image-rendering: auto; }
+.map-rot.big #bigmap-detail[hidden] { display: none; }
+.map-zoom { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+.map-zoom button { --edge: var(--grey-dk); width: 44px; height: 44px; border-radius: 14px; background: var(--card); font-size: 22px; font-weight: 700; color: var(--ink); padding: 0; }

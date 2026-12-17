@@ -71,6 +71,7 @@
     c.position.set(0, 0, 0); c.scale.set(1, 1, 1); c.visible = true;
     return c;
   }
+  let lastDepth = 0;       // snow depth at the blade last frame (for Rocket Boots)
   let popT = 0;            // squash-and-stretch "pop" when you equip something new
   function pop() { popT = 0.6; }
 
@@ -525,13 +526,17 @@
     let slow = 1;
     if (mag > 0.08) {
       const st = SNOW.toolStats();
-      const power = st.power * dt;
+      // Rocket Boots: you move 2.5× faster and ignore deep-snow slow-down, so the blade digs harder to match;
+      // otherwise each patch would get less time under the blade and be left half-cleared
+      const boost = SNOW.gadgets.noSlow() ? SNOW.gadgets.speedMult() * (1 + lastDepth / tl.push) : 1;
+      const power = st.power * dt * boost;
       let earned;
       const fd = BLADE[tl.id];
       earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, st.width, tl.length, power, onPuff);
       if (earned > 0) { SNOW.earn(earned, pos.x + hx * Math.min(fd, body * 2), pos.z + hz * Math.min(fd, body * 2)); SNOW.audio.clearing(tl.flame ? 'flame' : tl.kind, earned); }
       workLoad = earned > 0 ? 1 : 0.4;
-      slow = SNOW.gadgets.noSlow() ? 1 : 1 / (1 + SNOW.snow.stats.avgDepth / tl.push);
+      lastDepth = SNOW.snow.stats.avgDepth;
+      slow = SNOW.gadgets.noSlow() ? 1 : 1 / (1 + lastDepth / tl.push);
     }
     // facing alignment: vehicles must turn before they drive off
     const align = mag > 0.08 ? Math.max(0, hx * dirX + hz * dirZ) : 0;
