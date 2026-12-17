@@ -1,13 +1,11 @@
 // Polish: things that make clearing feel good and the town feel alive. Purely visual (nothing here is saved,
 // and nothing changes the economy except the small tip for knocking over a snowman).
 //   - snow spraying off the blade, and little piles building up beside your path
-//   - townspeople who step out and wave once you've cleared their front path
 //   - snowmen built on cleared ground (drive through one for a puff of snow and a tip)
 //   - birds that scatter when you come close
-//   - cars that drive along roads you've cleared
 (function () {
   const C = SNOW.CONFIG, W = SNOW.world, S = SNOW.snow;
-  let T = null, HOUSES = null;       // the town is generated at boot, after this file loads
+  let T = null;       // the town is generated at boot, after this file loads
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clearAt = (x, z) => S.heightAt(x, z) < 0.03;
   const dummy = new THREE.Object3D();
@@ -80,50 +78,6 @@
         p.r = 0; pileMesh.setMatrixAt(p.i, HIDE); pileMesh.instanceMatrix.needsUpdate = true; continue;
       }
       if (Math.abs(y - p.y) > 0.05) { p.y = y; setPile(p); }
-    }
-  }
-
-  // ---------- townspeople waving from their door ----------
-  const thanked = new Set(), residents = [];
-  const COATS = [0x3fa2ff, 0xff6b6b, 0xa66bff, 0x3ccf5a, 0xffc93c, 0xff9e3c], HATS = [0xffffff, 0x23344d, 0xff6b6b, 0x3fa2ff];
-  function doorOf(p) {
-    const fx = p.rot ? 1 : 0, fz = p.rot ? 0 : 1, half = (p.rot ? p.w : p.d) / 2;
-    return { x: p.x + fx * (half + 1.4), z: p.z + fz * (half + 1.4), fx, fz, half };
-  }
-  let houseT = 0;
-  function updateResidents(dt, t) {
-    houseT -= dt;
-    if (houseT <= 0 && residents.length < 2) {
-      houseT = 1;
-      const pp = SNOW.player.pos;
-      for (const i of HOUSES) {
-        if (thanked.has(i)) continue;
-        const h = T.props[i];
-        if (Math.abs(h.x - pp.x) > 26 || Math.abs(h.z - pp.z) > 26) continue;
-        if (Math.abs(h.x - T.CX) < 12 && Math.abs(h.z - T.CZ) < 20) { thanked.add(i); continue; } // your own house
-        const d = doorOf(h);
-        if (!clearAt(d.x, d.z) || !clearAt(d.x - d.fz * 0.8, d.z - d.fx * 0.8) || !clearAt(d.x + d.fz * 0.8, d.z + d.fx * 0.8)) continue;
-        thanked.add(i);
-        const person = SNOW.player.makePerson(COATS[(Math.random() * COATS.length) | 0], HATS[(Math.random() * HATS.length) | 0]);
-        const g = new THREE.Group(); g.add(person); W.scene.add(g);
-        g.position.set(d.x - d.fx * 1.2, 0, d.z - d.fz * 1.2);
-        g.rotation.y = Math.atan2(d.fx, d.fz);
-        const arm = person.getObjectByName('armR');
-        residents.push({ g, arm, legL: person.getObjectByName('legL'), legR: person.getObjectByName('legR'), d, t: 0 });
-        SNOW.ui.sayAt(['Thank you! ❤️', 'You\'re a lifesaver!', 'Wonderful! 👋', 'Now I can get out!'][(Math.random() * 4) | 0], d.x, 2.6, d.z);
-        break;
-      }
-    }
-    for (let k = residents.length - 1; k >= 0; k--) {
-      const r = residents[k];
-      r.t += dt;
-      const out = r.t < 1 ? r.t : r.t < 5 ? 1 : Math.max(0, 6 - r.t);    // step out, wave, go back in
-      r.g.position.set(r.d.x - r.d.fx * 1.2 * (1 - out) + r.d.fx * 0.4 * out, 0, r.d.z - r.d.fz * 1.2 * (1 - out) + r.d.fz * 0.4 * out);
-      r.g.rotation.y = r.t < 5 ? Math.atan2(r.d.fx, r.d.fz) : Math.atan2(-r.d.fx, -r.d.fz);
-      const walking = r.t < 1 || r.t > 5;
-      if (r.legL) { const sw = walking ? Math.sin(t * 12) * 0.6 : 0; r.legL.rotation.x = sw; r.legR.rotation.x = -sw; }
-      if (r.arm) { r.arm.rotation.x = walking ? 0 : -2.6; r.arm.rotation.z = walking ? 0 : Math.sin(t * 10) * 0.5; }
-      if (r.t > 6) { W.scene.remove(r.g); residents.splice(k, 1); }
     }
   }
 
@@ -238,74 +192,13 @@
     [bodyIM, wingL, wingR].forEach(im => { im.instanceMatrix.needsUpdate = true; });
   }
 
-  // ---------- cars on roads you've cleared ----------
-  const CAR_COLS = [0xff6b6b, 0x3fa2ff, 0xffc93c, 0x3ccf5a, 0xffffff, 0xa66bff];
-  const carGeos = CAR_COLS.map(c => W.merge([
-    W.rbx(1.8, 0.7, 4.0, 0, 0.35, 0, c),
-    W.rbx(1.5, 0.62, 2.0, 0, 1.05, -0.25, c),
-    W.bx(1.52, 0.42, 1.7, 0, 1.12, -0.25, 0x9fd3ff),
-    W.bx(0.5, 0.18, 0.06, -0.55, 0.7, 2.0, 0xfff6c8), W.bx(0.5, 0.18, 0.06, 0.55, 0.7, 2.0, 0xfff6c8),
-    W.bx(0.4, 0.16, 0.06, -0.6, 0.7, -2.0, 0xff3b3b), W.bx(0.4, 0.16, 0.06, 0.6, 0.7, -2.0, 0xff3b3b),
-    ...[[-0.85, 1.3], [0.85, 1.3], [-0.85, -1.3], [0.85, -1.3]].map(([x, z]) => W.bx(0.3, 0.6, 0.6, x, 0.05, z, 0x222222))
-  ]));
-  const carMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const cars = [];
-  const isRoad = (x, z) => { const g = T.groundMap[(z | 0) * T.M + (x | 0)]; return g === T.GT.ROAD || g === T.GT.LINE; };
-  const streetCentre = v => Math.round((v - 484) / 64) * 64 + 484;   // roads run every 64 m, centred on 484 + 64k
-  let carT = 4, honkT = 0;
-  function updateCars(dt) {
-    const pp = SNOW.player.pos;
-    carT -= dt; honkT -= dt;
-    if (carT <= 0 && cars.length < 3) {
-      carT = rnd(5, 9);
-      const alongX = Math.random() < 0.5;                     // street running along x (fixed z) or along z
-      const c = streetCentre(alongX ? pp.z : pp.x), dir = Math.random() < 0.5 ? 1 : -1;
-      const lane = c + (alongX ? dir * 2 : -dir * 2);         // keep to the right
-      const p0 = alongX ? pp.x : pp.z;
-      const ok = s => { const x = alongX ? s : lane, z = alongX ? lane : s; return isRoad(x, z) && clearAt(x, z) && clearAt(x + (alongX ? 0 : 1), z + (alongX ? 1 : 0)) && clearAt(x - (alongX ? 0 : 1), z - (alongX ? 1 : 0)); };
-      if (Math.abs((alongX ? pp.z : pp.x) - c) < 40) {
-        // longest cleared stretch of that lane around the player
-        let a = p0, b = p0;
-        if (ok(p0)) { while (a > p0 - 70 && ok(a - 1)) a--; while (b < p0 + 70 && ok(b + 1)) b++; }
-        else { for (let s = 1; s < 30; s++) { if (ok(p0 + s)) { a = b = p0 + s; break; } if (ok(p0 - s)) { a = b = p0 - s; break; } } if (a === p0) b = a - 1; else { while (a > p0 - 70 && ok(a - 1)) a--; while (b < p0 + 70 && ok(b + 1)) b++; } }
-        if (b - a >= 18) {
-          const from = dir > 0 ? a + 2 : b - 2, to = dir > 0 ? b - 2 : a + 2;
-          const m = new THREE.Mesh(carGeos[(Math.random() * carGeos.length) | 0], carMat);
-          m.castShadow = true;
-          W.scene.add(m);
-          cars.push({ m, alongX, lane, s: from, to, dir, v: 0, t: 0 });
-        }
-      }
-    }
-    for (let k = cars.length - 1; k >= 0; k--) {
-      const c = cars[k];
-      c.t += dt;
-      const x = c.alongX ? c.s : c.lane, z = c.alongX ? c.lane : c.s;
-      // brake for you (and toot)
-      const ax = c.alongX ? c.dir : 0, az = c.alongX ? 0 : c.dir;
-      const dx = pp.x - x, dz = pp.z - z, ahead = dx * ax + dz * az, sideD = Math.abs(dx * az - dz * ax);
-      const blocked = ahead > 0 && ahead < 7 && sideD < 2.6;
-      if (blocked && honkT <= 0 && c.v > 2) { honkT = 4; SNOW.audio.honk && SNOW.audio.honk(); }
-      const left = (c.to - c.s) * c.dir;
-      const want = blocked ? 0 : Math.min(8, Math.max(1.5, left * 0.8));
-      c.v += (want - c.v) * Math.min(1, dt * 2.5);
-      c.s += c.v * c.dir * dt;
-      c.m.position.set(x, 0, z);
-      c.m.scale.setScalar(Math.max(0.01, Math.min(1, c.t * 4, left / 1.2 + 0.1)));   // pops in, shrinks away at the end
-      c.m.rotation.y = c.alongX ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI);
-      if (left <= 0.3 || c.t > 40) { W.scene.remove(c.m); cars.splice(k, 1); }
-    }
-  }
-
   function update(dt, t) {
-    if (!T) { T = SNOW.terrain; HOUSES = T.props.map((p, i) => i).filter(i => T.props[i].type === 'house'); }
+    if (!T) T = SNOW.terrain;
     updatePiles();
-    updateResidents(dt, t);
     updateSnowmen(dt);
     updateBirds(dt, t);
-    updateCars(dt);
   }
 
-  SNOW.polish = { onClear, update, get counts() { return { piles: piles.filter(p => p.r).length, residents: residents.length, snowmen: snowmen.length, birds: birds.length, cars: cars.length }; },
-    debug: { forceSnowman: () => { snowmanT = 0; }, forceBirds: () => { birdT = 0; }, forceCar: () => { carT = 0; } } };
+  SNOW.polish = { onClear, update, get counts() { return { piles: piles.filter(p => p.r).length, snowmen: snowmen.length, birds: birds.length }; },
+    debug: { forceSnowman: () => { snowmanT = 0; }, forceBirds: () => { birdT = 0; } } };
 })();
