@@ -704,5 +704,6 @@ for s in stats: print('%-8s %6d tris %3d parts' % s)
 print('wrote', out, os.path.getsize(out), 'bytes')
 
 blend = os.path.join(HERE, 'machines.blend')
+bpy.context.preferences.filepaths.save_version = 0      # no machines.blend1 backup copies
 bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
 print('saved', blend, os.path.getsize(blend), 'bytes')
