@@ -312,3 +312,13 @@ Everything is in `js/config.js`:
 - **Not tested in real play**: the balance of wages, fuel/repair prices and contract pay. All of it is in
   `config.js`. The headless tests check that every system works and that crew wages come out near 20–25% of
   what busy crew earn.
+
+## Crew stroke fix + longer gadget cooldowns
+- Crew used to walk onto a patch, leaving it under their feet (the blade sits `BLADE[id]` in front), then turn
+  in circles trying to face it. Now each patch is a shovel stroke: if a new target is closer than blade + 0.3 m
+  they back up first, then push until the blade has gone 0.5 m past it (`wk.backing`, `wk.seenPath`). A spin
+  guard (`wk.spinAcc`: > 4.5 rad turned in 1.5 s while moving < 1.2 m) skips that spot for 30 s.
+  Test (6 crew, street with small leftover patches, 90 s): spins 2–39 each → 0; money 3× higher, 75% more snow
+  cleared. Fresh snow: about the same (+10%).
+- Gadget cooldowns after Rocket Boots are longer: Flamethrower 60 s, Snow Bomb 60 s, Coin Magnet 150 s,
+  Hairdryer 120 s, Snow Tornado 180 s.

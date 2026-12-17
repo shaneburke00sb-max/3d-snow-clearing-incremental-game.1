@@ -466,26 +466,41 @@
         continue;
       }
       // ---- steer along the route ----
-      let tx = wk.x + Math.sin(wk.heading), tz = wk.z + Math.cos(wk.heading), moving = false;
+      let tx = wk.x + Math.sin(wk.heading), tz = wk.z + Math.cos(wk.heading), moving = false, back = false;
+      const bd = SNOW.player.BLADE[tl.id];
       if (wk.path && wk.pi < wk.path.length) {
         const wp = wk.path[wk.pi], last = wk.pi === wk.path.length - 1;
         const dd = Math.hypot(wp.x - wk.x, wp.z - wk.z);
-        if (dd < (last ? 0.5 : 1.2)) {
-          wk.pi++;
-          // reached the snow: stay facing it a moment while the blade finishes it off
-          if (last && wk.mode === 'work') {
-            if (wk.hunt >= 0) wk.digT = 1.1;
-            else wk.holdT = snowyCell(cellOf(wp.x, wp.z)) ? 0.5 : 0;
+        // A patch of snow is cleared by the blade, which sits `bd` in front of the worker, so stop with the
+        // blade on it (not standing on it), step back if it's too close, and turn to face it on the spot.
+        // Like a shovel stroke: push until the blade has gone right over the patch; if it's under your feet,
+        // back up a step first (wk.backing keeps backing until there's room for a full stroke).
+        const work = last && wk.mode === 'work' && wk.hunt < 0;
+        const facing = dd > 0.01 ? (Math.sin(wk.heading) * (wp.x - wk.x) + Math.cos(wk.heading) * (wp.z - wk.z)) / dd : 1;
+        if (wk.seenPath !== wk.path) { wk.seenPath = wk.path; wk.backing = work && dd < bd + 0.3; }
+        if (work && wk.backing && dd < bd + 0.3) { back = true; moving = true; }
+        else if (wk.backing = false, dd < (work ? Math.max(0.3, bd - 0.5) : last ? 0.5 : 1.2)) {
+          if (!work || facing > 0.9) {
+            wk.pi++;
+            // reached the snow: stay facing it a moment while the blade finishes it off
+            if (last && wk.mode === 'work') {
+              if (wk.hunt >= 0) wk.digT = 1.1;
+              else wk.holdT = snowyCell(cellOf(wp.x, wp.z)) ? 0.5 : 0;
+            }
           }
         } else moving = true;
         tx = wp.x; tz = wp.z;
-      } else if (wk.goal >= 0) { tx = wk.goal % M + 0.5; tz = ((wk.goal / M) | 0) + 0.5; }
+      } else if (wk.goal >= 0) {
+        const gx = wk.goal % M + 0.5, gz = ((wk.goal / M) | 0) + 0.5;
+        if (Math.hypot(gx - wk.x, gz - wk.z) > 0.8) { tx = gx; tz = gz; }   // right on top of it: keep heading
+      }
       if (wk.holdT > 0) wk.holdT -= dt;
       const want = Math.atan2(tx - wk.x, tz - wk.z);
       let d = want - wk.heading;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      wk.heading += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (tl.kind === 'vehicle' ? 3 : 9));
+      const turn = Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (tl.kind === 'vehicle' ? 3 : 9));
+      wk.heading += turn; wk.spinAcc = (wk.spinAcc || 0) + Math.abs(turn);
       const hx = Math.sin(wk.heading), hz = Math.cos(wk.heading);
       // clear in front, like the player does (base machine stats, no upgrades)
       const fd = SNOW.player.BLADE[tl.id];
@@ -496,7 +511,8 @@
       const slow = 1 / (1 + S.stats.avgDepth / tl.push);
       const align = Math.max(0, hx * Math.sin(want) + hz * Math.cos(want));
       const hurry = (wk.mode === 'called' ? 1.6 : 1) * (crewM ? crewSpeed(wk) : 1);
-      const target = moving ? tl.speed * boost * slow * hurry * (tl.kind === 'vehicle' ? align : Math.max(0.2, align * align)) : 0;
+      const target = back ? -0.5 * tl.speed * boost
+        : moving ? tl.speed * boost * slow * hurry * (tl.kind === 'vehicle' ? align : Math.max(0.2, align * align)) : 0;
       wk.speed += (target - wk.speed) * Math.min(1, dt * 6);
       wk.x += hx * wk.speed * dt; wk.z += hz * wk.speed * dt;
       SNOW.terrain.resolve(wk.x, wk.z, radiusOf(tl), tmp);
@@ -505,10 +521,16 @@
       // stuck (pushed back by something)? avoid that spot for a while and plan again
       wk.stuckT += dt;
       if (wk.stuckT > 1.5) {
-        if (moving && Math.hypot(wk.x - wk.lastX, wk.z - wk.lastZ) < 0.3) {
+        const moved = Math.hypot(wk.x - wk.lastX, wk.z - wk.lastZ);
+        if (moving && moved < 0.3) {
           if (wk.goal >= 0) wk.block.set(wk.goal, clock + 20);
           wk.path = null; wk.planT = 0;
+        } else if (wk.spinAcc > 4.5 && moved < 1.2 && wk.mode === 'work') {
+          // going round in circles over a scrap of snow: leave that spot (and its neighbours) for a while
+          if (wk.goal >= 0) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) wk.block.set(wk.goal + a * M + b, clock + 30);
+          wk.path = null; wk.planT = 0; wk.holdT = 0;
         }
+        wk.spinAcc = 0;
         wk.lastX = wk.x; wk.lastZ = wk.z; wk.stuckT = 0;
         if (wk.block.size > 40) wk.block.forEach((v, k) => { if (v < clock) wk.block.delete(k); });
       }

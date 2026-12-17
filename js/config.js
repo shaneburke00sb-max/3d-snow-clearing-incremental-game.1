@@ -85,11 +85,11 @@ SNOW.CONFIG = {
   gadgets: [
     { id: 'horn',    name: 'Air Horn',          icon: '📯', price: 100,    cooldown: 8,  desc: 'HONK! The blast knocks the snow off everything around you' },
     { id: 'boots',   name: 'Rocket Boots',      icon: '🚀', price: 900,    cooldown: 25, time: 8,  desc: 'Zoom at 2.5× speed for 8 s, straight through deep snow' },
-    { id: 'flamer',  name: 'Flamethrower',      icon: '🔥', price: 4000,   cooldown: 30, time: 7,  desc: 'Hose 7 s of fire ahead of you and melt a long strip of snow' },
-    { id: 'bomb',    name: 'Snow Bomb',         icon: '💣', price: 25000,  cooldown: 20, desc: 'Lob a bomb ahead of you that blasts a crater in the snow' },
-    { id: 'magnet',  name: 'Coin Magnet',       icon: '🧲', price: 120000, cooldown: 90, time: 20, desc: 'Everything you clear pays double for 20 s' },
-    { id: 'dryer',   name: 'Giant Hairdryer',   icon: '💨', price: 600000, cooldown: 40, time: 10, desc: 'Melts a big circle all around you as you walk, for 10 s' },
-    { id: 'tornado', name: 'Snow Tornado',      icon: '🌪️', price: 5e6,    cooldown: 60, time: 15, desc: 'Summon a whirlwind that wanders nearby for 15 s, sucking up snow' }
+    { id: 'flamer',  name: 'Flamethrower',      icon: '🔥', price: 4000,   cooldown: 60, time: 7,  desc: 'Hose 7 s of fire ahead of you and melt a long strip of snow' },
+    { id: 'bomb',    name: 'Snow Bomb',         icon: '💣', price: 25000,  cooldown: 60, desc: 'Lob a bomb ahead of you that blasts a crater in the snow' },
+    { id: 'magnet',  name: 'Coin Magnet',       icon: '🧲', price: 120000, cooldown: 150, time: 20, desc: 'Everything you clear pays double for 20 s' },
+    { id: 'dryer',   name: 'Giant Hairdryer',   icon: '💨', price: 600000, cooldown: 120, time: 10, desc: 'Melts a big circle all around you as you walk, for 10 s' },
+    { id: 'tornado', name: 'Snow Tornado',      icon: '🌪️', price: 5e6,    cooldown: 180, time: 15, desc: 'Summon a whirlwind that wanders nearby for 15 s, sucking up snow' }
   ],
   // Combo: seconds of non-stop clearing needed for each level, and the multiplier on your own earnings.
   // After `grace` seconds without clearing, the built-up time drains `drain` times faster than it grew.
