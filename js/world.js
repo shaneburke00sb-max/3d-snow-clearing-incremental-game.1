@@ -466,7 +466,19 @@
     hotel: { far: true, keys: ['apt-i'], tint: [0xc9a0ff] },
     office: { far: true, keys: ['tower-a', 'tower-b', 'tower-e'], tint: [0x9cc8ff, 0x8fe0e8, 0xb8c4f0, 0x9ce8d8, 0xc0d0ff, 0x8fe8c0] },
     car: { keys: ['car-sedan', 'car-suv', 'car-hatchback-sports', 'car-taxi', 'car-van', 'car-police'] },
-    pine: { keys: ['pine-a', 'pine-b', 'pine-c'], metres: true }
+    pine: { keys: ['pine-a', 'pine-b', 'pine-c'], metres: true },
+    // designed in Blender (tools/blender/buildings.py -> js/buildings.js): already shaped to the unit prop box
+    hospital: { far: true, unit: true, keys: ['b-hospital'] }, station: { far: true, unit: true, keys: ['b-station'] },
+    platform: { far: true, unit: true, keys: ['b-platform'] }, firestation: { far: true, unit: true, keys: ['b-firestation'] },
+    police: { far: true, unit: true, keys: ['b-police'] }, school: { far: true, unit: true, keys: ['b-school'], tint: [0xd9825b, 0xe0a46a] },
+    church: { far: true, unit: true, keys: ['b-church'] }, library: { far: true, unit: true, keys: ['b-library'] },
+    hall: { far: true, unit: true, keys: ['b-hall'] }, cinema: { far: true, unit: true, keys: ['b-cinema'] },
+    market: { far: true, unit: true, keys: ['b-market'], tint: [0x3fae5a, 0xff5a4e, 0xff9e3c] }, kiosk: { far: true, unit: true, keys: ['b-kiosk'] },
+    gascanopy: { far: true, unit: true, keys: ['b-gascanopy'] }, garage: { far: true, unit: true, keys: ['b-garage'] },
+    barn: { far: true, unit: true, keys: ['b-barn'] }, silo: { far: true, unit: true, keys: ['b-silo'] },
+    watertower: { far: true, unit: true, keys: ['b-watertower'] }, fence: { far: true, unit: true, keys: ['b-fence'] },
+    lamp: { far: true, unit: true, keys: ['b-lamp'] },
+    freight: { far: true, unit: true, keys: ['b-freight'], tint: [0xe0603c, 0x3f8fe0, 0x5cc05a, 0xf0b62c, 0xa86ee0, 0xe04848, 0x2f6fd0, 0xf2c94c] }
   };
   const modelCache = {};
   function model(key) {
@@ -499,7 +511,7 @@
   world.model = model; world.kenMat = kenMat;
   function kenVariant(type, p) {
     const K = KEN[type], h = Math.abs(Math.floor(p.x * 7.13 + p.z * 3.71));
-    if (K.metres) return K.keys[h % K.keys.length];
+    if (K.metres || K.unit) return K.keys[h % K.keys.length];
     const want = p.w / p.d;
     const ranked = K.keys.slice().sort((a, b) => Math.abs(Math.log(model(a).d[0] / model(a).d[2] / want)) - Math.abs(Math.log(model(b).d[0] / model(b).d[2] / want)));
     return ranked[h % Math.min(4, ranked.length)];
@@ -552,7 +564,7 @@
           ps.forEach((p, i) => {
             const uniform = UNIFORM[p.type];
             e.set(0, uniform ? p.rot : (p.rot ? Math.PI / 2 : 0), 0); q.setFromEuler(e); v.set(p.x, 0, p.z);
-            if (K.metres) sc.set(p.w, p.h, p.d);
+            if (K.metres || K.unit) sc.set(p.w, p.h, p.d);
             else sc.set(p.w, md.d[1] * (p.w / md.d[0] + p.d / md.d[2]) / 2, p.d);
             m4.compose(v, q, sc); im.setMatrixAt(i, m4);
             if (K.tint) im.setColorAt(i, new THREE.Color(K.tint[p.tint % K.tint.length]));

@@ -402,3 +402,14 @@ Everything is in `js/config.js`:
 - Glowing faces (materials named `g_rrggbb`) render unlit; `c_rrggbb` materials are normal lit colours.
 - Perf (Pixel 5 emulation, CPU ×4): early 3.0 ms game / 63 draws / 91k tris; mid 6.2 ms / 152 / 187k; late 8.7 ms / 205 / 150k.
   Crew copies (`cloneModel`) are one merged mesh each: shovel 376 tris … truck 5.9k, titan 7k, flamethrower 12k.
+
+## Town buildings designed in Blender
+- `tools/blender/buildings.py` (shared helpers in `tools/blender/kit.py`) builds 20 models and saves
+  `tools/blender/buildings.blend`, baking `js/buildings.js` (added to `SNOW.MODELS` as `b-<type>`, ~560 KB, ~260 KB gzipped):
+  hospital, station, platform, fire station, police, school, church, library, town hall, cinema, supermarket, kiosk,
+  gas canopy, garage, barn, silo, water tower, freight wagon, fence, street lamp.
+- Each is modelled at its usual size in metres and squeezed into the unit prop box on export; world.js `KEN` entries
+  with `unit: true` scale them by the prop's w/h/d (lamps are true size). `t_` materials are recoloured per building
+  (school walls, supermarket awning, freight containers). All stay detailed at every zoom (`far: true`).
+- Re-run: `blender --background --python tools/blender/buildings.py`.
+- Perf (Pixel 5 emulation, CPU ×4): early 3.1 ms / 63 draws / 65k tris; mid 6.3 ms / 157 / 195k; late 8.0 ms / 201 / 156k.
