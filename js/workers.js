@@ -241,9 +241,39 @@
     }
     return false;
   }
+  // Where a crew member has been sent: null = follow you; else a test for "this cell is part of my job"
+  function jobArea(wk) {
+    const a = wk.member.assign;
+    if (!a) return null;
+    if (a.type === 'zone') {
+      if (!S.zoneOpen[a.zi]) { wk.member.assign = null; return null; }
+      return { label: C.zones[a.zi].name, inside: (x, z) => SNOW.terrain.zoneAt(x, z) === a.zi };
+    }
+    const c = SNOW.contracts && SNOW.contracts.get(a.id);
+    if (!c) { wk.member.assign = null; return null; }
+    return { label: c.name, inside: (x, z) => x >= c.x0 && x < c.x1 && z >= c.z0 && z < c.z1, cx: (c.x0 + c.x1) / 2, cz: (c.z0 + c.z1) / 2 };
+  }
+  // Nearest 4 m patch of snow that belongs to the job (scans the minimap blocks)
+  function findJobSnow(wk, job) {
+    const BN = S.BN, B = S.BT * C.tile, bl = S.blockLeft;
+    let best = -1, bd = 1e18;
+    for (let j = 0; j < BN; j++) for (let i = 0; i < BN; i++) {
+      const k = j * BN + i;
+      if (bl[k] < 60) continue;
+      const x = (i + 0.5) * B, z = (j + 0.5) * B;
+      const d = (x - wk.x) ** 2 + (z - wk.z) ** 2;
+      if (d >= bd || !job.inside(x, z)) continue;
+      if (list.some(o => o !== wk && o.target && Math.abs(o.target.x - x) < 6 && Math.abs(o.target.z - z) < 6)) continue;
+      bd = d; best = k;
+    }
+    if (best < 0) return null;
+    return { x: (best % BN + 0.5) * B, z: (((best / BN) | 0) + 0.5) * B };
+  }
   function planWork(wk, now) {
     const tl = wk.tool, need = needOf(tl), fd = SNOW.player.BLADE[tl.id];
     wk.planT = 2.5; wk.holdT = 0;
+    const job = jobArea(wk);
+    if (job) { planJob(wk, now, job); return; }
     // 1. keep sweeping straight ahead while there's snow in front (tidy rows)
     const hx = Math.sin(wk.heading), hz = Math.cos(wk.heading);
     const ax = wk.x + hx * (fd + 1.2), az = wk.z + hz * (fd + 1.2), ai = cellOf(ax, az);
@@ -269,6 +299,51 @@
     if (Math.hypot(wk.x - SNOW.player.pos.x, wk.z - SNOW.player.pos.z) > 10) wk.mode = 'called';
     else wk.planT = 3; // stand by
   }
+  // Working a district or a contract on their own: clear the job's snow nearest to them; when there's none
+  // within reach, travel (on foot, or by truck when it's far) to the nearest snow that's left in the job
+  function planJob(wk, now, job) {
+    const tl = wk.tool, need = needOf(tl), fd = SNOW.player.BLADE[tl.id];
+    const ok = (i, x, z) => job.inside(x + 0.5, z + 0.5) && snowyCell(i) && !taken(wk, i) && !(wk.block.get(i) > now);
+    const hx = Math.sin(wk.heading), hz = Math.cos(wk.heading);
+    const ax = wk.x + hx * (fd + 1.2), az = wk.z + hz * (fd + 1.2), ai = cellOf(ax, az);
+    if (wk.path && job.inside(ax, az) && snowyCell(ai) && nav[ai] >= need && lineClear(wk.x, wk.z, ax, az, need) && !taken(wk, ai)) {
+      wk.path = [{ x: ax, z: az }]; wk.pi = 0; wk.goal = ai; return;
+    }
+    if (job.inside(wk.x, wk.z) || (wk.target && Math.hypot(wk.target.x - wk.x, wk.target.z - wk.z) < 30)) {
+      for (const R of [24, 60]) {
+        const g = bfs(wk.x, wk.z, wk.x, wk.z, R, need, ok);
+        if (g >= 0) {
+          wk.path = routeTo(g, wk.x, wk.z, need); wk.pi = 0;
+          const last = wk.path[wk.path.length - 1]; wk.goal = cellOf(last.x, last.z); wk.target = null;
+          return;
+        }
+      }
+    }
+    const tgt = findJobSnow(wk, job);
+    wk.path = null; wk.goal = -1;
+    if (!tgt) {                                   // the job is done: back to following you
+      SNOW.ui.toast('👷 ' + wk.member.name + ' finished ' + job.label + ' and is coming back to you');
+      wk.member.assign = null; wk.mode = 'called'; wk.target = null;
+      return;
+    }
+    wk.target = tgt;
+    const d = Math.hypot(tgt.x - wk.x, tgt.z - wk.z);
+    if (d > 85) { startRide(wk, tgt.x, tgt.z); return; }
+    const R = Math.min(MAXR, Math.ceil(d / 2) + 16);
+    const g = bfs(wk.x, wk.z, (wk.x + tgt.x) / 2, (wk.z + tgt.z) / 2, R, need, (i, x, z) => (x + 0.5 - tgt.x) ** 2 + (z + 0.5 - tgt.z) ** 2 < 30);
+    if (g < 0) { startRide(wk, tgt.x, tgt.z); return; }
+    wk.path = routeTo(g, wk.x, wk.z, need); wk.pi = 0; wk.planT = 4;
+  }
+  // Send a crew member somewhere: null (follow you), { type: 'zone', zi } or { type: 'contract', id }
+  function assign(member, a) {
+    member.assign = a || null;
+    const wk = list.find(w => w.member === member);
+    if (!wk) return;
+    wk.target = null; wk.path = null; wk.planT = 0;
+    if (wk.mode === 'riding') return;
+    wk.mode = a ? 'work' : 'called';
+  }
+
   // Treasure hunters: walk to the nearest buried treasure within HUNT_R of you and dig it up
   const HUNT_R = 70;
   function planHunt(wk, now) {
@@ -300,7 +375,7 @@
     wk.hunt = -1; wk.planT = 0;
     if (!t || t.found) return;
     const earned = S.clearFootprint('circle', t.x, t.z, 0, 1, 1.8, 1.8, 50, puff);
-    if (earned > 0) { SNOW.earnQuiet(earned); wk.earned += earned; }
+    if (earned > 0) { SNOW.earnQuiet(earned, t.x, t.z, wk.member); wk.earned += earned; }
     for (let k = 0; k < 16; k++) W.spawn(t.x, 0.5, t.z, (Math.random() - 0.5) * 4, 3 + Math.random() * 4, (Math.random() - 0.5) * 4, 0.8, 16, 1);
   }
 
@@ -315,21 +390,31 @@
     wk.path = routeTo(g, wk.x, wk.z, need); wk.pi = 0;
   }
   // Too far to walk (or no way through): hop in the company truck and turn up beside you a moment later
-  function startRide(wk) {
+  function startRide(wk, x, z) {
     wk.mode = 'riding'; wk.rideT = 2 + Math.random() * 1.5; wk.path = null; wk.goal = -1;
+    wk.rideTo = x == null ? null : { x, z };
+    if (wk.rideTo && SNOW.facilities && SNOW.facilities.branchAt(SNOW.terrain.zoneAt(x, z))) wk.rideT = 0.8; // a branch nearby: quick
     for (let k = 0; k < 10; k++) W.spawn(wk.x, wk.y + 0.6, wk.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.7, 20, 1);
     wk.root.visible = false;
   }
   function callAll() {
     let n = 0;
     list.forEach(wk => {
-      if (wk.mode === 'riding') { n++; return; }
+      wk.member.assign = null; wk.target = null;
+      if (wk.mode === 'riding') { wk.rideTo = null; n++; return; }
       wk.mode = 'called'; wk.path = null; wk.planT = 0; n++;
     });
     return n;
   }
 
   const HOME_R = 30;
+  // Break Room, Smart Routes research and a branch office in their district make crew move faster
+  function crewSpeed(wk) {
+    const R = SNOW.research, Fa = SNOW.facilities;
+    let m = (Fa && Fa.has('breakroom') ? 1.15 : 1) * (1 + (R ? R.level('routes') * 0.08 : 0));
+    if (wk.member.assign && Fa && Fa.branchAt(SNOW.terrain.zoneAt(wk.x, wk.z))) m *= 1.15;
+    return m;
+  }
   function puff(x, y, z) {
     if (Math.random() < 0.4) W.spawn(x, y + 0.1, z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.6, 18, 1);
   }
@@ -351,8 +436,9 @@
       if (wk.mode === 'riding') {
         wk.rideT -= dt;
         if (wk.rideT <= 0) {
-          placeNear(wk, p.x, p.z, 4 + Math.random() * 3);
-          wk.root.visible = true; wk.mode = 'work'; wk.path = null; wk.planT = 0; wk.speed = 0; wk.homeX = p.x; wk.homeZ = p.z;
+          const to = wk.rideTo || p;
+          placeNear(wk, to.x, to.z, wk.rideTo ? 2 : 4 + Math.random() * 3);
+          wk.root.visible = true; wk.mode = 'work'; wk.path = null; wk.planT = 0; wk.speed = 0; wk.homeX = to.x; wk.homeZ = to.z; wk.rideTo = null;
           for (let k = 0; k < 10; k++) W.spawn(wk.x, 0.6, wk.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.7, 20, 1);
         }
         continue;
@@ -375,6 +461,10 @@
         if (((done && wk.holdT <= 0) || wk.planT <= 0) && plans < 2) { plans++; (wk.member.role === 'hunter' ? planHunt : planWork)(wk, clock); }
       }
       if (wk.mode === 'riding') continue;
+      if (SNOW.finance.strike && wk.member.role === 'crew') {      // not paid: they down tools
+        wk.speed = 0; if (wk.legL) { wk.legL.rotation.x = wk.legR.rotation.x = 0; wk.armL.rotation.x = wk.armR.rotation.x = 0.2; }
+        continue;
+      }
       // ---- steer along the route ----
       let tx = wk.x + Math.sin(wk.heading), tz = wk.z + Math.cos(wk.heading), moving = false;
       if (wk.path && wk.pi < wk.path.length) {
@@ -399,12 +489,13 @@
       const hx = Math.sin(wk.heading), hz = Math.cos(wk.heading);
       // clear in front, like the player does (base machine stats, no upgrades)
       const fd = SNOW.player.BLADE[tl.id];
-      const boost = wk.member.role === 'crew' ? fore * C.staff.crewSkill : 1;
+      const crewM = wk.member.role === 'crew';
+      const boost = crewM ? fore * SNOW.finance.crewSkill() : 1;
       const earned = S.clearFootprint('rect', wk.x + hx * fd, wk.z + hz * fd, hx, hz, tl.width, tl.length, tl.power * boost * dt, puff);
-      if (earned > 0) { SNOW.earnQuiet(earned); wk.earned += earned; }
+      if (earned > 0) { SNOW.earnQuiet(earned, wk.x, wk.z, wk.member); wk.earned += earned; }
       const slow = 1 / (1 + S.stats.avgDepth / tl.push);
       const align = Math.max(0, hx * Math.sin(want) + hz * Math.cos(want));
-      const hurry = wk.mode === 'called' ? 1.6 : 1;
+      const hurry = (wk.mode === 'called' ? 1.6 : 1) * (crewM ? crewSpeed(wk) : 1);
       const target = moving ? tl.speed * boost * slow * hurry * (tl.kind === 'vehicle' ? align : Math.max(0.2, align * align)) : 0;
       wk.speed += (target - wk.speed) * Math.min(1, dt * 6);
       wk.x += hx * wk.speed * dt; wk.z += hz * wk.speed * dt;
@@ -447,5 +538,5 @@
     }
   }
 
-  SNOW.workers = { sync, update, callAll, buildNav, resetNav: () => { nav = null; list.forEach(w => { w.path = null; w.planT = 0; }); }, get list() { return list; }, get nav() { return nav; } };
+  SNOW.workers = { sync, update, callAll, buildNav, assign, resetNav: () => { nav = null; list.forEach(w => { w.path = null; w.planT = 0; }); }, get list() { return list; }, get nav() { return nav; } };
 })();

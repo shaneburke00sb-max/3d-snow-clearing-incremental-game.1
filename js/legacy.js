@@ -73,7 +73,7 @@
     { id: 'truck',   icon: '🚛', name: 'Big Rig',          desc: 'Buy the Plow Truck',           prog: () => state.owned.truck ? 1 : 0 },
     { id: 'flame',   icon: '🔥', name: 'Inferno',          desc: 'Buy the Inferno Flamethrower Truck', prog: () => state.owned.flame ? 1 : 0 },
     { id: 'town',    icon: '🏙️', name: 'Town Contractor',  desc: 'Win the Town Square contract',  prog: () => (state.open || 0) >= 4 ? 1 : 0 },
-    { id: 'glacier', icon: '🧊', name: 'Edge of the World', desc: 'Win the Glacier Fields contract', prog: () => (state.open || 0) >= C.zones.length ? 1 : 0 },
+    { id: 'glacier', icon: '🧊', name: 'Across the River', desc: 'Win the Westbrook Village contract', prog: () => (state.open || 0) >= C.zones.length ? 1 : 0 },
     { id: 'yeti',    icon: '🦍', name: 'Yeti Wrangler',    desc: 'Catch the yeti 3 times',       prog: () => L.stats.yetis / 3, hat: 'white' },
     { id: 'balls',   icon: '⚪', name: 'Snowball Smasher', desc: 'Smash 25 giant snowballs',     prog: () => L.stats.snowballs / 25 },
     { id: 'golden',  icon: '🌟', name: 'Gold Rush',        desc: 'Clear golden snow in 5 events', prog: () => L.stats.golden / 5 },
@@ -120,7 +120,7 @@
     if (!D.done || D.claimed) return 0;
     D.claimed = true;
     const r = dailyReward();
-    state.money += r; state.totalEarned += r;
+    state.money += r; state.totalEarned += r; SNOW.finance.income('bonus', r);
     L.tokens += 2; L.tokensTotal += 2;
     count('dailies');
     persist();

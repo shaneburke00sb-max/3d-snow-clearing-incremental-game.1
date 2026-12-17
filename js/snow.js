@@ -53,8 +53,7 @@
       }
     });
     // The depot's block starts plowed
-    const L = T.DEPOT.block;
-    forTilesInRect(L.x0, L.z0, L.x1 - 0.01, L.z1 - 0.01, i => { depth[i] = 0; });
+    [T.DEPOT.block, T.CAMPUS].forEach(L => forTilesInRect(L.x0, L.z0, L.x1 - 0.01, L.z1 - 0.01, i => { depth[i] = 0; }));
     // Initial totals (the goal never changes)
     zoneTotal.fill(0);
     totalBytes = 0; tilesTotal = 0;
@@ -354,13 +353,18 @@
     for (let r = 0; r < CT; r++) out.set(depth.subarray((cz0 + r) * G + cx0, (cz0 + r) * G + cx0 + CT), r * CT);
     return out;
   }
-  function setChunk(ci, data) {
+  // fromZone: tiles in this district or later keep their fresh snow (used when those districts were rebuilt)
+  function setChunk(ci, data, fromZone) {
     if (!data || data.length !== CT * CT) return;
     const cx0 = (ci % NC) * CT, cz0 = ((ci / NC) | 0) * CT;
+    const fz = fromZone == null ? 99 : fromZone;
     // never more snow than the generated world has (keeps old saves valid if a building moved in)
     for (let r = 0; r < CT; r++) {
       const o = (cz0 + r) * G + cx0;
-      for (let c = 0; c < CT; c++) { const v = data[r * CT + c]; if (v < depth[o + c]) depth[o + c] = v; }
+      for (let c = 0; c < CT; c++) {
+        if (fz < 99 && tileZone(cx0 + c, cz0 + r) >= fz) { saveDirty.add(ci); continue; }
+        const v = data[r * CT + c]; if (v < depth[o + c]) depth[o + c] = v;
+      }
     }
   }
 

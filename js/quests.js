@@ -17,12 +17,15 @@
     dana:    { name: 'Coach Dana',           face: '🏒', color: '#ffb36b' },
     rosa:    { name: 'Rosa the Baker',       face: '🥐', color: '#ffd25e' },
     ike:     { name: 'Stationmaster Ike',    face: '🚂', color: '#e07a5a' },
-    lu:      { name: 'Captain Lu',           face: '✈️', color: '#6fc3ff' },
-    aurora:  { name: 'Dr. Aurora Vale',      face: '🔬', color: '#9be0ff' },
+    lu:      { name: 'Ms. Lu (Grand Aurora Hotel)', face: '🏨', color: '#6fc3ff' },
+    aurora:  { name: 'Farmer Aurora',        face: '🧑‍🌾', color: '#9be0ff' },
+    nurse:   { name: 'Nurse Bea (St. Brigid\'s)', face: '🩺', color: '#ff9eb5' },
+    chief:   { name: 'Fire Chief Ortiz',     face: '🚒', color: '#ff6b5a' },
+    vicar:   { name: 'Reverend June',        face: '⛪', color: '#d9c7ff' },
     gus:     { name: 'Uncle Gus the Inventor', face: '🧓', color: '#ffb0d0' }
   };
   // who asks for help in each zone
-  const ZONE_PEOPLE = [['mom', 'theo'], ['mabel', 'theo'], ['dana'], ['rosa'], ['ike'], ['lu'], ['aurora']];
+  const ZONE_PEOPLE = [['mom', 'theo'], ['mabel', 'theo'], ['dana'], ['rosa'], ['ike', 'nurse', 'chief'], ['lu', 'rosa'], ['aurora', 'vicar']];
 
   const ASKS = {
     house:   ['Could you clear around my house? I can\'t even find my front door!', 'My front walk is buried again. Help a neighbour out?', 'The mail carrier gave up on my house. Could you dig it out?'],
@@ -37,10 +40,28 @@
     hangar:  ['We can\'t open the hangar doors. Clear the snow around the hangar?'],
     tower:   ['The control tower staff are stuck inside. Clear around the tower?'],
     rock:    ['There\'s a big boulder buried out here. We need it marked for the snowcats. Clear around it?'],
-    icespike:['Those ice spikes are fascinating. Clear around them so I can take samples?']
+    icespike:['Those ice spikes are fascinating. Clear around them so I can take samples?'],
+    station: ['The 8:15 can\'t board anyone until the station is dug out. Clear around it?'],
+    hospital:['Ambulances can\'t get to the doors! Please clear around the hospital.', 'Our night shift can\'t get in. Clear around the hospital, please!'],
+    firestation: ['The fire engines are snowed in! Clear in front of the station, quick!'],
+    police:  ['Our patrol cars are stuck. Clear around the station?'],
+    kiosk:   ['Nobody can reach the pumps. Clear around the gas station?'],
+    apartment: ['Forty families live in this building and none of us can get out. Help?'],
+    office:  ['Our staff can\'t get into the tower. Clear the entrance for us?'],
+    hotel:   ['Guests are checking in and the doors are buried! Clear around the hotel?'],
+    market:  ['Shoppers can\'t reach the doors. Clear around the store?', 'The delivery trucks can\'t unload. Clear around the store?'],
+    cinema:  ['Opening night and the cinema is buried. Clear around it?'],
+    school:  ['School opens tomorrow. Can you clear around it so the kids can get in?'],
+    church:  ['The wedding is this afternoon! Clear around the church, please?'],
+    library: ['The library is buried and my books are overdue. Clear around it?'],
+    hall:    ['The village meeting is tonight. Clear around the hall?'],
+    barn:    ['My cows are stuck in the barn! Clear around it?'],
+    watertower: ['The engineers need to reach the water tower. Clear around it?']
   };
   const THANKS = ['Thank you so much! Here\'s a little something.', 'You\'re a lifesaver!', 'Amazing work. Take this!', 'Wow, that was fast!', 'The whole town is talking about you!', 'Perfect. Here\'s your reward!'];
-  const LANDMARK = { house: 'house', garage: 'garage', shop: 'shop', car: 'car', pine: 'pine tree', deadtree: 'old tree', freight: 'freight car', shed: 'shed', plane: 'plane', hangar: 'hangar', tower: 'control tower', rock: 'boulder', icespike: 'ice spikes' };
+  const LANDMARK = { house: 'house', garage: 'garage', shop: 'shop', car: 'car', pine: 'pine tree', deadtree: 'old tree', freight: 'train car', shed: 'shed', plane: 'plane', hangar: 'hangar', tower: 'control tower', rock: 'boulder', icespike: 'ice spikes',
+    station: 'train station', hospital: 'hospital', firestation: 'fire station', police: 'police station', kiosk: 'gas station', apartment: 'apartments', office: 'office tower', hotel: 'hotel',
+    market: 'store', cinema: 'cinema', school: 'school', church: 'church', library: 'library', hall: 'village hall', barn: 'barn', watertower: 'water tower' };
 
   const pick = a => a[(Math.random() * a.length) | 0];
   const q = () => state.quests;
@@ -172,9 +193,9 @@
       null, null,
       'Snow Day Co., the town has noticed you! Clear ' + Math.round(P.at * 100) + '% of Maple Street and I\'ll sign a contract for Frozen Park. The pay is much better out there.',
       'Frozen Park is looking wonderful. Get it ' + Math.round(P.at * 100) + '% cleared and the council will commission you for Town Square, shops and all!',
-      'The shopkeepers love you! Clear ' + Math.round(P.at * 100) + '% of Town Square and the Rail Yard contract is yours.',
-      'The trains are moving again! Clear ' + Math.round(P.at * 100) + '% of the Rail Yard and I\'ll get you clearance for the Airport.',
-      'Flights are landing again! Clear ' + Math.round(P.at * 100) + '% of the Airport and I\'ll hand you the biggest contract of all: The Glacier Fields.'
+      'The shopkeepers love you! Clear ' + Math.round(P.at * 100) + '% of Town Square and the Station Hill contract is yours: the station, the hospital, the lot.',
+      'Trains are running and the ambulances are moving! Clear ' + Math.round(P.at * 100) + '% of Station Hill and I\'ll get you the contract for Uptown.',
+      'Uptown is open for business again! Clear ' + Math.round(P.at * 100) + '% of it and I\'ll hand you the biggest contract of all: Westbrook Village, across the river.'
     ];
     return { type: 'permit', zone: prev, next, target: P.at, from: 'mayor', text: lines[next] || ('Clear ' + Math.round(P.at * 100) + '% of ' + C.zones[prev].name + ' to earn the contract for ' + C.zones[next].name + '.'),
       reward: Math.round(S.zoneValue(prev) * P.bonus) };
@@ -257,6 +278,7 @@
     SNOW.audio.reward();
     state.money += o.reward;
     state.totalEarned += o.reward;
+    SNOW.finance.income('jobs', o.reward);
     const Q = q();
     Q.active.splice(Q.active.indexOf(o), 1);
     Q.done++;
@@ -276,7 +298,7 @@
   const pinMat = new THREE.MeshBasicMaterial({ color: 0xffc93c });
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.75, depthTest: false });
   const markers = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const g = new THREE.Group();
     const pin = new THREE.Group();
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), pinMat);
@@ -298,15 +320,15 @@
   }
   const arrowsEl = $('quest-arrows');
   const arrows = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const a = document.createElement('div'); a.className = 'qarrow'; a.innerHTML = '<i></i><span></span>';
     arrowsEl.appendChild(a); arrows.push(a);
   }
   const scr = { x: 0, y: 0 }, v3 = new THREE.Vector3();
   function updateMarkers(t) {
-    const areas = q().active.filter(o => o.type === 'area' && !o.done);
+    const areas = q().active.filter(o => o.type === 'area' && !o.done).slice(0, 3).concat(SNOW.contracts ? SNOW.contracts.markerAreas().slice(0, 2) : []);
     const Wd = window.innerWidth, Hd = window.innerHeight;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const m = markers[i], a = areas[i], ar = arrows[i];
       if (!a) { m.g.visible = false; ar.style.display = 'none'; continue; }
       m.g.visible = true;
@@ -341,7 +363,7 @@
       ar.style.display = 'flex';
       ar.style.left = (cx + dx * k) + 'px'; ar.style.top = (cy + dy * k) + 'px';
       ar.firstChild.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
-      ar.lastChild.textContent = PEOPLE[a.from].face;
+      ar.lastChild.textContent = a.face || PEOPLE[a.from].face;
     }
   }
 

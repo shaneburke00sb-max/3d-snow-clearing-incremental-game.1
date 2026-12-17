@@ -49,12 +49,28 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
 - Townspeople send you **messages** (💬) asking for help: dig out a house, a car, a plane… Finish the job and
   claim the reward. A gold pin shows where to go.
 - The town is split into 7 districts with clear borders: your fenced Yard sits inside Maple Street, which sits in
-  Frozen Park. Main Street divides the park from Town Square, a highway separates the Airport, a railway marks the
-  Rail Yard, and a frozen river cuts off The Glacier Fields. Striped marker poles stand along every border.
+  Frozen Park. Main Street divides the park from Town Square, a highway separates **Uptown** (offices, apartments,
+  a hotel, a mall and a cinema), a railway marks **Station Hill** (the train station, St. Brigid's Hospital, fire
+  and police stations, a school, a supermarket) and a frozen river cuts off **Westbrook Village** (churches, a
+  school, a library, the village hall, farms). Striped marker poles stand along every border.
   Snow is deeper but worth far more in the later districts.
 - You start with your Yard and Maple Street. Every other district is closed off with red-and-white barricades
   until **Mayor Frostwick** gives you its contract: clear 60% of the newest district and his message lets you
   accept the next one (with a signing bonus). Closed districts are greyed out with a 🔒 on the map.
+- **Run the company** (tap the 🏢 rank under your money):
+  - **Money:** income, costs and profit per minute; where money comes from (you, crew, contracts, bonuses) and
+    which districts pay best.
+  - **Costs:** crew are paid wages while the game runs (more on bigger machines and in richer districts), and
+    motor machines (Snow Blower and up) burn fuel and wear out. Fill up at any ⛽ gas station or the depot,
+    repair at the depot, or call the 🚐 service van anywhere for double the price.
+  - **Contracts:** clients (from a row of shops up to the hospital and the station) offer paid jobs with a
+    deadline. Pick a rush job, a standard job or a big job. Finish in time for the pay and more ⭐ reputation;
+    miss it and your reputation drops. More stars mean better pay and more important clients.
+  - **Crew:** send each crew member to follow you, work a district on their own, or work one of your contracts.
+  - **Campus:** build facilities on the lot next to the depot (Repair Garage, Fuel Depot, Break Room, Training
+    Yard, Contracts Office, Marketing Agency, R&D Lab, Salt Barn). There are more facilities than plots, so
+    you have to choose. Open branch offices next to the gas stations in the bigger districts.
+  - **Research:** with an R&D Lab, research long-term upgrades for your machines, crew and business.
 - Click the minimap to see the whole town (zoom with ＋/－, the mouse wheel or a pinch; drag to move around), each district's name and progress, and gold pins for job locations.
 - Progress saves automatically in your browser. To start over, open the ☰ menu and choose **Reset save**.
 - If the game feels slow, open the ☰ menu and set **Graphics** to **Low** or **Fast** (turns shadows down or off).

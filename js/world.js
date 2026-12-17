@@ -137,6 +137,17 @@
   // unit box sitting on y=0 scaled and placed: centre (x, y0 + h/2, z); rbx = same with rounded edges
   const bx = (w, h, d, x, y0, z, c, ry) => ({ geo: BOX, m: mtx(x, y0 + h / 2, z, w, h, d, ry), c });
   const rbx = (w, h, d, x, y0, z, c, ry) => ({ geo: RBOX, m: mtx(x, y0 + h / 2, z, w, h, d, ry), c });
+  // Gable roof: a unit triangular prism, ridge along x, base 1 x 1 at y = 0, peak at y = 1
+  const PRISM = (() => {
+    const v = [-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 1, 0, -0.5, 0, 0.5, 0.5, 1, 0, -0.5, 1, 0,
+      0.5, 0, -0.5, -0.5, 0, -0.5, -0.5, 1, 0, 0.5, 0, -0.5, -0.5, 1, 0, 0.5, 1, 0,
+      0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 1, 0, -0.5, 0, -0.5, -0.5, 0, 0.5, -0.5, 1, 0];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  })();
+  const roof = (w, h, d, x, y0, z, c, ry) => ({ geo: PRISM, m: mtx(x, y0, z, w, h, d, ry), c });
 
   world.merge = merge; world.mtx = mtx; world.bx = bx; world.rbx = rbx; world.mat = mat; world.box = box; world.roundBox = roundBox;
 
@@ -205,7 +216,7 @@
         rbx(0.2, 0.34, 1.06, 0.3, 0, 0, 0x2a2f3a), rbx(0.2, 0.34, 1.06, -0.3, 0, 0, 0x2a2f3a)] }
     ],
     freight: () => [
-      { parts: [rbx(1, 0.8, 1, 0, 0.2, 0, 0xffffff)], tint: [0xe0603c, 0x3f8fe0, 0x5cc05a, 0xf0b62c, 0xa86ee0, 0xe04848] },
+      { parts: [rbx(1, 0.8, 1, 0, 0.2, 0, 0xffffff)], tint: [0xe0603c, 0x3f8fe0, 0x5cc05a, 0xf0b62c, 0xa86ee0, 0xe04848, 0x2f6fd0, 0xf2c94c] },
       { parts: [rbx(1.02, 0.1, 1.02, 0, 0.96, 0, SNOWC), rbx(0.9, 0.22, 0.8, 0, 0, 0, 0x2a2f3a)] }
     ],
     shed: () => [
@@ -265,11 +276,152 @@
       rbx(0.25, 6.2, 0.25, 0, 0, 0, 0x5b6b86), rbx(0.18, 0.18, 1.6, 0, 6.0, 0.7, 0x5b6b86),
       rbx(0.6, 0.3, 0.8, 0, 5.75, 1.45, 0x3d4a5e), rbx(0.45, 0.1, 0.6, 0, 5.68, 1.45, 0xfff1a8),
       rbx(0.32, 0.12, 0.32, 0, 6.2, 0, SNOWC), rbx(0.62, 0.1, 0.82, 0, 6.05, 1.45, SNOWC)] }],
+    // ---------- town buildings (unit box: x/z from -0.5 to 0.5, y from 0 to 1; front faces +z) ----------
+    station: () => [{ parts: (() => {
+      const p = [rbx(1, 0.55, 1, 0, 0, 0, 0xe8c99a), rbx(1.04, 0.06, 1.08, 0, 0.55, 0, 0x8a4b2e),
+        roof(1.02, 0.28, 1.06, 0, 0.6, 0, 0x9a5236), roof(0.98, 0.27, 0.98, 0, 0.62, 0, SNOWC),
+        rbx(0.16, 1.0, 0.36, 0, 0, 0, 0xd9a86c), rbx(0.18, 0.05, 0.38, 0, 0.98, 0, SNOWC),
+        { geo: new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14), m: mtx(0, 0.84, 0.19, 1, 1, 1, 0, Math.PI / 2), c: 0xffffff },
+        rbx(0.12, 0.3, 0.03, 0, 0, 0.5, 0x6b3a22), rbx(0.6, 0.06, 0.03, 0, 0.36, 0.5, 0xd0453a)];
+      [-0.38, -0.25, 0.25, 0.38].forEach(x => p.push(rbx(0.07, 0.2, 0.03, x, 0.12, 0.5, 0x8fd8ff)));
+      return p;
+    })() }],
+    platform: () => [{ parts: (() => {
+      const p = [rbx(1, 0.2, 1, 0, 0, 0, 0xc4cad6), bx(1, 0.02, 0.12, 0, 0.2, 0.42, 0xffd43a)];
+      for (let i = 0; i < 6; i++) p.push(bx(0.008, 0.72, 0.06, -0.42 + i * 0.168, 0.2, -0.15, 0x3d5a80));
+      p.push(bx(1, 0.05, 1.1, 0, 0.92, -0.1, 0x3d5a80), bx(1, 0.04, 1.1, 0, 0.97, -0.1, SNOWC));
+      return p;
+    })() }],
+    hospital: () => [{ parts: (() => {
+      const p = [rbx(1, 0.55, 0.8, 0, 0, -0.05, 0xe9eef5), rbx(0.42, 1, 0.62, 0, 0, -0.08, 0xf6f8fc),
+        rbx(1.02, 0.03, 0.82, 0, 0.55, -0.05, SNOWC), rbx(0.44, 0.03, 0.64, 0, 0.98, -0.08, SNOWC),
+        { geo: new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), m: mtx(0, 1.0, -0.08, 1, 1, 0.9), c: 0xff5a5a },
+        bx(0.03, 0.02, 0.15, -0.05, 1.01, -0.08, 0xffffff), bx(0.03, 0.02, 0.15, 0.05, 1.01, -0.08, 0xffffff), bx(0.1, 0.02, 0.03, 0, 1.01, -0.08, 0xffffff),
+        bx(0.09, 0.03, 0.03, 0, 0.82, 0.235, 0xff3b3b), bx(0.03, 0.09, 0.03, 0, 0.79, 0.235, 0xff3b3b),
+        rbx(0.3, 0.12, 0.16, 0, 0, 0.43, 0xff5a5a), rbx(0.32, 0.03, 0.18, 0, 0.12, 0.43, SNOWC), rbx(0.16, 0.1, 0.02, 0, 0, 0.35, 0x8fd8ff)];
+      for (let r = 0; r < 3; r++) [-1, 1].forEach(sd => p.push(bx(0.26, 0.05, 0.01, sd * 0.36, 0.1 + r * 0.15, 0.355, 0x7cc8f2)));
+      for (let r = 0; r < 5; r++) p.push(bx(0.36, 0.05, 0.01, 0, 0.6 + r * 0.075, 0.225, 0x7cc8f2));
+      return p;
+    })() }],
+    firestation: () => [{ parts: (() => {
+      const p = [rbx(1, 0.75, 1, 0, 0, 0, 0xd8453a), rbx(1.03, 0.06, 1.03, 0, 0.75, 0, SNOWC),
+        rbx(0.2, 1, 0.3, 0.38, 0, -0.3, 0xb83a30), rbx(0.22, 0.05, 0.32, 0.38, 0.98, -0.3, SNOWC),
+        bx(0.9, 0.07, 0.01, -0.05, 0.6, 0.505, 0xffffff)];
+      [-0.32, -0.05, 0.22].forEach(x => { p.push(rbx(0.22, 0.5, 0.03, x, 0, 0.5, 0xf2f2f2)); for (let r = 0; r < 3; r++) p.push(bx(0.2, 0.012, 0.01, x, 0.12 + r * 0.13, 0.52, 0xb0b8c4)); });
+      return p;
+    })() }],
+    police: () => [{ parts: [
+      rbx(1, 0.45, 1, 0, 0, 0, 0x3d5a8c), rbx(1, 0.35, 1, 0, 0.45, 0, 0xe9eef5), rbx(1.03, 0.05, 1.03, 0, 0.8, 0, SNOWC),
+      bx(0.8, 0.07, 0.01, 0, 0.62, 0.505, 0x7cc8f2), bx(0.6, 0.1, 0.01, 0, 0.2, 0.505, 0x7cc8f2),
+      rbx(0.2, 0.3, 0.03, 0, 0, 0.5, 0x22324f), rbx(0.12, 0.06, 0.12, 0, 0.85, 0, 0x2f80ff),
+      bx(0.02, 0.9, 0.02, 0.42, 0, 0.55, 0xdddddd), bx(0.12, 0.08, 0.005, 0.48, 0.8, 0.55, 0x2f80ff)] }],
+    gascanopy: () => [{ parts: (() => {
+      const p = [bx(1, 0.1, 1, 0, 0.88, 0, 0xffffff), bx(1.01, 0.06, 1.01, 0, 0.88, 0, 0xff4b3b), bx(1, 0.03, 1, 0, 0.98, 0, SNOWC)];
+      [[-0.3, 0], [0.3, 0]].forEach(([x, z]) => {
+        p.push(bx(0.04, 0.88, 0.08, x, 0, z, 0xdddddd), rbx(0.1, 0.12, 0.25, x, 0, z, 0xbfc6d4));
+        p.push(rbx(0.06, 0.3, 0.1, x - 0.06, 0.02, z, 0xff4b3b), rbx(0.06, 0.3, 0.1, x + 0.06, 0.02, z, 0x2f80ff));
+      });
+      return p;
+    })() }],
+    kiosk: () => [{ parts: [rbx(1, 1, 1, 0, 0, 0, 0xf2efe8), rbx(1.04, 0.1, 1.04, 0, 0.92, 0, SNOWC), bx(1.02, 0.14, 1.02, 0, 0.76, 0, 0xff4b3b),
+      bx(0.6, 0.45, 0.01, -0.1, 0.12, 0.505, 0x8fd8ff), rbx(0.16, 0.6, 0.03, 0.33, 0, 0.5, 0x5b6b86)] }],
+    apartment: () => [
+      { parts: [rbx(1, 1, 1, 0, 0, 0, 0xffffff)], tint: [0xe8b48a, 0xb8c7d9, 0xd99a7a, 0xf0dca0, 0xa9c9a4, 0xc9b3e0] },
+      { parts: (() => {
+        const p = [rbx(1.03, 0.03, 1.03, 0, 0.98, 0, SNOWC), rbx(0.12, 0.12, 0.03, 0, 0, 0.5, 0x5b4636)];
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) {
+          const x = -0.42 + c * 0.168, y = 0.16 + r * 0.16;
+          if (r === 0 && c >= 2 && c <= 3) continue;
+          p.push(bx(0.09, 0.08, 0.01, x, y, 0.5, 0x8fd8ff), bx(0.09, 0.08, 0.01, x, y, -0.5, 0x8fd8ff));
+        }
+        return p;
+      })() }
+    ],
+    office: () => [
+      { parts: [rbx(1, 1, 1, 0, 0, 0, 0xffffff)], tint: [0x6fa8dc, 0x5fb4c9, 0x8aa0c8, 0x7fc4d8, 0x9ab8e8, 0x66c2b0] },
+      { parts: (() => {
+        const p = [rbx(1.04, 0.025, 1.04, 0, 0.975, 0, SNOWC), rbx(0.5, 0.05, 0.5, 0, 1.0, 0, 0xdfe6ee)];
+        for (let r = 0; r < 9; r++) p.push(bx(1.01, 0.012, 1.01, 0, 0.08 + r * 0.1, 0, 0xf4f7fb));
+        [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(([x, z]) => p.push(bx(0.04, 1, 0.04, x, 0, z, 0xf4f7fb)));
+        return p;
+      })() }
+    ],
+    hotel: () => [{ parts: (() => {
+      const p = [rbx(1, 1, 1, 0, 0, 0, 0xc9a0dc), rbx(1.03, 0.025, 1.03, 0, 0.975, 0, SNOWC), rbx(0.4, 0.06, 0.04, 0, 0.9, 0.51, 0xffd43a),
+        rbx(0.5, 0.06, 0.25, 0, 0.07, 0.6, 0xffd43a), rbx(0.24, 0.07, 0.03, 0, 0, 0.5, 0x8fd8ff)];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) p.push(bx(0.08, 0.05, 0.01, -0.42 + c * 0.14, 0.14 + r * 0.095, 0.5, 0xfff1a8), bx(0.08, 0.05, 0.01, -0.42 + c * 0.14, 0.14 + r * 0.095, -0.5, 0xfff1a8));
+      return p;
+    })() }],
+    market: () => [
+      { parts: [rbx(1, 1, 1, 0, 0, 0, 0xf2efe8), rbx(1.03, 0.08, 1.03, 0, 0.94, 0, SNOWC), bx(0.9, 0.36, 0.01, 0, 0.1, 0.505, 0x8fd8ff), rbx(0.2, 0.45, 0.04, 0, 0, 0.5, 0x5b6b86)] },
+      { parts: [bx(1.01, 0.2, 1.01, 0, 0.66, 0, 0xffffff)], tint: [0x3fae5a, 0xff5a4e, 0xff9e3c] }
+    ],
+    cinema: () => [{ parts: (() => {
+      const p = [rbx(1, 1, 1, 0, 0, 0, 0x4b3a6b), rbx(1.03, 0.06, 1.03, 0, 0.95, 0, SNOWC), rbx(0.8, 0.14, 0.12, 0, 0.32, 0.56, 0xffd43a),
+        bx(0.76, 0.1, 0.01, 0, 0.34, 0.625, 0xff5a8a), rbx(0.12, 0.6, 0.06, 0, 0.45, 0.53, 0xff5a8a), bx(0.5, 0.25, 0.01, 0, 0, 0.505, 0x8fd8ff)];
+      for (let i = 0; i < 9; i++) p.push(bx(0.03, 0.03, 0.01, -0.36 + i * 0.09, 0.47, 0.625, 0xfff1a8));
+      return p;
+    })() }],
+    school: () => [
+      { parts: [rbx(1, 0.8, 1, 0, 0, 0, 0xffffff)], tint: [0xd9825b, 0xe0a46a] },
+      { parts: (() => {
+        const p = [rbx(1.03, 0.05, 1.03, 0, 0.8, 0, SNOWC), rbx(0.18, 1, 0.3, 0, 0, 0.15, 0xc96f4a), rbx(0.2, 0.05, 0.32, 0, 0.98, 0.15, SNOWC),
+          { geo: new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14), m: mtx(0, 0.86, 0.305, 1, 1, 1, 0, Math.PI / 2), c: 0xffffff },
+          rbx(0.12, 0.3, 0.03, 0, 0, 0.5, 0x2f6fd0), bx(0.015, 0.9, 0.015, -0.47, 0, 0.6, 0xdddddd), bx(0.1, 0.06, 0.005, -0.42, 0.82, 0.6, 0xff4b3b)];
+        for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) {
+          const x = -0.43 + c * 0.123; if (Math.abs(x) < 0.1) continue;
+          p.push(bx(0.08, 0.16, 0.01, x, 0.15 + r * 0.32, 0.5, 0x8fd8ff), bx(0.08, 0.16, 0.01, x, 0.15 + r * 0.32, -0.5, 0x8fd8ff));
+        }
+        return p;
+      })() }
+    ],
+    church: () => [{ parts: [
+      rbx(0.9, 0.38, 0.8, 0, 0, 0.1, 0xf0e6d6),
+      roof(0.8, 0.3, 0.96, 0, 0.38, 0.1, 0x8a4b2e, Math.PI / 2), roof(0.76, 0.29, 0.9, 0, 0.39, 0.1, SNOWC, Math.PI / 2),
+      rbx(0.36, 0.62, 0.2, 0, 0, -0.38, 0xe6dccb), { geo: new THREE.ConeGeometry(0.26, 0.36, 4), m: mtx(0, 0.8, -0.38, 1, 1, 0.56, Math.PI / 4), c: SNOWC },
+      bx(0.03, 0.12, 0.01, 0, 0.98, -0.38, 0xffd43a), bx(0.08, 0.025, 0.01, 0, 1.04, -0.38, 0xffd43a),
+      { geo: new THREE.CylinderGeometry(0.07, 0.07, 0.01, 12), m: mtx(0, 0.45, -0.48, 1, 1, 1, 0, Math.PI / 2), c: 0xb27cff },
+      rbx(0.14, 0.2, 0.03, 0, 0, -0.48, 0x6b3a22),
+      bx(0.01, 0.12, 0.06, 0.45, 0.12, 0.0, 0x9be0ff), bx(0.01, 0.12, 0.06, 0.45, 0.12, 0.3, 0x9be0ff), bx(0.01, 0.12, 0.06, -0.45, 0.12, 0.0, 0x9be0ff), bx(0.01, 0.12, 0.06, -0.45, 0.12, 0.3, 0x9be0ff)] }],
+    library: () => [{ parts: (() => {
+      const p = [rbx(1.04, 0.08, 1.04, 0, 0, 0, 0xd8d4cc), rbx(1, 0.72, 0.8, 0, 0.08, -0.1, 0xf0e6d6), rbx(1.03, 0.06, 0.84, 0, 0.8, -0.1, SNOWC),
+        roof(0.9, 0.16, 0.22, 0, 0.8, 0.38, 0xe6dccb),
+        bx(0.86, 0.05, 0.2, 0, 0.75, 0.38, 0xe6dccb), rbx(0.14, 0.28, 0.03, 0, 0.08, 0.3, 0x6b3a22)];
+      for (let i = 0; i < 6; i++) p.push({ geo: new THREE.CylinderGeometry(0.03, 0.03, 0.67, 8), m: mtx(-0.4 + i * 0.16, 0.415, 0.42, 1), c: 0xffffff });
+      return p;
+    })() }],
+    hall: () => [{ parts: (() => {
+      const p = [rbx(1.04, 0.06, 1.04, 0, 0, 0, 0xd8d4cc), rbx(1, 0.55, 0.85, 0, 0.06, -0.05, 0xf4e2c4), rbx(1.03, 0.05, 0.88, 0, 0.61, -0.05, SNOWC),
+        rbx(0.3, 0.2, 0.3, 0, 0.61, -0.05, 0xf4e2c4), { geo: new THREE.SphereGeometry(0.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), m: mtx(0, 0.8, -0.05, 1), c: 0x5fb49a },
+        { geo: new THREE.SphereGeometry(0.152, 12, 8, 0, Math.PI * 2, 0, Math.PI / 4), m: mtx(0, 0.8, -0.05, 1), c: SNOWC },
+        { geo: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 14), m: mtx(0, 0.7, 0.105, 1, 1, 1, 0, Math.PI / 2), c: 0xffffff },
+        rbx(0.16, 0.3, 0.03, 0, 0.06, 0.38, 0x6b3a22)];
+      for (let i = 0; i < 4; i++) p.push({ geo: new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), m: mtx(-0.3 + i * 0.2, 0.31, 0.42, 1), c: 0xffffff });
+      return p;
+    })() }],
+    watertower: () => [{ parts: (() => {
+      const p = [];
+      [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].forEach(([x, z]) => p.push(bx(0.06, 0.62, 0.06, x, 0, z, 0x7a8699)));
+      p.push(bx(0.66, 0.03, 0.03, 0, 0.3, 0.3, 0x7a8699), bx(0.66, 0.03, 0.03, 0, 0.3, -0.3, 0x7a8699), bx(0.03, 0.03, 0.66, 0.3, 0.3, 0, 0x7a8699), bx(0.03, 0.03, 0.66, -0.3, 0.3, 0, 0x7a8699));
+      p.push({ geo: new THREE.CylinderGeometry(0.5, 0.5, 0.28, 14), m: mtx(0, 0.76, 0, 1), c: 0x6fc3ff },
+        { geo: new THREE.ConeGeometry(0.52, 0.12, 14), m: mtx(0, 0.96, 0, 1), c: SNOWC }, bx(1.01, 0.05, 0.2, 0, 0.74, 0, 0xffffff));
+      return p;
+    })() }],
+    barn: () => [{ parts: [
+      rbx(1, 0.6, 1, 0, 0, 0, 0xc0392b),
+      { geo: new THREE.CylinderGeometry(0.5, 0.5, 1, 4, 1, false, 0, Math.PI), m: mtx(0, 0.6, 0, 1.04, 0.62, 1.04, 0, 0, Math.PI / 2), c: SNOWC },
+      rbx(0.4, 0.45, 0.03, 0, 0, 0.5, 0x8e2a20), bx(0.4, 0.04, 0.01, 0, 0.21, 0.52, 0xffffff), bx(0.04, 0.45, 0.01, 0, 0, 0.52, 0xffffff),
+      bx(0.12, 0.1, 0.01, 0, 0.7, 0.52, 0xffffff)] }],
+    silo: () => [{ parts: [
+      { geo: new THREE.CylinderGeometry(0.5, 0.5, 0.88, 12), m: mtx(0, 0.44, 0, 1), c: 0xb8c2cc },
+      { geo: new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), m: mtx(0, 0.86, 0, 1, 0.3, 1), c: SNOWC },
+      bx(1.01, 0.02, 1.01, 0, 0.3, 0, 0x8a96a6), bx(1.01, 0.02, 1.01, 0, 0.6, 0, 0x8a96a6)] }],
     icespike: () => [{ parts: [
       { geo: new THREE.ConeGeometry(0.35, 1.6, 5), m: mtx(0, 0.8, 0, 1), c: 0x7fd6ff },
       { geo: new THREE.ConeGeometry(0.2, 1.0, 5), m: mtx(0.3, 0.5, 0.15, 1, 1, 1, 0, 0.3, -0.3), c: 0xb6ecff }] }]
   };
 
+  const UNIFORM = { pine: 1, deadtree: 1, rock: 1, icespike: 1, stake: 1, lamp: 1, watertower: 1, silo: 1 };
   const SECTOR = 128, SN = M / SECTOR;
   const sectors = []; // {group, x0, z0}
   const propMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -307,7 +459,7 @@
         im.castShadow = true; im.receiveShadow = true;
         im.frustumCulled = false;
         list.forEach((p, i) => {
-          const uniform = p.type === 'pine' || p.type === 'deadtree' || p.type === 'rock' || p.type === 'icespike' || p.type === 'stake' || p.type === 'lamp';
+          const uniform = UNIFORM[p.type];
           const ry = uniform ? p.rot : (p.rot ? Math.PI / 2 : 0);
           e.set(0, ry, 0); q.setFromEuler(e);
           v.set(p.x, 0, p.z);

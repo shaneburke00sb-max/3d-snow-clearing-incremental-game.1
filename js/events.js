@@ -136,7 +136,7 @@
     }
   }
   function payout(amount, x, y, z, label) {
-    state.money += amount; state.totalEarned += amount;
+    state.money += amount; state.totalEarned += amount; SNOW.finance.income('bonus', amount);
     SNOW.quests.onEarn(amount);
     const v = new THREE.Vector3(x, y, z), scr = { x: 0, y: 0 };
     W.worldToScreen(v, scr);

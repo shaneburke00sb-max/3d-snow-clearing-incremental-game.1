@@ -28,6 +28,7 @@
         <button id="tr-btn" type="button" hidden aria-label="Treasure collection">🎁 <span id="tr-count">0</span></button>
         <button id="goals-btn" type="button" hidden aria-label="Goals">🏆 <span id="goals-count">0</span></button>
       </div>
+      <button id="contract-hud" type="button" hidden></button>
     </div>
     <div class="hud-right">
       <button id="menu-btn" type="button" aria-label="Menu">☰</button>
@@ -50,6 +51,7 @@
   <div id="rankup"></div>
 
   <div id="gadget-bar" hidden></div>
+  <div id="machine-hud" hidden></div>
   <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
   <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
   <button id="crew-btn" type="button" aria-label="Call your crew to you" hidden>👷<small>Call crew</small></button>
@@ -99,6 +101,7 @@
   <div id="company" class="overlay" hidden>
     <div class="panel wide">
       <div class="panel-head"><h2>❄ Snow Day Co.</h2><button id="company-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <div class="tabs ctabs" id="company-tabs" role="tablist"></div>
       <div id="company-body"></div>
     </div>
   </div>
@@ -165,6 +168,9 @@
   <script src="js/events.js"></script>
   <script src="js/goals.js"></script>
   <script src="js/business.js"></script>
+  <script src="js/finance.js"></script>
+  <script src="js/contracts.js"></script>
+  <script src="js/facilities.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/main.js"></script>
 </body>

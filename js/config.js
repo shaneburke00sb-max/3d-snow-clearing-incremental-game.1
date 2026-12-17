@@ -19,9 +19,10 @@ SNOW.CONFIG = {
     { id: 'maple',   name: 'Maple Street',       depth: 0.50, value: 50,     map: '#ff9f6b' },
     { id: 'park',    name: 'Frozen Park',        depth: 0.70, value: 132,    map: '#3fbf7f' },
     { id: 'town',    name: 'Town Square',        depth: 1.00, value: 400,    map: '#ffcf4a' },
-    { id: 'rail',    name: 'Rail Yard',          depth: 1.30, value: 1200,   map: '#c2875a' },
-    { id: 'airport', name: 'Airport',            depth: 1.80, value: 5600,   map: '#7aa6ff' },
-    { id: 'glacier', name: 'The Glacier Fields', depth: 2.60, value: 45000,  map: '#a8e4ff' }
+    // (ids stay the same as the old Rail Yard / Airport / Glacier Fields so saves keep working)
+    { id: 'rail',    name: 'Station Hill',       depth: 1.30, value: 1200,   map: '#c2875a' },
+    { id: 'airport', name: 'Uptown',             depth: 1.80, value: 5600,   map: '#7aa6ff' },
+    { id: 'glacier', name: 'Westbrook Village',  depth: 2.60, value: 45000,  map: '#a8e4ff' }
   ],
   // Districts open one at a time: the Mayor offers the next contract once the newest open district is this
   // far cleared. Accepting pays a signing bonus (this fraction of the finished district's total snow value).
@@ -106,13 +107,71 @@ SNOW.CONFIG = {
       { name: 'Snow Tycoon',        at: 2e10,  depot: 'Golden headquarters' }
     ]
   },
+  // ---------- running the company ----------
+  // Costs. Crew are paid by the minute: wageShare of what a busy crew member on their machine would earn in the
+  // district they're standing in (so idle crew cost money). Specialists cost specialistWage × their hire price
+  // per minute. Motorised machines (Snow Blower and up) burn fuel and wear out: a full tank lasts tankSeconds of
+  // driving and costs fuelShare of what you earn in that time; wear runs to 0 after wearSeconds of clearing
+  // (below 60% condition the machine gets weaker) and a full repair costs repairShare of what you earn in that
+  // time. Fill up at any gas station, the depot or a branch; repairs at the depot, a branch, or the Garage.
+  // "Call the service van" works anywhere at servicePremium × the price.
+  finance: {
+    wageShare: 0.25, crewUtil: 0.5, specialistWage: 0.004,
+    motorFrom: 'blower', tankSeconds: 240, fuelShare: 0.05, wearSeconds: 600, repairShare: 0.05,
+    servicePremium: 2, serviceRange: 13, emptyMult: 0.35
+  },
+  // Contracts: clients offer paid jobs with deadlines. Offers arrive every offerEvery seconds (up to `offers` at
+  // once); you take up to `slots` at a time. Finish (clear `doneAt` of the marked lot) before the deadline for
+  // pay = the snow's value × the offer's pay multiplier × (1 + repPay × stars). Reputation 0-100 (stars = rep / 20).
+  contracts: {
+    unlockRank: 2, offers: 3, slots: 1, offerEvery: 90, doneAt: 0.9, repPay: 0.12, startRep: 30,
+    kinds: [
+      // work = seconds of clearing the job is sized for (at your current speed, crew included); time = deadline × that
+      { id: 'rush',     name: 'Rush job',  icon: '⚡', work: 80,  time: 1.5, pay: 1.0,  rep: 8, fail: -10, desc: 'Tight deadline, top pay' },
+      { id: 'standard', name: 'Standard',  icon: '📋', work: 120, time: 2.5, pay: 0.6,  rep: 5, fail: -6,  desc: 'Fair time, fair pay' },
+      { id: 'big',      name: 'Big job',   icon: '🏗️', work: 300, time: 2.2, pay: 0.75, rep: 7, fail: -8,  desc: 'A whole lot to clear: big money' }
+    ]
+  },
+  // Facilities you build on the campus next to the depot (6 plots; plots open with your business rank).
+  // price = max(base, priceMult × the price of your best machine), so they matter whenever you build them.
+  facilities: {
+    unlockRank: 3, plotsAtRank: [0, 0, 0, 3, 4, 5, 6, 6], refund: 0.5,
+    list: [
+      { id: 'garage',    name: 'Repair Garage',      icon: '🔧', base: 6000,  priceMult: 0.5, color: 0x5b7fb8, desc: 'Repairs here too · machines wear 40% slower · repairs 30% cheaper' },
+      { id: 'fueldepot', name: 'Fuel Depot',         icon: '⛽', base: 6000,  priceMult: 0.5, color: 0xff7a3c, desc: 'Fill up here · fuel 35% cheaper' },
+      { id: 'breakroom', name: 'Crew Break Room',    icon: '☕', base: 10000, priceMult: 0.7, color: 0xb27cff, desc: 'Crew work 15% faster · wages 10% lower' },
+      { id: 'training',  name: 'Training Yard',      icon: '🎓', base: 15000, priceMult: 0.8, color: 0x3fae5a, desc: 'Crew skill +30% (they clear more with the same machine)' },
+      { id: 'office',    name: 'Contracts Office',   icon: '🗂️', base: 12000, priceMult: 0.7, color: 0xffb13c, desc: '+1 contract at a time · +1 offer · offers arrive faster' },
+      { id: 'marketing', name: 'Marketing Agency',   icon: '📣', base: 12000, priceMult: 0.7, color: 0xff5a8a, desc: 'Contracts pay 25% more · reputation grows 50% faster' },
+      { id: 'lab',       name: 'R&D Lab',            icon: '🧪', base: 20000, priceMult: 1.0, color: 0x2ec4b6, desc: 'Unlocks Research: long-term upgrades for machines, crew and business' },
+      { id: 'saltbarn',  name: 'Salt Barn',          icon: '🧂', base: 8000,  priceMult: 0.6, color: 0xd8d4cc, desc: 'Your own machine clears 10% more' }
+    ],
+    // Branch offices in the bigger districts: fill up and repair there, and crew sent to that district work 15% faster
+    branch: { base: 25000, priceMult: 1.2, zones: [3, 4, 5, 6] }
+  },
+  // Research (needs the R&D Lab): one project at a time; level L costs max(base, priceMult × best machine price) × growth^L
+  // and takes time × (L + 1) seconds of play.
+  research: {
+    base: 2000, priceMult: 0.3, growth: 1.7, time: 40, max: 5,
+    list: [
+      { id: 'blades',   group: 'Machines', icon: '🗡️', name: 'Sharper Blades',     per: 0.08, desc: 'Your machine clears +8% per level' },
+      { id: 'engines',  group: 'Machines', icon: '⚙️', name: 'Efficient Engines',  per: 0.12, desc: 'Fuel costs and use -12% per level' },
+      { id: 'parts',    group: 'Machines', icon: '🛡️', name: 'Tough Parts',        per: 0.12, desc: 'Machines wear -12% slower per level' },
+      { id: 'drills',   group: 'Crew',     icon: '🏋️', name: 'Crew Drills',        per: 0.06, desc: 'Crew skill +6% per level' },
+      { id: 'routes',   group: 'Crew',     icon: '🗺️', name: 'Smart Routes',       per: 0.08, desc: 'Crew move +8% faster per level' },
+      { id: 'payroll',  group: 'Crew',     icon: '🧾', name: 'Payroll Software',   per: 0.07, desc: 'Wages -7% per level' },
+      { id: 'pr',       group: 'Business', icon: '📰', name: 'Public Relations',   per: 0.10, desc: 'Contract pay +10% per level' },
+      { id: 'scouting', group: 'Business', icon: '🔍', name: 'Client Scouting',    per: 0.12, desc: 'Contract offers arrive 12% faster per level, longer deadlines' },
+      { id: 'brand',    group: 'Business', icon: '⭐', name: 'Branding',           per: 0.03, desc: 'All income +3% per level' }
+    ]
+  },
   combo: {
     levels: [{ at: 0, mult: 1 }, { at: 5, mult: 1.25 }, { at: 12, mult: 1.5 }, { at: 25, mult: 2 }, { at: 45, mult: 2.5 }, { at: 75, mult: 3 }],
     grace: 1.2, drain: 6
   },
   // Buried treasures. Value = cubicMetres × the district's $/m³ × 0.6–1.4 (rare ones × rareMult).
   // Each kind you've found adds bonusPerKind to all your earnings, forever.
-  // zones: 0 yard, 1 Maple Street, 2 Frozen Park, 3 Town Square, 4 Rail Yard, 5 Airport, 6 Glacier Fields
+  // zones: 0 yard, 1 Maple Street, 2 Frozen Park, 3 Town Square, 4 Station Hill, 5 Uptown, 6 Westbrook Village
   treasures: {
     count: 600, cubicMetres: 6, rareChance: 0.03, rareMult: 10, bonusPerKind: 0.03,
     kinds: [
@@ -126,7 +185,7 @@ SNOW.CONFIG = {
       { id: 'phone',    name: 'Lost Phone',       icon: '📱', color: 0x3d4a5e, zones: [1, 3, 5] },
       { id: 'train',    name: 'Toy Train',        icon: '🚂', color: 0x3fd06a, zones: [4] },
       { id: 'suitcase', name: 'Lost Suitcase',    icon: '🧳', color: 0xff9e3c, zones: [5] },
-      { id: 'crystal',  name: 'Ice Crystal',      icon: '💎', color: 0xa8e4ff, zones: [6] },
+      { id: 'crystal',  name: 'Church Bell',      icon: '🔔', color: 0xffd23c, zones: [6] },
       { id: 'trophy',   name: 'Golden Trophy',    icon: '🏆', color: 0xffc83a, zones: [0, 1, 2, 3, 4, 5, 6], rare: true }
     ]
   },

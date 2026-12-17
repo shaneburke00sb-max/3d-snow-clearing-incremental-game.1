@@ -529,18 +529,20 @@
       // Rocket Boots: you move 2.5× faster and ignore deep-snow slow-down, so the blade digs harder to match;
       // otherwise each patch would get less time under the blade and be left half-cleared
       const boost = SNOW.gadgets.noSlow() ? SNOW.gadgets.speedMult() * (1 + lastDepth / tl.push) : 1;
-      const power = st.power * dt * boost;
+      const mm = SNOW.finance.machineMult();
+      const power = st.power * dt * boost * mm * (SNOW.facilities.has('saltbarn') ? 1.1 : 1) * (1 + 0.08 * SNOW.research.level('blades'));
       let earned;
       const fd = BLADE[tl.id];
       earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, st.width, tl.length, power, onPuff);
       if (earned > 0) { SNOW.earn(earned, pos.x + hx * Math.min(fd, body * 2), pos.z + hz * Math.min(fd, body * 2)); SNOW.audio.clearing(tl.flame ? 'flame' : tl.kind, earned); }
       workLoad = earned > 0 ? 1 : 0.4;
+      SNOW.finance.onDrive(dt, earned > 0);
       lastDepth = SNOW.snow.stats.avgDepth;
       slow = SNOW.gadgets.noSlow() ? 1 : 1 / (1 + lastDepth / tl.push);
     }
     // facing alignment: vehicles must turn before they drive off
     const align = mag > 0.08 ? Math.max(0, hx * dirX + hz * dirZ) : 0;
-    const target = SNOW.toolStats().speed * SNOW.gadgets.speedMult() * SNOW.legacy.speedMult() * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
+    const target = SNOW.toolStats().speed * SNOW.gadgets.speedMult() * SNOW.legacy.speedMult() * SNOW.finance.machineMult() * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
     speed += (target - speed) * Math.min(1, dt * 8);
     if (mag <= 0.08) workLoad = 0;
     SNOW.audio.engine(tl.flame ? 'flame' : tl.kind, Math.min(1, speed / Math.max(0.1, SNOW.toolStats().speed)) * 0.6 + workLoad * 0.4);

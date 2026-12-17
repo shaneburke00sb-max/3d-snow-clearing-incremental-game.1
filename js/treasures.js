@@ -92,7 +92,7 @@
     SNOW.legacy.count('treasures');
     refreshBonus();
     const value = t.value * bonus();
-    state.money += value; state.totalEarned += value;
+    state.money += value; state.totalEarned += value; SNOW.finance.income('bonus', value);
     SNOW.quests.onEarn(value);
     SNOW.ui.updateMoney(true);
     // pop-up gift + confetti + coins

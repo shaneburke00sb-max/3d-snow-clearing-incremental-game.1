@@ -8,7 +8,7 @@
   const rankFor = earned => { let r = 0; for (let i = 0; i < R.length; i++) if (earned >= R[i].at) r = i; return r; };
   const biz = () => state.biz || (state.biz = { rank: null, hist: [], best: 0 });
   let rank = 0;
-  const mult = () => 1 + rank * B.perRank;
+  const mult = () => (1 + rank * B.perRank) * (1 + 0.03 * (SNOW.research ? SNOW.research.level('brand') : 0));
 
   // ---------- HUD line under the money ----------
   const line = $('biz-line'), lineName = $('biz-rank');
@@ -46,7 +46,27 @@
   // ---------- dashboard ----------
   const panel = $('company'), body = $('company-body');
   function stat(icon, label, value) { return '<div class="cstat"><span class="ico">' + icon + '</span><small>' + label + '</small><b>' + value + '</b></div>'; }
+  // Tabs: overview, money (profit + where it comes from / goes), contracts, crew (orders), campus, research
+  const TABS = [['overview', '📈 Overview'], ['money', '💵 Money'], ['contracts', '📋 Contracts'], ['crew', '👷 Crew'], ['campus', '🏗️ Campus'], ['research', '🧪 Research']];
+  let tab = 'overview';
+  const tabsEl = $('company-tabs');
+  function drawTabs() {
+    tabsEl.innerHTML = TABS.map(([id, label]) => {
+      const n = id === 'contracts' && SNOW.contracts.unlocked() ? SNOW.state.con && SNOW.state.con.offers.length : 0;
+      return '<button type="button" data-ct="' + id + '" class="' + (tab === id ? 'on' : '') + '">' + label + (n ? ' <i class="tbadge">' + n + '</i>' : '') + '</button>';
+    }).join('');
+    tabsEl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.ct; render(); }));
+  }
   function render() {
+    drawTabs();
+    if (tab === 'money') { body.innerHTML = SNOW.finance.renderMoney(); return; }
+    if (tab === 'contracts') { body.innerHTML = SNOW.contracts.render(); SNOW.contracts.bind(body); return; }
+    if (tab === 'crew') { body.innerHTML = SNOW.finance.renderCrew(); SNOW.finance.bindCrew(body); return; }
+    if (tab === 'campus') { body.innerHTML = SNOW.facilities.renderCampus(); SNOW.facilities.bind(body); return; }
+    if (tab === 'research') { body.innerHTML = SNOW.research.renderResearch(); SNOW.facilities.bind(body); return; }
+    renderOverview();
+  }
+  function renderOverview() {
     const next = R[rank + 1], cur = R[rank], sn = SNOW.snow;
     const crew = SNOW.staffCount('crew'), spec = state.staff.length - crew;
     const cleared = (sn.totalBytes - sn.leftBytes) * sn.BYTE_M * C.tile * C.tile;
@@ -58,6 +78,8 @@
     h += '<h3 class="sub">Income per minute</h3><canvas id="company-graph" width="540" height="170"></canvas>';
     h += '<div class="cstats">' +
       stat('💵', 'Income now', fmt(SNOW.quests.perMinute()) + '/min') +
+      stat('📈', 'Profit now', (SNOW.finance.incomePerMin() - SNOW.finance.costPerMin() < 0 ? '−' : '') + fmt(Math.abs(SNOW.finance.incomePerMin() - SNOW.finance.costPerMin())) + '/min') +
+      stat('⭐', 'Reputation', SNOW.contracts.unlocked() ? '★★★★★'.slice(0, SNOW.contracts.stars()) + '☆☆☆☆☆'.slice(0, 5 - SNOW.contracts.stars()) : 'Not yet') +
       stat('🚀', 'Best ever', fmt(biz().best || 0) + '/min') +
       stat('💰', 'Earned this winter', fmt(state.totalEarned)) +
       stat('🚜', 'Fleet', C.tools.filter(t => state.owned[t.id]).length + ' / ' + C.tools.length + ' machines') +
@@ -91,8 +113,9 @@
     g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.strokeStyle = '#22a94a'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
     const lp = pts[pts.length - 1]; g.fillStyle = '#22a94a'; g.beginPath(); g.arc(X(lp[0]), Y(lp[1]), 4.5, 0, 7); g.fill();
   }
-  function open() { render(); panel.hidden = false; SNOW.input.clear(); }
-  line.addEventListener('click', open);
+  function open(which) { if (typeof which === 'string') tab = which; render(); panel.hidden = false; SNOW.input.clear(); }
+  function close() { panel.hidden = true; }
+  line.addEventListener('click', () => open());
   $('company-close').addEventListener('click', () => { panel.hidden = true; });
   panel.addEventListener('click', e => { if (e.target === panel) panel.hidden = true; });
 
@@ -107,7 +130,7 @@
     if (r > rank) rankUp(r);
     else if (r < rank) { rank = r; biz().rank = r; refreshLine(); SNOW.depot.show(r, false); }
     renderT += 0.5;
-    if (!panel.hidden && renderT >= 2) { renderT = 0; render(); }
+    if (!panel.hidden && renderT >= 2 && document.activeElement.tagName !== 'SELECT') { renderT = 0; render(); }
   }
   // after loading: take the rank you already have quietly (no party for old saves)
   function init() {
@@ -120,5 +143,5 @@
     SNOW.depot.init(rank);
   }
 
-  SNOW.business = { init, update, mult, open, get rank() { return rank; }, rankFor };
+  SNOW.business = { init, update, mult, open, close, render: () => { if (!panel.hidden && document.activeElement.tagName !== 'SELECT') render(); }, get rank() { return rank; }, rankFor };
 })();

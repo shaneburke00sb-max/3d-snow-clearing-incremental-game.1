@@ -2,6 +2,7 @@
 (function () {
   const C = SNOW.CONFIG;
   const T0 = SNOW.CONFIG.worldSize / 2;
+  const LAYOUT = 2;          // town layout version (2 = the outer districts are towns)
 
   const state = {
     money: 0,
@@ -20,7 +21,11 @@
     treasures: [],           // indices of the buried treasures you've dug up
     tut: 0,                  // guided-start step (saves from before it existed skip it)
     unlocks: { upgrades: false, staff: false, gadgets: false }, // Shop tabs revealed so far
-    biz: { rank: null, hist: [], best: 0 }                       // business rank + income history (js/business.js)
+    biz: { rank: null, hist: [], best: 0 },                      // business rank + income history (js/business.js)
+    fin: { fuel: {}, cond: {}, ref: 0 },                         // fuel + condition per machine (js/finance.js)
+    con: null,                                                   // contracts + reputation (js/contracts.js)
+    fac: { plots: [], branches: [] },                            // campus facilities + branch offices (js/facilities.js)
+    res: { lv: {}, cur: null }                                   // research levels (js/facilities.js)
   };
 
   function tool(id) { return C.tools.find(t => t.id === (id || state.equipped)) || C.tools[0]; }
@@ -117,7 +122,10 @@
         state.staff = [];
         if (Array.isArray(meta.staff)) meta.staff.forEach(m => {
           if (!m || typeof m.name !== 'string') return;
-          if (m.role === 'crew') state.staff.push({ role: 'crew', name: m.name, tool: C.tools.some(t => t.id === m.tool) ? m.tool : 'shovel' });
+          if (m.role === 'crew') {
+            const a = m.assign && (m.assign.type === 'zone' && Number.isInteger(m.assign.zi) ? { type: 'zone', zi: m.assign.zi } : m.assign.type === 'contract' ? { type: 'contract', id: String(m.assign.id) } : null);
+            state.staff.push({ role: 'crew', name: m.name, tool: C.tools.some(t => t.id === m.tool) ? m.tool : 'shovel', assign: a || null });
+          }
           else if (roleDef(m.role)) state.staff.push({ role: m.role, name: m.name });
         });
         else if (meta.workers) {
@@ -145,11 +153,18 @@
         state.treasures = Array.isArray(meta.treasures) ? meta.treasures.filter(n => Number.isInteger(n) && n >= 0) : [];
         state.tut = meta.tut == null ? 99 : meta.tut | 0;
         state.open = meta.open == null ? null : meta.open | 0;
+        if (meta.fin && typeof meta.fin === 'object') state.fin = { fuel: meta.fin.fuel || {}, cond: meta.fin.cond || {}, ref: +meta.fin.ref || 0, told: !!meta.fin.told };
+        if (meta.con && typeof meta.con === 'object' && Array.isArray(meta.con.active)) state.con = meta.con;
+        if (meta.fac && typeof meta.fac === 'object') state.fac = { plots: Array.isArray(meta.fac.plots) ? meta.fac.plots : [], branches: Array.isArray(meta.fac.branches) ? meta.fac.branches : [] };
+        if (meta.res && typeof meta.res === 'object') state.res = { lv: meta.res.lv || {}, cur: meta.res.cur || null };
         if (meta.biz && typeof meta.biz === 'object') state.biz = { rank: meta.biz.rank == null ? null : meta.biz.rank | 0, hist: Array.isArray(meta.biz.hist) ? meta.biz.hist : [], best: +meta.biz.best || 0 };
         // saves from before gradual unlocks already know every tab
         const all = meta.unlocks == null;
         state.unlocks = { upgrades: all || !!(meta.unlocks && meta.unlocks.upgrades), staff: all || !!(meta.unlocks && meta.unlocks.staff), gadgets: all || !!(meta.unlocks && meta.unlocks.gadgets) };
-        chunks.forEach(([k, v]) => SNOW.snow.setChunk(k, v instanceof Uint8Array ? v : new Uint8Array(v)));
+        // Saves from before the outer districts became towns (Station Hill, Uptown, Westbrook): their snow is fresh
+        const rebuilt = (meta.layout | 0) < LAYOUT;
+        if (rebuilt && chunks.some(([k]) => true)) state.layoutMoved = true;
+        chunks.forEach(([k, v]) => SNOW.snow.setChunk(k, v instanceof Uint8Array ? v : new Uint8Array(v), rebuilt ? 4 : null));
         resolve(true);
       };
       tx.onerror = () => resolve(false);
@@ -167,7 +182,7 @@
         version: C.saveVersion, money: state.money, totalEarned: state.totalEarned,
         owned: Object.keys(state.owned).filter(k => state.owned[k]), equipped: state.equipped,
         toolUp: state.toolUp, staff: state.staff, gadgets: state.gadgets, quests: state.quests, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
-        zonesDone: state.zonesDone, open: state.open, won: state.won, treasures: state.treasures, tut: state.tut, unlocks: state.unlocks, biz: state.biz, savedAt: Date.now()
+        zonesDone: state.zonesDone, layout: LAYOUT, open: state.open, won: state.won, treasures: state.treasures, tut: state.tut, unlocks: state.unlocks, biz: state.biz, fin: state.fin, con: state.con, fac: state.fac, res: state.res, savedAt: Date.now()
       }, 'progress');
       const store = tx.objectStore('chunks');
       const dirty = Array.from(SNOW.snow.saveDirty);

@@ -18,6 +18,9 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 |---|---|
 | `js/config.js` | **All tunable numbers**: world size, zones (depth, $ value), 16 machines, per-machine upgrades, staff, gadgets, save settings |
 | `js/depot.js` | Your business building, in 7 stages that grow with your rank (shed → garage → depot → depot + yard → office tower → glass HQ → golden HQ); grow-in animation; turns see-through while you stand behind it |
+| `js/finance.js` | Running costs + the books: crew/specialist wages (paid every 5 s; unpaid crew strike), fuel and wear per motor machine, service at gas stations / depot / campus / branches or the 🚐 service van, a 5-minute ledger (by source, district, crew member), the Money and Crew tabs |
+| `js/contracts.js` | Contract offers from named places (`terrain.sites`), sized to how fast you clear; rush / standard / big; deadlines, reputation 0–100 (stars), HUD tracker, map + world markers (drawn by quests.js / ui.js) |
+| `js/facilities.js` | Campus facilities on 6 plots east of the depot (built models + emoji signs, demolish for a refund), branch offices by the gas stations, and Research (`SNOW.research`) |
 | `js/business.js` | Business rank (7 ranks by money earned this winter, +5% income each), rank-up card, HUD rank line, company dashboard (stats, income graph, rank ladder) |
 | `js/audio.js` | All sound, generated with Web Audio (no files): snow crunch, coin dings that climb with the combo, engine hum, buy/message/reward/treasure jingles, endless pentatonic music; Sound / Music toggles saved in localStorage |
 | `js/combo.js` | Combo meter: seconds of non-stop clearing → ×1.25…×3 on your own earnings; drains after a short pause; paused while a panel is open |
@@ -50,8 +53,9 @@ Load order matters (see `index.html`): config → audio → terrain → world �
 - [x] **7 districts** with defined borders (replaced the old rings in save version 3, so older saves were reset):
       Your Yard ($20/m³, fenced with gates) inside Maple Street ($50, ring road) inside Frozen Park ($220);
       Main Street (x≈600) splits the park from Town Square ($800); a highway with streetlights (z≈250) bounds the
-      Airport ($16,000) to the north; a railway (z≈764) bounds the Rail Yard ($3,000) to the south; a frozen river
-      with rocky banks and trees (x≈292) cuts off The Glacier Fields ($150,000) to the west. Striped marker poles
+      Uptown to the north; a railway (z≈764) bounds Station Hill to the south; a frozen river
+      with rocky banks and trees (x≈292) cuts off Westbrook Village to the west. (These three were the Rail Yard,
+      Airport and Glacier Fields until the towns update; their zone ids are unchanged.) Striped marker poles
       with district-coloured flags every ~12 m along each border. Border shapes are in `terrain.js` (`riverX`,
       `hwyZ`, `railZ`, `MAIN_X0`, `MAPLE`, `YARD`). Ground underneath is revealed as you clear: grass,
       roads with lane markings, sidewalks, your driveway, park paths, frozen ponds, plaza tiles, rail tracks,
@@ -272,3 +276,39 @@ Everything is in `js/config.js`:
   graph (log scale, sampled every 20 s of play, kept to 240 points), fleet, staff, snow cleared, districts,
   treasures, time in business, and the rank ladder.
 - Old saves get their rank quietly on load (no celebration). New Winter resets the rank (and the depot) to the start.
+
+## Towns + running the company (tycoon update)
+- **The outer districts are towns now**, on the same 64 m street grid as Maple Street and Town Square
+  (`terrain.js`, "city blocks"). Every block gets a plan (kind + name). Special buildings go to the full block
+  nearest a target spot (`SPECIALS`): Station Hill has the train station (between the railway and the first
+  street, with a platform, canopy and a waiting train), St. Brigid's Hospital, fire + police stations, a school,
+  FreshMart and a water tower; Uptown has the Grand Aurora Hotel, Uptown Mall, Starlight Cinema, police, a
+  supermarket and office towers; Westbrook Village has two churches, a school, a library, the village hall, a
+  fire station, a water tower and farms (barn + silo). Five Gas 'n' Go stations (Town Square, Station Hill,
+  Uptown ×2, Westbrook). New models in `world.js` (`PRISM` gable-roof helper). 222 named sites for contracts.
+- **Old saves**: `meta.layout` (now 2). Loading an older save keeps your cleared snow everywhere except
+  Station Hill, Uptown and Westbrook, which get fresh snow (`snow.setChunk(ci, data, 4)`); a toast says so.
+  Treasure indices can shift for old saves (they're placed by trying random spots), so a few individual finds
+  may point at different treasures.
+- **Costs** (`CONFIG.finance`): crew wage ≈ 25% of what a busy crew member on their machine earns in the
+  district they're standing in (`wageShare × crewUtil × width × power × skill × value / (1 + depth/push)`), so idle
+  crew cost money; specialists 0.4% of their hire price per minute. Motor machines (Snow Blower and up): a tank
+  lasts 4 min of driving and costs 5% of what you earn in that time; wear reaches 0 after 10 min of clearing
+  (below 60% the machine weakens to 60%), full repair = 5% of 10 min of your income. Empty tank = 35% speed and
+  power. Prices scale with your smoothed income (`fin.ref`).
+- **Contracts** (`CONFIG.contracts`): unlock at rank 2, up to 3 offers, 1 at a time (Contracts Office +1 each).
+  Each offer is sized to `work` seconds of your clearing (you + crew); deadline = work × `time` + travel;
+  pay = snow value × 90% × kind pay × (1 + 12% per star) (+30% for important clients, which need 2★).
+  Done = 90% of the lot cleared. Rep +5…+8 on success, −6…−10 on a miss.
+- **Crew orders**: `member.assign` = null (follow you) | `{type:'zone', zi}` | `{type:'contract', id}`.
+  `workers.planJob` clears the job's snow nearest to them; when none is within reach it scans the minimap
+  blocks for the nearest snow in the job and walks (or rides, if > 85 m) there. Finished jobs send them back to you.
+  "Call crew" cancels all orders.
+- **Campus** (`CONFIG.facilities`): rank 3 opens 3 plots, then 4/5/6 at ranks 4/5/6; 8 facilities, so you choose.
+  Price = max(base, priceMult × your best machine's price); demolish refunds 50%. Branch offices (zones 3–6)
+  stand beside that district's gas station.
+- **Research** (`CONFIG.research`): needs the R&D Lab; 9 projects × 5 levels, one at a time, cost scales with
+  your best machine, time 40 s × level (play time only).
+- **Not tested in real play**: the balance of wages, fuel/repair prices and contract pay. All of it is in
+  `config.js`. The headless tests check that every system works and that crew wages come out near 20–25% of
+  what busy crew earn.

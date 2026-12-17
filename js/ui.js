@@ -127,10 +127,10 @@
   // Staff tab: your crew (each with their own machine) and the specialists
   function renderWorkers() {
     const SF = C.staff, crew = state.staff.filter(m => m.role === 'crew'), cc = SNOW.hireCost('crew'), full = crew.length >= SF.crewMax;
-    let html = '<p class="small">Staff work while the game is open (never while it\'s closed). Crew clear snow near you; specialists help in other ways.</p>';
+    let html = '<p class="small">Staff work while the game is open (never while it\'s closed). Crew clear snow near you (or wherever you send them: 🏢 → Crew); specialists help in other ways. Everyone is paid a wage while the game runs.</p>';
     html += '<h3 class="sub">Snow crew <span>' + crew.length + ' / ' + SF.crewMax + '</span></h3>';
     html += '<div class="row-item' + (!full && state.money < cc ? ' dim' : '') + '"><span class="tier wk">👷</span><span class="info"><b>Hire a crew member</b>' +
-      '<small>Starts with a Hand Shovel; buy them better machines below. Crew work at ' + Math.round(SF.crewSkill * 100) + '% of a machine\'s speed and power, and can use machines up to ' + (SF.gearGap === 1 ? 'one step' : SF.gearGap + ' steps') + ' below your best.</small></span>' +
+      '<small>Starts with a Hand Shovel; buy them better machines below. Crew work at ' + Math.round(SNOW.finance.crewSkill() * 100) + '% of a machine\'s speed and power, and can use machines up to ' + (SF.gearGap === 1 ? 'one step' : SF.gearGap + ' steps') + ' below your best. Wage: about ' + fmt(SNOW.finance.wageOf({ role: 'crew', tool: 'shovel' })) + '/min to start (more on bigger machines and in richer districts).</small></span>' +
       '<button type="button" data-hire="crew" class="' + (full ? '' : state.money >= cc ? 'buy' : '') + '"' + (full || state.money < cc ? ' disabled' : '') + '>' + (full ? 'Full crew' : 'Hire ' + fmt(cc)) + '</button></div>';
     crew.forEach(m => {
       const t = SNOW.tool(m.tool), nx = SNOW.nextGear(m), cost = nx ? SNOW.gearCost(nx) : 0;
@@ -145,7 +145,7 @@
       const n = SNOW.staffCount(r.id), cost = SNOW.hireCost(r.id), max = n >= r.max;
       let dots = ''; for (let i = 0; i < r.max; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
       html += '<div class="row-item' + (!max && state.money < cost ? ' dim' : '') + '"><span class="tier wk">' + r.icon + '</span>' +
-        '<span class="info"><b>' + r.name + ' <span class="lv">' + dots + '</span></b><small>' + r.desc + '</small></span>' +
+        '<span class="info"><b>' + r.name + ' <span class="lv">' + dots + '</span></b><small>' + r.desc + (r.id === 'mechanic' ? ' · machines wear 20% slower each' : '') + ' · wage ' + fmt(SNOW.finance.wageOf({ role: r.id })) + '/min</small></span>' +
         '<button type="button" data-hire="' + r.id + '" class="' + (max ? '' : state.money >= cost ? 'buy' : '') + '"' + (max || state.money < cost ? ' disabled' : '') + '>' + (max ? 'Hired' : 'Hire ' + fmt(cost)) + '</button></div>';
     });
     if (nextRole) html += '<div class="row-item locked"><span class="tier wk">❔</span><span class="info"><b>A new specialist</b><small>' + SNOW.unlocks.roleHint(nextRole.id) + '</small></span><button type="button" disabled>🔒</button></div>';
@@ -297,21 +297,28 @@
       if (cls === 'dpin') e.textContent = '🏢';
       par.insertBefore(e, par.querySelector('i'));
     });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const a = document.createElement('i'); a.className = 'qpin small'; miniRot.appendChild(a); pinsMini.push(a);
       const b = document.createElement('i'); b.className = 'qpin'; bigRot.appendChild(b); pinsBig.push(b);
     }
+    // gas stations (big map only)
+    SNOW.terrain.gasStations.forEach(g => {
+      const e = document.createElement('i'); e.className = 'gpin'; e.textContent = '⛽';
+      e.style.left = g.x / C.worldSize * 100 + '%'; e.style.top = g.z / C.worldSize * 100 + '%';
+      bigRot.insertBefore(e, bigRot.querySelector('i'));
+    });
   }
   // Quest pins on both maps (area jobs only: they have a place)
   function drawPins() {
-    const areas = SNOW.quests ? SNOW.quests.active.filter(o => o.type === 'area' && !o.done) : [];
-    for (let i = 0; i < 3; i++) {
+    const areas = (SNOW.quests ? SNOW.quests.active.filter(o => o.type === 'area' && !o.done).slice(0, 3) : []).concat(SNOW.contracts ? SNOW.contracts.markerAreas().slice(0, 2) : []);
+    for (let i = 0; i < 5; i++) {
       const a = areas[i];
       [pinsMini[i], pinsBig[i]].forEach((el, k) => {
         if (!a) { el.style.display = 'none'; return; }
         el.style.display = 'flex';
+        el.classList.toggle('kpin', !!a.contract);
         el.style.left = a.x / C.worldSize * 100 + '%'; el.style.top = a.z / C.worldSize * 100 + '%';
-        if (k === 1) el.textContent = SNOW.quests.PEOPLE[a.from].face;
+        if (k === 1) el.textContent = a.face || SNOW.quests.PEOPLE[a.from].face;
       });
     }
   }
@@ -660,7 +667,7 @@
       if (1 - sn.zoneLeft[i] / sn.zoneTotal[i] >= C.zoneCompleteAt) {
         state.zonesDone.push(z.id);
         const bonus = sn.zoneValue(i) * C.zoneBonusFraction;
-        state.money += bonus; state.totalEarned += bonus;
+        state.money += bonus; state.totalEarned += bonus; SNOW.finance.income('bonus', bonus);
         toast(z.name + ' cleared! Bonus ' + fmt(bonus), true);
         SNOW.feel.districtCleared(z.name);
         SNOW.save();

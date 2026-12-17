@@ -12,14 +12,16 @@
     SNOW.feel.onEarn(amount);
     state.money += amount;
     state.totalEarned += amount;
+    SNOW.finance.income('you', amount, x, z);
     SNOW.ui.addEarning(amount, x, z);
     SNOW.quests.onEarn(amount);
   };
   // workers' earnings: no big floater / coins
-  SNOW.earnQuiet = function (amount) {
+  SNOW.earnQuiet = function (amount, x, z, member) {
     amount *= SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.business.mult() * SNOW.events.quietMult();
     state.money += amount;
     state.totalEarned += amount;
+    SNOW.finance.income(member ? 'crew' : 'bonus', amount, x, z, member);
     SNOW.quests.onEarn(amount);
   };
 
@@ -49,6 +51,7 @@
     W.applyQuality(W.quality);
     SNOW.player.init();
     SNOW.business.init(); // also builds the depot at your rank's stage
+    SNOW.facilities.init();
     SNOW.ui.init();
     SNOW.workers.sync();
     SNOW.quests.refresh();
@@ -56,6 +59,8 @@
     SNOW.unlocks.apply();
     SNOW.goals.init();
     if (SNOW.legacy.startedWinter) setTimeout(() => SNOW.goals.winterStarted(), 600);
+    SNOW.contracts.refreshHud(); SNOW.finance.refreshHud(true);
+    if (state.layoutMoved) setTimeout(() => SNOW.ui.toast('🏙️ Station Hill, Uptown and Westbrook Village have been rebuilt as real towns, with fresh snow to clear!', true), 2500);
     if (state.refunded) SNOW.ui.toast('Upgrades are now per machine! Your old Warm Boots / Better Grip were refunded: +' + SNOW.ui.fmt(state.refunded), true);
     SNOW.ui.showHint(false); // the guided start shows the first tip
     window.addEventListener('resize', W.resize);
@@ -122,6 +127,9 @@
     SNOW.feel.update(rdt);
     SNOW.goals.update(rdt);
     SNOW.business.update(rdt);
+    SNOW.finance.update(dt);
+    SNOW.contracts.update(dt);
+    SNOW.facilities.update(dt);
     SNOW.depot.update(rdt);
     SNOW.tutorial.update(dt);
 
