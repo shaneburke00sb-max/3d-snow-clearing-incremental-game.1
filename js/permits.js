@@ -141,6 +141,8 @@
     apply();
     SNOW.ui.toast('📜 Contract signed! ' + C.zones[zi].name + ' is open. The barriers are down!');
     confetti();
+    SNOW.feel.moment('#fff1b8', 40);
+    SNOW.audio.fanfare();
   }
   function confetti() {
     const p = SNOW.player.pos, cols = [[1, 0.36, 0.36], [1, 0.82, 0.24], [0.31, 0.66, 1], [0.25, 0.82, 0.42]];

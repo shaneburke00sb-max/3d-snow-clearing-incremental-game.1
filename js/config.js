@@ -3,6 +3,26 @@ window.SNOW = window.SNOW || {};
 
 // Restart a CSS animation by taking its class off and putting it back on the next frame. (The usual trick of
 // reading offsetWidth in between forces the browser to lay out the whole page mid-frame, which is slow on phones.)
+// Big centre-screen cards (rank up, achievement, treasure, new district) take turns instead of piling up.
+// show() puts a card up and returns a function that takes it down; ms is how long it stays.
+SNOW.stage = (function () {
+  const q = [];
+  let busy = false;
+  const idle = [];
+  function next() {
+    const it = q.shift();
+    if (!it) { busy = false; idle.splice(0).forEach(f => f()); return; }
+    busy = true;
+    const hide = it.show();
+    setTimeout(() => { if (hide) hide(); setTimeout(next, 350); }, it.ms);
+  }
+  return {
+    show(show, ms) { q.push({ show, ms }); if (!busy) next(); },
+    get busy() { return busy; },
+    whenIdle(f) { if (!busy) f(); else idle.push(f); }
+  };
+})();
+
 SNOW.replay = function (el, cls) {
   el.classList.remove(cls);
   requestAnimationFrame(() => el.classList.add(cls));

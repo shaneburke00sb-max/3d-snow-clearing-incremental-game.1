@@ -60,22 +60,29 @@
   // ---------- effects ----------
   let lastCrunch = 0;
   // Snow being cleared: short crunches for hand tools, a rougher rush for machines
-  function clearing(kind, amount) {
+  // depth (m) makes the crunch deeper and longer: light powder squeaks, deep drifts go "whumph"
+  function clearing(kind, amount, depth) {
     if (!ok()) return;
     const t = ctx.currentTime;
-    const gap = kind === 'walk' ? 0.11 : 0.07;
+    const d = Math.min(1.5, depth || 0.3);
+    const gap = kind === 'walk' ? 0.11 + d * 0.05 : 0.07;
     if (t - lastCrunch < gap) return;
     lastCrunch = t;
     const v = Math.min(0.35, 0.12 + Math.log10(1 + amount) * 0.05);
     if (kind === 'walk') {
-      noise(t, 0.07 + Math.random() * 0.04, v, 1800 + Math.random() * 1600, 1.2);
-      noise(t + 0.02, 0.05, v * 0.6, 4200, 2, 'highpass');
+      noise(t, 0.07 + d * 0.05 + Math.random() * 0.04, v, (2400 - d * 900) + Math.random() * 1400, 1.2);
+      noise(t + 0.02, 0.05, v * (0.7 - d * 0.3), 4200, 2, 'highpass');
+      if (d > 0.5) noise(t, 0.12, v * 0.5 * d, 260, 0.8, 'lowpass');
     } else if (kind === 'flame') {
       noise(t, 0.22, v * 0.9, 500, 0.6, 'lowpass');
     } else {
       noise(t, 0.12, v * 0.8, 700 + Math.random() * 500, 0.8);
     }
   }
+  const thump = () => { if (ok()) { const t = ctx.currentTime; noise(t, 0.2, 0.25, 180, 0.7, 'lowpass'); tone(70, t, 0.18, 'sine', 0.12, null, 45); } };
+  const poof = () => { if (ok()) { const t = ctx.currentTime; noise(t, 0.35, 0.22, 900, 0.6); tone(520, t + 0.05, 0.15, 'triangle', 0.06, null, 260); } };
+  const flutter = () => { if (!ok()) return; const t = ctx.currentTime; for (let i = 0; i < 6; i++) noise(t + i * 0.045, 0.03, 0.06, 2500 + Math.random() * 1500, 3); };
+  const honk = () => { if (!ok()) return; const t = ctx.currentTime; tone(392, t, 0.16, 'square', 0.04); tone(392, t + 0.22, 0.2, 'square', 0.04); };
   // Coins: a bright ding that climbs with your combo
   const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
   let coinStep = 0;
@@ -223,7 +230,7 @@
   function setMusic(on) { prefs.music = on; savePrefs(); if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.1); }
 
   SNOW.audio = {
-    start, clearing, gadget, loop, fanfare, eventStart, eventHit, achievement, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic,
+    start, clearing, thump, poof, flutter, honk, gadget, loop, fanfare, eventStart, eventHit, achievement, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic,
     get sound() { return prefs.sound; }, get music() { return prefs.music; }, get running() { return ok(); }
   };
 })();

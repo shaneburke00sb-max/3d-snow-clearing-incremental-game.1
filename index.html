@@ -21,7 +21,6 @@
         <div id="progress"><i id="progress-fill"></i></div>
         <div id="progress-text">0% of all snow cleared</div>
         <div id="tiles-text"></div>
-        <div id="goal" hidden><span id="goal-text"></span><i class="gbar"><i id="goal-fill"></i></i></div>
       </div>
       <div class="hud-row">
         <div id="combo" hidden><b id="combo-mult">×1</b><span class="lbl">COMBO</span><i class="cbar"><i id="combo-fill"></i></i></div>
@@ -37,6 +36,7 @@
       </button>
     </div>
   </div>
+  <div id="goal" hidden><span id="goal-text"></span><i class="gbar"><i id="goal-fill"></i></i></div>
   <div id="saved">Saved ✓</div>
 
   <div id="zone-banner"></div>
@@ -50,12 +50,17 @@
   <div id="ach-pop"></div>
   <div id="rankup"></div>
 
-  <div id="gadget-bar" hidden></div>
-  <div id="machine-hud" hidden></div>
-  <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
-  <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
-  <button id="crew-btn" type="button" aria-label="Call your crew to you" hidden>👷<small>Call crew</small></button>
-  <button id="msg-btn" type="button" aria-label="Messages">💬<i id="msg-badge" hidden>0</i></button>
+  <!-- bottom corners: everything stacks neatly instead of overlapping -->
+  <div id="dock-left">
+    <div id="gadget-bar" hidden></div>
+    <div id="machine-hud" hidden></div>
+    <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
+  </div>
+  <div id="dock-right">
+    <button id="crew-btn" type="button" aria-label="Call your crew to you" hidden>👷<small>Call crew</small></button>
+    <button id="msg-btn" type="button" aria-label="Messages">💬<i id="msg-badge" hidden>0</i></button>
+    <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
+  </div>
   <div id="notify" role="status"></div>
   <div id="quest-arrows"></div>
 
@@ -154,6 +159,7 @@
   <script src="js/save.js"></script>
   <script src="js/player.js"></script>
   <script src="js/workers.js"></script>
+  <script src="js/polish.js"></script>
   <script src="js/depot.js"></script>
   <script src="js/input.js"></script>
   <script src="js/ui.js"></script>

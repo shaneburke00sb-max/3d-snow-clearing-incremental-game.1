@@ -553,6 +553,7 @@
     const z = C.zones[zi];
     const sn = S();
     const pct = sn.zoneTotal[zi] ? (1 - sn.zoneLeft[zi] / sn.zoneTotal[zi]) * 100 : 100;
+    if (SNOW.stage.busy) return;              // just a "you are here" sign: skip it if something bigger is up
     banner.innerHTML = '<b>' + z.name + '</b><span>$' + fmtNum(z.value) + ' per m³ · ' + pct.toFixed(1) + '% cleared</span>';
     SNOW.replay(banner, 'show');
     clearTimeout(bannerT);
@@ -601,6 +602,20 @@
     SNOW.replay(d, 'go');
   }
 
+  // a little speech bubble above someone in the world ("Thank you!", "POOF!")
+  const sayEls = [];
+  for (let i = 0; i < 4; i++) { const d = document.createElement('div'); d.className = 'say'; floatLayer.appendChild(d); sayEls.push(d); }
+  let sayNext = 0;
+  function sayAt(text, x, y, z) {
+    wpos.set(x, y, z);
+    SNOW.world.worldToScreen(wpos, wscr);
+    if (wscr.x < 0 || wscr.y < 0 || wscr.x > SNOW.world.screenW || wscr.y > SNOW.world.screenH) return;
+    const d = sayEls[sayNext]; sayNext = (sayNext + 1) % sayEls.length;
+    d.textContent = text;
+    d.style.left = wscr.x + 'px'; d.style.top = wscr.y + 'px';
+    SNOW.replay(d, 'go');
+  }
+
   // ---------- coins that fly into the money counter ----------
   const coinLayer = $('coins'), moneyBox = $('money-box'), coinIco = moneyBox.querySelector('.coin-ico');
   const coins = [];
@@ -629,11 +644,27 @@
   // ---------- toast + saved ----------
   const toastEl = $('toast');
   let toastT = null;
+  // One message at a time, and none while a big card is up. Important (long) ones queue; quick ones only
+  // wait if the queue is short, and the same message never queues twice.
+  const toastQ = [];
+  let toastOn = false;
   function toast(msg, long) {
-    toastEl.textContent = msg;
+    if (toastQ.some(t => t.msg === msg) || (toastOn && toastEl.textContent === msg)) return;
+    if (!long && toastQ.length >= 2) return;
+    toastQ.push({ msg, long });
+    if (toastQ.length > 5) toastQ.splice(toastQ.findIndex(t => !t.long) >= 0 ? toastQ.findIndex(t => !t.long) : 0, 1);
+    nextToast();
+  }
+  function nextToast() {
+    if (toastOn || !toastQ.length) return;
+    if (SNOW.stage.busy) { SNOW.stage.whenIdle(nextToast); return; }
+    const t = toastQ.shift();
+    toastOn = true;
+    toastEl.textContent = t.msg;
     toastEl.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => toastEl.classList.remove('show'), long ? 4000 : 2000);
+    const ms = t.long ? Math.min(6500, 2600 + t.msg.length * 35) : 1900;
+    toastT = setTimeout(() => { toastEl.classList.remove('show'); setTimeout(() => { toastOn = false; nextToast(); }, 300); }, ms);
   }
   const savedEl = $('saved');
   function flashSaved() { SNOW.replay(savedEl, 'show'); }
@@ -691,30 +722,53 @@
   // ---------- next goal: the next machine and how close you are ----------
   const goalEl = $('goal'), goalText = $('goal-text'), goalFill = $('goal-fill');
   let goalKey = '';
-  function updateGoal() {
+  // The one thing to do next, at the top of the screen. In order: something waiting in Messages, a machine
+  // you can buy now, then (taking turns every 8 s) the next district's contract and the next machine to save for.
+  let goalTurn = 0, goalTurnT = 0;
+  function goalNow() {
+    const Q = SNOW.quests.active, ready = Q.find(o => o.done);
+    if (ready) return { ico: '📬', html: ready.type === 'permit' ? 'Accept the <b>' + C.zones[ready.next].name + '</b> contract in Messages'
+      : ready.type === 'gift' ? 'Open your <b>present</b> in Messages' : 'Claim your <b>reward</b> in Messages', f: 1, ready: true, key: 'm' + ready.type };
     const t = C.tools.find(x => !state.owned[x.id]);
-    if (!t) { goalEl.hidden = true; return; }
-    const f = Math.min(1, state.money / t.price), ready = f >= 1;
-    const key = t.id + ready + Math.round(f * 100);
-    if (key === goalKey) return;
-    goalKey = key;
+    if (t && state.money >= t.price) return { ico: '🛒', html: 'Buy the <b>' + t.name + '</b> in the Shop', f: 1, ready: true, key: 'b' + t.id };
+    const opts = [];
+    const nz = state.open || 0;
+    if (nz < C.zones.length) {
+      const prev = nz - 1, S0 = SNOW.snow, tot = S0.zoneTotal[prev], cl = tot ? 1 - S0.zoneLeft[prev] / tot : 1, at = C.permits.at;
+      if (cl < at) opts.push({ ico: '🗺️', html: 'Clear <b>' + C.zones[prev].name + '</b> to ' + Math.round(at * 100) + '% to open <b>' + C.zones[nz].name + '</b>', f: cl / at, key: 'z' + nz + Math.round(cl / at * 100) });
+    }
+    if (t) opts.push({ ico: '🎯', html: 'Save up for the <b>' + t.name + '</b> · ' + fmt(t.price), f: state.money / t.price, key: 't' + t.id + Math.round(state.money / t.price * 100) });
+    if (!opts.length) return null;
+    return opts[goalTurn % opts.length];
+  }
+  function updateGoal(dt) {
+    if (dt) { goalTurnT += dt; if (goalTurnT > 8) { goalTurnT = 0; goalTurn++; } }
+    const tutOn = !$('tut').hidden;
+    const g = tutOn ? null : goalNow();
+    if (!g) { goalEl.hidden = true; goalKey = ''; return; }
+    if (g.key === goalKey) return;
+    const changed = !goalKey || goalKey[0] !== g.key[0];
+    goalKey = g.key;
     goalEl.hidden = false;
-    goalEl.classList.toggle('ready', ready);
-    goalText.innerHTML = ready ? 'Ready to buy: <b>' + t.name + '</b>!' : 'Next: <b>' + t.name + '</b> · ' + fmt(t.price);
-    goalFill.style.width = (f * 100) + '%';
+    goalEl.classList.toggle('ready', !!g.ready);
+    goalText.innerHTML = '<span class="gi">' + g.ico + '</span>' + g.html;
+    goalFill.style.width = (Math.min(1, g.f) * 100) + '%';
+    if (changed) SNOW.replay(goalEl, 'pop');
   }
 
   // ---------- treasures: find card + collection book ----------
   const findEl = $('find'), trCount = $('tr-count'), trBtn = $('tr-btn');
   let findT = null;
   function treasureFound(k, value, first, byWorker, kinds) {
+    SNOW.stage.show(() => {
     findEl.className = k.rare ? 'rare' : '';
     findEl.innerHTML = '<span class="ico">' + k.icon + '</span><span class="nm"></span><span class="val">+' + fmt(value) + '</span>' +
       (first ? '<span class="new">New treasure! Earnings +' + Math.round(C.treasures.bonusPerKind * 100) + '% forever</span>' : '') +
       (byWorker ? '<span class="sub">Dug up by your crew</span>' : '');
     findEl.querySelector('.nm').textContent = (k.rare ? '✨ ' : '') + k.name + (k.rare ? ' ✨' : '');
-    void findEl.offsetWidth; findEl.classList.add('show');
-    clearTimeout(findT); findT = setTimeout(() => findEl.classList.remove('show'), first ? 3200 : 2200);
+    SNOW.replay(findEl, 'show');
+    return () => findEl.classList.remove('show');
+    }, first ? 3000 : 2000);
     refreshTreasureCount(true);
     updateMoney(true);
     if (!$('book').hidden) renderBook();
@@ -760,6 +814,6 @@
   SNOW.ui = {
     markQuality,
     tickMap, init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress, popAt, flyCoin, openMap,
-    updateChip, drawMap, checkGoals, refreshLocks, openShop, treasureFound, showHint: s => { $('hint').hidden = !s; }
+    updateChip, updateGoal, drawMap, checkGoals, refreshLocks, openShop, treasureFound, sayAt, showHint: s => { $('hint').hidden = !s; }
   };
 })();

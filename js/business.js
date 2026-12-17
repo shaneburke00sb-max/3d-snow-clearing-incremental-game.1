@@ -21,16 +21,17 @@
     rank = to; biz().rank = to;
     refreshLine();
     SNOW.depot.show(to, true);
+    SNOW.stage.show(() => {
     card.innerHTML = '<span class="ico">📈</span><small>YOUR BUSINESS GREW!</small><b></b><span class="d"></span><span class="d2"></span>';
     card.querySelector('b').textContent = 'Snow Day Co. is now a ' + R[to].name;
     card.querySelector('.d').textContent = 'All income +' + Math.round(to * B.perRank * 100) + '% (+' + Math.round(B.perRank * 100) + '% for this rank)';
     card.querySelector('.d2').textContent = '🏢 New depot: ' + R[to].depot;
     SNOW.replay(card, 'show');
-    clearTimeout(cardT); cardT = setTimeout(() => card.classList.remove('show'), 5000);
     SNOW.replay(line, 'pop');
-    const p = SNOW.player.pos;
-    SNOW.feel.confetti(p.x, 2.5, p.z, 70); SNOW.feel.shake(0.4); SNOW.feel.punch(0.2);
+    SNOW.feel.moment('#d9ffe0', 70);
     SNOW.audio.fanfare();
+    return () => card.classList.remove('show');
+    }, 3800);
     SNOW.save();
   }
 

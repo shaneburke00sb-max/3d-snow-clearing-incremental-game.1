@@ -7,6 +7,15 @@
   function shake(amp) { shakeAmp = Math.max(shakeAmp * (shakeT > 0 ? 1 : 0), amp); shakeT = 0.45; }
   function slowmo(sec) { slowT = Math.max(slowT, sec); }
   function punch(amt) { punchAmt = amt; punchT = 1; }
+  // a quick full-screen flash of light (gold, white, green) for big moments
+  const flashEl = document.createElement('div'); flashEl.id = 'flash'; document.body.appendChild(flashEl);
+  function flash(color) { flashEl.style.setProperty('--fc', color || '#fff6d6'); SNOW.replay(flashEl, 'go'); }
+  // a big moment: flash, a beat of slow motion, camera punch and confetti
+  function moment(color, n) {
+    const p = SNOW.player.pos;
+    flash(color); slowmo(0.6); punch(0.28); shake(0.3);
+    confetti(p.x, 3, p.z, n || 60);
+  }
   // time multiplier for the game loop
   function timeScale() { return slowT > 0 ? 0.3 : 1; }
 
@@ -23,7 +32,7 @@
   }
   function districtCleared(name) {
     const p = SNOW.player.pos;
-    slowmo(1.4); shake(0.7); punch(0.35);
+    slowmo(1.4); shake(0.7); punch(0.35); flash('#ffe27a');
     confetti(p.x, 3, p.z, 90);
     SNOW.gadgets.bubble(name.toUpperCase() + ' CLEARED!', p.x, 4, p.z, 'big');
     SNOW.audio.fanfare();
@@ -31,7 +40,7 @@
   // first time you equip a machine you just bought
   function newMachine(t) {
     const p = SNOW.player.pos;
-    punch(0.3); shake(0.35);
+    punch(0.3); shake(0.35); flash('#ffffff'); slowmo(0.5);
     confetti(p.x, 2.5, p.z, 50);
     SNOW.gadgets.bubble('NEW GEAR!', p.x, 3.8, p.z, 'gear');
     setTimeout(() => SNOW.gadgets.bubble(t.name, p.x, 2.2, p.z), 250);
@@ -63,5 +72,5 @@
     }
   }
 
-  SNOW.feel = { shake, slowmo, punch, timeScale, update, onEarn, districtCleared, newMachine, confetti };
+  SNOW.feel = { shake, slowmo, punch, flash, moment, timeScale, update, onEarn, districtCleared, newMachine, confetti };
 })();

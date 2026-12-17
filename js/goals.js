@@ -93,20 +93,21 @@
   const queue = [];
   function achievement(a, hat) {
     queue.push([a, hat]);
-    if (queue.length === 1) showNext();
+    showNext();
     refreshBtn(true);
   }
   function showNext() {
     if (!queue.length) return;
-    const [a, hat] = queue[0];
+    const [a, hat] = queue.shift();
+    SNOW.stage.show(() => {
     pop.innerHTML = '<span class="ico">' + a.icon + '</span><div><small>ACHIEVEMENT</small><b></b><span class="d"></span></div>';
     pop.querySelector('b').textContent = a.name;
     pop.querySelector('.d').textContent = '+2% money forever' + (hat ? ' · new hat: ' + hat.name : '');
     SNOW.replay(pop, 'show');
     SNOW.audio.achievement();
     const p = SNOW.player.pos; SNOW.feel.confetti(p.x, 2.5, p.z, 24);
-    clearTimeout(popT);
-    popT = setTimeout(() => { pop.classList.remove('show'); setTimeout(() => { queue.shift(); showNext(); }, 400); }, 3000);
+    return () => { pop.classList.remove('show'); showNext(); };
+    }, 2800);
   }
 
   function refreshBtn(isNew) {

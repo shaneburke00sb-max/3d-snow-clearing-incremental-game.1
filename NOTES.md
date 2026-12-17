@@ -357,3 +357,12 @@ Everything is in `js/config.js`:
     of reading `offsetWidth`; screen size is cached as `W.screenW/H`; the coin target is measured once.
 - Not checked on a real phone. Next: open `?fps` on a phone; if it's under ~45 fps, the remaining big costs
   are the snow chunk meshes (up to ~110 draws when zoomed far out) and shadows (already off on Fast).
+
+## Polish pass (feel, calmer screen, big moments, charm)
+- **Clearing feel** (`js/polish.js`, `js/audio.js`): snow sprays off the blade ends in the direction you move, small piles build beside your path (and vanish with a puff when cleared), crunch gets lower/longer in deep snow, a thump + tiny shake when you hit a deep drift.
+- **Calmer screen**: bottom-left `#dock-left` (gadgets row, fuel/wear, tool chip) and bottom-right `#dock-right` (call crew, messages, shop) stack instead of overlapping. Tile count hidden. Toasts go through a queue (one at a time, short ones dropped when busy); big cards (rank-up, achievements, treasure) go through `SNOW.stage` (config.js) so they never stack.
+- **One goal line** (`#goal`, top centre; under the combo row on phones): priority = claim in Messages → buy what you can afford → alternates "clear X to 60% to open Y" / "save up for the next machine". `SNOW.ui.updateGoal` runs on the 0.5 s tick.
+- **Big moments** (`SNOW.feel.moment`/`flash`): screen flash + slow-mo + camera punch + confetti + fanfare on new machine, district contract, district finished and rank-up.
+- **World charm** (`js/polish.js`): residents step out and wave when you clear their front path, snowmen appear on cleared ground (walk into one for a small tip), birds scatter, cars drive cleared road lanes and honk if you're in the way. `SNOW.polish.counts` / `.debug` for tests.
+- **Consistent look**: one hover/press style for all round HUD buttons; hidden pop-ups no longer peek in at the top edge.
+- Perf (Pixel 5 emulation, CPU ×4, late game): 7.3 ms game logic, 251 draws, 125k tris — same as before the pass.

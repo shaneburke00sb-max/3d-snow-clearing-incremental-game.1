@@ -154,11 +154,13 @@
     SNOW.facilities.update(dt);
     SNOW.depot.update(rdt);
     SNOW.tutorial.update(dt);
+    SNOW.polish.update(dt, time);
 
     slowAcc += dt;
     if (slowAcc > 0.5) {
       slowAcc = 0;
       SNOW.ui.updateProgress();
+      SNOW.ui.updateGoal(0.5);
       SNOW.ui.drawMap();
       SNOW.ui.checkGoals();
     }

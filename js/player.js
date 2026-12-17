@@ -548,7 +548,8 @@
       let earned;
       const fd = BLADE[tl.id];
       earned = SNOW.snow.clearFootprint('rect', pos.x + hx * fd, pos.z + hz * fd, hx, hz, st.width, tl.length, power, onPuff);
-      if (earned > 0) { SNOW.earn(earned, pos.x + hx * Math.min(fd, body * 2), pos.z + hz * Math.min(fd, body * 2)); SNOW.audio.clearing(tl.flame ? 'flame' : tl.kind, earned); }
+      if (earned > 0) { SNOW.earn(earned, pos.x + hx * Math.min(fd, body * 2), pos.z + hz * Math.min(fd, body * 2)); SNOW.audio.clearing(tl.flame ? 'flame' : tl.kind, earned, SNOW.snow.stats.avgDepth); }
+      SNOW.polish.onClear(tl, pos.x, pos.z, hx, hz, st.width, fd, SNOW.snow.stats.avgDepth, earned);
       workLoad = earned > 0 ? 1 : 0.4;
       SNOW.finance.onDrive(dt, earned > 0);
       lastDepth = SNOW.snow.stats.avgDepth;
