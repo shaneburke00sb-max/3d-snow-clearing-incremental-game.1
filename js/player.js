@@ -57,12 +57,16 @@
   });
   legL.name = 'legL'; legR.name = 'legR'; armL.name = 'armL'; armR.name = 'armR';
   // A copy of the character for workers, with its own coat and hat colours (geometry is shared)
+  // the player's own hat gets its own material so it can be recoloured (unlockable hats)
+  const hatMat = mat(HAT).clone();
+  person.traverse(o => { if (o.isMesh && o.material === mat(HAT)) o.material = hatMat; });
+  function setHat(color) { hatMat.color.setHex(color); }
   function makePerson(coat, hat) {
     const c = person.clone();
     c.traverse(o => {
       if (!o.isMesh) return;
       if (o.material === mat(COAT)) o.material = mat(coat);
-      else if (o.material === mat(HAT)) o.material = mat(hat);
+      else if (o.material === mat(HAT) || o.material === hatMat) o.material = mat(hat);
     });
     c.position.set(0, 0, 0); c.scale.set(1, 1, 1); c.visible = true;
     return c;
@@ -531,7 +535,7 @@
     }
     // facing alignment: vehicles must turn before they drive off
     const align = mag > 0.08 ? Math.max(0, hx * dirX + hz * dirZ) : 0;
-    const target = SNOW.toolStats().speed * SNOW.gadgets.speedMult() * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
+    const target = SNOW.toolStats().speed * SNOW.gadgets.speedMult() * SNOW.legacy.speedMult() * mag * slow * (tl.kind === 'vehicle' ? align : Math.max(0.3, align));
     speed += (target - speed) * Math.min(1, dt * 8);
     if (mag <= 0.08) workLoad = 0;
     SNOW.audio.engine(tl.flame ? 'flame' : tl.kind, Math.min(1, speed / Math.max(0.1, SNOW.toolStats().speed)) * 0.6 + workLoad * 0.4);
@@ -649,5 +653,5 @@
     }
     return new THREE.Mesh(mergedCache[id], workerMat);
   }
-  SNOW.player = { init, update, equipVisuals, pop, pos, makePerson, cloneModel, BODY, BLADE, get zone() { return zoneIdx; }, get heading() { return heading; } };
+  SNOW.player = { init, update, equipVisuals, pop, setHat, pos, makePerson, cloneModel, BODY, BLADE, get zone() { return zoneIdx; }, get heading() { return heading; } };
 })();

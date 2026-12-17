@@ -21,6 +21,11 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/audio.js` | All sound, generated with Web Audio (no files): snow crunch, coin dings that climb with the combo, engine hum, buy/message/reward/treasure jingles, endless pentatonic music; Sound / Music toggles saved in localStorage |
 | `js/combo.js` | Combo meter: seconds of non-stop clearing → ×1.25…×3 on your own earnings; drains after a short pause; paused while a panel is open |
 | `js/treasures.js` | ~600 buried treasures (fixed places from the seed, 4 in your yard), gold sparkles nearby, dig-up pop + confetti, collection + earnings bonus per kind |
+| `js/unlocks.js` | Gradual unlocks: Shop tabs, specialists and gadgets appear as they become useful |
+| `js/legacy.js` | What lasts across New Winters (localStorage `snowday-legacy-v1`): Snowflake Tokens + 5 perks, 24 achievements (+2% money each, some unlock hats), lifetime stats, the daily challenge |
+| `js/events.js` | Random events every 2.5–4 min: Golden Snow (×10 patch), Snowball Rush (smash for a jackpot), Yeti Sighting (catch it), Blizzard (×2 pay) |
+| `js/feel.js` | Screen shake, slow motion, camera zoom punch, MEGA CLEAR pop-up, district-cleared and new-machine celebrations |
+| `js/goals.js` | 🏆 Goals panel (Achievements + hats, Daily, New Winter + perks) and the achievement pop-up |
 | `js/tutorial.js` | Guided start: move → combo → buy the shovel → treasure → messages, with a bubble pointing at the button |
 | `js/workers.js` | Staff in the world: crew (each on their own machine) and treasure hunters: 1 m walkability grid + route finding, nearest-reachable-snow targeting around a home patch, treasure hunting, Call crew; specialists standing at the depot. Only while the game is open |
 | `js/gadgets.js` | Gadgets: the button bar on the left (keys 1-7), cooldowns, and each gadget's effect (horn, rocket boots, flamethrower, bomb, magnet, hairdryer, tornado) |
@@ -36,7 +41,7 @@ which is what lets the page run from `file://`. Its deprecation `console.warn` (
 | `js/main.js` | Boot behind a loading screen, game loop, autosave |
 | `vendor/` | `three.min.js` (Three.js r159, MIT) and `fredoka/` (font files + licence) |
 
-Load order matters (see `index.html`): config → audio → terrain → world → snow → save → player → workers → depot → input → ui → quests → permits → gadgets → combo → treasures → tutorial → main.
+Load order matters (see `index.html`): config → audio → terrain → world → snow → save → player → workers → depot → input → ui → quests → permits → gadgets → combo → treasures → unlocks → legacy → feel → events → goals → tutorial → main.
 
 ## What's built (v2)
 - [x] **World**: 1,024 × 1,024 m, 0.5 m tiles → 4,194,304 tiles (3.8 M with snow; the rest is under buildings).
@@ -216,3 +221,23 @@ Everything is in `js/config.js`:
 - Uncle Gus sends a free Air Horn about 40 s in (after the shovel), and the guided start then points at it.
 - The first message arrives at 15 s (was 25 s). The messages and 🎁 buttons stay hidden until first used. Buying a machine sets off confetti and a "NEW GEAR!" pop, and for the first few machines the shop closes so you can try the new one straight away.
 - Saves from before this update see everything unlocked (`state.unlocks`).
+
+
+## Fun + replay pass (events, achievements, daily, New Winter, feel)
+- **Random events** (`js/events.js`): the first about 100 s into play, then every 2.5–4 min, never two of the same in a row,
+  never during the guided start. Golden Snow pays ×10 inside a ring 18–40 m away; Snowball Rush rolls up to 10 giant
+  snowballs at you (touch one: jackpot ≈ 30 s of recent income); the Yeti runs away (it tires over 30 s; catch it:
+  ≈ 2.5 min of income); Blizzard doubles all pay (yours and staff). An arrow at the screen edge points to off-screen events.
+- **Achievements** (24, `js/legacy.js`): each +2% money forever; 7 unlock hat colours (pick in 🏆 Goals). Kept across
+  New Winters. The 🏆 button appears after the first achievement.
+- **Daily challenge**: one per calendar day (earn $X, find treasures, use gadgets, reach ×2 combo, join events),
+  sized to your recent income. Reward ≈ 10 min of income + ❄ 2 tokens.
+- **New Winter**: unlocks once the Town Square contract is won. Tokens = √(money earned this winter ÷ 2,000).
+  It wipes the world save (IndexedDB) and reloads; the legacy record keeps tokens, perks, achievements, hats and
+  lifetime stats. A new winter starts with the tutorial skipped, all Shop tabs open and the Air Horn.
+  Perks: Snowflake Fortune (+10% money/level), Quick Feet (+5% speed), Head Start (start money $1k → $100M),
+  Veteran Crew (new crew start on a better machine), Tinkerer (gadgets recharge 10% faster).
+  "Reset save" in the menu wipes the legacy record too.
+- **Feel**: screen shake (bomb, events, big moments), MEGA CLEAR when a second's earnings are 4× your average,
+  slow motion + confetti + fanfare when a district is cleared, a zoom punch + snow ring + fanfare for each new machine.
+- Not yet tuned by real play: event frequency and jackpot sizes, token formula and perk costs.

@@ -192,11 +192,38 @@
   }
   setInterval(scheduleMusic, 100);
 
+  // ---------- big moments + random events ----------
+  function fanfare() {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    [0, 4, 7, 12].forEach((n, i) => tone(523 * Math.pow(2, n / 12), t + i * 0.09, 0.3, 'square', 0.05));
+    [12, 16, 19, 24].forEach(n => tone(523 * Math.pow(2, n / 12), t + 0.4, 0.7, 'triangle', 0.06));
+    noise(t + 0.38, 0.6, 0.08, 7000, 1, 'highpass');
+  }
+  function eventStart(kind) {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    if (kind === 'yeti') { tone(110, t, 0.9, 'sawtooth', 0.08, null, 70); noise(t, 0.9, 0.2, 300, 1, 'lowpass'); }
+    else if (kind === 'blizzard') { noise(t, 2.5, 0.2, 500, 2); noise(t + 0.4, 2.2, 0.12, 1200, 3); }
+    else if (kind === 'snowball') { [0, 3, 7].forEach((n, i) => tone(196 * Math.pow(2, n / 12), t + i * 0.12, 0.35, 'triangle', 0.08)); }
+    else [0, 7, 12, 19, 24].forEach((n, i) => tone(784 * Math.pow(2, n / 12), t + i * 0.06, 0.5, 'sine', 0.07));
+  }
+  function eventHit(kind) {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    noise(t, 0.5, 0.35, kind === 'yeti' ? 400 : 900, 0.8, 'lowpass');
+    [0, 4, 7, 12, 16].forEach((n, i) => tone(660 * Math.pow(2, n / 12), t + 0.05 + i * 0.05, 0.3, 'sine', 0.09));
+  }
+  function achievement() {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    [0, 7, 12, 16, 19].forEach((n, i) => tone(587 * Math.pow(2, n / 12), t + i * 0.07, 0.45, 'triangle', 0.08));
+  }
   function setSound(on) { prefs.sound = on; savePrefs(); if (sfx) sfx.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05); }
   function setMusic(on) { prefs.music = on; savePrefs(); if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.1); }
 
   SNOW.audio = {
-    start, clearing, gadget, loop, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic,
+    start, clearing, gadget, loop, fanfare, eventStart, eventHit, achievement, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic,
     get sound() { return prefs.sound; }, get music() { return prefs.music; }, get running() { return ok(); }
   };
 })();

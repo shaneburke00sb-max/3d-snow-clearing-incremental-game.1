@@ -10,6 +10,7 @@
 <body>
   <canvas id="game"></canvas>
   <div id="glow"></div>
+  <div id="blizzard" hidden></div>
 
   <div id="hud-top">
     <div class="hud-left">
@@ -24,6 +25,7 @@
       <div class="hud-row">
         <div id="combo" hidden><b id="combo-mult">×1</b><span class="lbl">COMBO</span><i class="cbar"><i id="combo-fill"></i></i></div>
         <button id="tr-btn" type="button" hidden aria-label="Treasure collection">🎁 <span id="tr-count">0</span></button>
+        <button id="goals-btn" type="button" hidden aria-label="Goals">🏆 <span id="goals-count">0</span></button>
       </div>
     </div>
     <div class="hud-right">
@@ -42,6 +44,8 @@
   <div id="toast"></div>
   <div id="find"></div>
   <div id="tut" hidden><span id="tut-text"></span></div>
+  <div id="event-banner"></div>
+  <div id="ach-pop"></div>
 
   <div id="gadget-bar" hidden></div>
   <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
@@ -86,6 +90,16 @@
       <div class="panel-head"><h2>Treasures</h2><button id="book-close" type="button" class="x" aria-label="Close">✕</button></div>
       <p class="small" id="book-sum"></p>
       <div id="book-grid"></div>
+    </div>
+  </div>
+
+  <div id="goals" class="overlay" hidden>
+    <div class="panel wide">
+      <div class="panel-head"><h2>Goals</h2><button id="goals-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <div class="tabs" role="tablist">
+        <button type="button" data-gt="ach" class="on">Achievements</button><button type="button" data-gt="daily">Daily</button><button type="button" data-gt="winter">New Winter</button>
+      </div>
+      <div id="goals-body"></div>
     </div>
   </div>
 
@@ -136,6 +150,10 @@
   <script src="js/combo.js"></script>
   <script src="js/treasures.js"></script>
   <script src="js/unlocks.js"></script>
+  <script src="js/legacy.js"></script>
+  <script src="js/feel.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/goals.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/main.js"></script>
 </body>

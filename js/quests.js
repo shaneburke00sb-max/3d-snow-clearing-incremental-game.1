@@ -430,5 +430,5 @@
     updateMarkers(t);
   }
 
-  SNOW.quests = { update, onEarn, refresh, debugNext: () => { q().next = 0; }, get active() { return q().active; }, get story() { return q().story; }, PEOPLE };
+  SNOW.quests = { update, onEarn, refresh, debugNext: () => { q().next = 0; }, get active() { return q().active; }, get story() { return q().story; }, perMinute, PEOPLE };
 })();

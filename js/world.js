@@ -393,7 +393,7 @@
     const span = view * 1.8;
     for (let i = 0; i < FLAKES; i++) {
       const o = i * 3;
-      fPos[o + 1] -= fSpd[i] * dt;
+      fPos[o + 1] -= fSpd[i] * dt * (world.flakeBoost || 1);
       if (fPos[o + 1] < 0) fPos[o + 1] += 40;
       fOff[i * 2] += Math.sin(t * 0.7 + i) * 0.01 * dt;
       // wrap around the camera target so flakes always fill the view
@@ -432,8 +432,12 @@
     offset.set(Math.sin(YAW) * Math.cos(pitch), Math.sin(pitch), Math.cos(YAW) * Math.cos(pitch)).multiplyScalar(camDist);
     camera.position.copy(camTarget).add(offset);
     camera.lookAt(camTarget);
+    if (world.shakeOffset) { // screen shake: nudge sideways in screen space
+      const a = Math.random() * Math.PI * 2, m = world.shakeOffset;
+      camera.translateX(Math.cos(a) * m); camera.translateY(Math.sin(a) * m);
+    }
     // world units per pixel: landscape shows `view` metres across; portrait shows a bit less so things stay readable
-    const s = view / Math.max(W, Hh * 0.9);
+    const s = view * (world.zoomMult || 1) / Math.max(W, Hh * 0.9);
     camera.left = -W / 2 * s; camera.right = W / 2 * s;
     camera.top = Hh / 2 * s; camera.bottom = -Hh / 2 * s;
     camera.updateProjectionMatrix();
@@ -442,6 +446,7 @@
     world.unitsPerPixel = s;
   }
   function setView(v, instant) { viewGoal = v; if (instant) view = v; }
+  world.viewSize = () => view;
 
   // Ground rectangle (metres) currently on screen, for chunk/sector culling
   const raycaster = new THREE.Raycaster();

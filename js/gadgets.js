@@ -75,7 +75,9 @@
     const g = def(id);
     if (!g || !state.gadgets[id] || cd[id] > 0) return false;
     const p = SNOW.player.pos, h = SNOW.player.heading, hx = Math.sin(h), hz = Math.cos(h), k = scale();
-    cd[id] = g.cooldown; act[id] = g.time || 0;
+    cd[id] = g.cooldown * SNOW.legacy.cdMult(); act[id] = g.time || 0;
+    SNOW.legacy.count('gadgetUses'); if (id === 'horn') SNOW.legacy.count('honks');
+    if (id === 'bomb') setTimeout(() => SNOW.feel.shake(0.6), 450);
     SNOW.audio.gadget(id);
     if (id === 'horn') {
       bubble('HONK!', p.x, 2.5, p.z, 'big');

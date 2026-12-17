@@ -7,8 +7,9 @@
 
   // Your own clearing: × combo × treasure-collection bonus
   SNOW.earn = function (amount, x, z) {
-    amount *= SNOW.combo.mult * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult();
+    amount *= SNOW.combo.mult * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.events.earnMult(x, z);
     SNOW.combo.onClear();
+    SNOW.feel.onEarn(amount);
     state.money += amount;
     state.totalEarned += amount;
     SNOW.ui.addEarning(amount, x, z);
@@ -16,7 +17,7 @@
   };
   // workers' earnings: no big floater / coins
   SNOW.earnQuiet = function (amount) {
-    amount *= SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult();
+    amount *= SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.events.quietMult();
     state.money += amount;
     state.totalEarned += amount;
     SNOW.quests.onEarn(amount);
@@ -41,6 +42,7 @@
     SNOW.snow.recount();
     SNOW.treasures.afterLoad();
     SNOW.permits.afterLoad();
+    SNOW.legacy.afterLoad(hadSave);
     SNOW.bootMs = Math.round(performance.now() - t0);
 
     W.resize();
@@ -52,6 +54,8 @@
     SNOW.quests.refresh();
     SNOW.gadgets.init();
     SNOW.unlocks.apply();
+    SNOW.goals.init();
+    if (SNOW.legacy.startedWinter) setTimeout(() => SNOW.goals.winterStarted(), 600);
     if (state.refunded) SNOW.ui.toast('Upgrades are now per machine! Your old Warm Boots / Better Grip were refunded: +' + SNOW.ui.fmt(state.refunded), true);
     SNOW.ui.showHint(false); // the guided start shows the first tip
     window.addEventListener('resize', W.resize);
@@ -89,10 +93,11 @@
     } else aqDone = true;
   }
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
+    const rdt = Math.min(0.05, (now - lastT) / 1000);
+    const dt = rdt * SNOW.feel.timeScale(); // slow motion for big moments
     lastT = now;
     time += dt;
-    state.playTime += dt;
+    state.playTime += rdt;
     const f0 = performance.now();
 
     SNOW.input.update();
@@ -111,6 +116,10 @@
     SNOW.treasures.update(dt);
     SNOW.gadgets.update(dt, time);
     SNOW.unlocks.update(dt);
+    SNOW.events.update(dt, time);
+    SNOW.legacy.update(rdt);
+    SNOW.feel.update(rdt);
+    SNOW.goals.update(rdt);
     SNOW.tutorial.update(dt);
 
     slowAcc += dt;

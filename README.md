@@ -36,6 +36,12 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
 - Keep clearing **without stopping** to build a **combo** (up to ×3 on your own earnings). Pause too long and it drains.
 - About 600 **treasures** are buried in the snow (look for gold sparkles). Dig one up for a cash bonus; each new kind
   you find (12 to collect, 🎁 button) adds +3% to all your earnings forever.
+- **Random events** pop up every few minutes: 🌟 Golden Snow (a patch that pays ×10), ⚪ Snowball Rush (smash the giant
+  snowballs for a jackpot), 🦍 Yeti Sighting (catch the yeti to get the stolen coins back) and 🌨️ Blizzard (×2 pay).
+- 🏆 **Goals**: 24 achievements (each adds +2% money forever, some unlock hats for your character) and a new
+  **daily challenge** every day.
+- **New Winter**: once you win the Town Square contract, you can restart the town with fresh snow for ❄ Snowflake
+  Tokens, spent on perks that last forever (more money, faster feet, a head start, a veteran crew, quicker gadgets).
 - Sound effects and music are made in the game itself; switch either off in the ☰ menu.
 - Townspeople send you **messages** (💬) asking for help: dig out a house, a car, a plane… Finish the job and
   claim the reward. A gold pin shows where to go.

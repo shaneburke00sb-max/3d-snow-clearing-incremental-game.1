@@ -158,7 +158,7 @@
     if (SNOW.staffCount(role) >= SNOW.staffMax(role) || state.money < cost) return;
     state.money -= cost;
     const m = { role, name: SNOW.newName() };
-    if (role === 'crew') m.tool = 'shovel';
+    if (role === 'crew') m.tool = SNOW.legacy.crewTool();
     state.staff.push(m);
     SNOW.workers.sync();
     if (role === 'mechanic') { SNOW.player.equipVisuals(); updateChip(); }
@@ -206,9 +206,7 @@
   }
   // a little party when you buy a new machine
   function celebrate(t) {
-    const p = SNOW.player.pos;
-    SNOW.permits.confetti();
-    SNOW.gadgets.bubble('NEW GEAR!', p.x, 3.5, p.z, 'gear');
+    SNOW.feel.newMachine(t);
     shop.classList.remove('bought'); void shop.offsetWidth; shop.classList.add('bought');
   }
   function equip(id) {
@@ -549,8 +547,9 @@
   markQuality();
   menu.addEventListener('click', e => { if (e.target === menu) menu.hidden = true; });
   $('reset-btn').addEventListener('click', async () => {
-    if (!confirm('Reset ALL progress and start over? This cannot be undone.')) return;
+    if (!confirm('Reset ALL progress and start over, including achievements and Snowflake Tokens? This cannot be undone.')) return;
     await SNOW.resetSave();
+    SNOW.legacy.wipe();
     location.reload();
   });
   function fmtTime(s) {
@@ -568,6 +567,7 @@
         const bonus = sn.zoneValue(i) * C.zoneBonusFraction;
         state.money += bonus; state.totalEarned += bonus;
         toast(z.name + ' cleared! Bonus ' + fmt(bonus), true);
+        SNOW.feel.districtCleared(z.name);
         SNOW.save();
       }
     });

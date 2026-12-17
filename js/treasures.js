@@ -89,6 +89,7 @@
     t.found = true;
     const firstOfKind = counts()[t.kind] === 0;
     (state.treasures = state.treasures || []).push(i);
+    SNOW.legacy.count('treasures');
     refreshBonus();
     const value = t.value * bonus();
     state.money += value; state.totalEarned += value;
