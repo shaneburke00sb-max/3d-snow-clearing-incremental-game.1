@@ -386,3 +386,19 @@ Everything is in `js/config.js`:
 - Player is `male-a` with a recolourable beanie (unlockable hats still work); each crew member gets one of the other
   11 characters, chosen from their coat colour.
 - Perf (Pixel 5 emulation, CPU ×4): early 3.5 ms game / 63 draws / 91k tris; mid 7.2 ms / 174 / 194k; late 8.0 ms / 229 / 138k.
+
+## Equipment designed in Blender
+- All 15 machines (shovel → Inferno Flamethrower Truck) are built by a Blender Python script,
+  `tools/blender/machines.py`, which also saves `tools/blender/machines.blend` (every machine side by side, Bevel
+  modifiers left live so they can be tweaked) and bakes `js/machines.js` (`SNOW.MACHINES`, ~950 KB, ~270 KB gzipped).
+- Re-run after editing: `blender --background --python tools/blender/machines.py`
+  (or `pip install bpy` and `python tools/blender/machines.py`; made with Blender 5.3).
+- Style: rounded (bevelled) panels, tyres with tread blocks, rims and lug nuts, curved plough blades with hazard stripes
+  and corner markers, glass with frames, roof snow, blue/white Snow Day Co. livery stripes, little drivers in the cabs.
+- Moving parts are Empties with a `role` property (spin / flash / chute / pilot), plus `exhaust` and `fire` markers;
+  `buildMachine` in player.js turns them into the same `userData` hooks the old code-built models had, so wheels,
+  augers, fans and the salt spinner turn, beacons blink, chutes swing and the flamethrower jet still works.
+  The flame cones themselves are still drawn in code.
+- Glowing faces (materials named `g_rrggbb`) render unlit; `c_rrggbb` materials are normal lit colours.
+- Perf (Pixel 5 emulation, CPU ×4): early 3.0 ms game / 63 draws / 91k tris; mid 6.2 ms / 152 / 187k; late 8.7 ms / 205 / 150k.
+  Crew copies (`cloneModel`) are one merged mesh each: shovel 376 tris … truck 5.9k, titan 7k, flamethrower 12k.
