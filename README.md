@@ -77,3 +77,18 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
   The game also lowers it by itself on slow devices until you pick a setting.
 
 See [NOTES.md](NOTES.md) for what's built, where to tune the numbers, and what's planned next.
+
+## Tests
+
+`tests/gadgets.test.js` plays through the Shop unlocks and every gadget in a headless browser. It needs
+Node.js. Install Playwright once (it isn't saved in the repository), then run the test from this folder:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+```
+
+```bash
+node tests/gadgets.test.js
+```
+
+Add `--shots` to save screenshots in `tests/out/`.

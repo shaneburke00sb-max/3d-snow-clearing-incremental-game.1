@@ -322,3 +322,9 @@ Everything is in `js/config.js`:
   cleared. Fresh snow: about the same (+10%).
 - Gadget cooldowns after Rocket Boots are longer: Flamethrower 60 s, Snow Bomb 60 s, Coin Magnet 150 s,
   Hairdryer 120 s, Snow Tornado 180 s.
+
+## Tests
+- `tests/gadgets.test.js` (Playwright, headless Chromium from file://): new-game tabs, early-purchase shop
+  close, Upgrades / Staff / specialist unlocks, Uncle Gus's gift, gadgets tab reveal order, every gadget's
+  cooldown matches `CONFIG.gadgets`. Exits non-zero on any failure. Other test scripts so far lived only in
+  session scratch folders; add them under `tests/` the same way when they're worth keeping.
