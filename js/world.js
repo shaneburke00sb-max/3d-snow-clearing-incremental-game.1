@@ -457,6 +457,54 @@
       { geo: new THREE.ConeGeometry(0.2, 1.0, 5), m: mtx(0.3, 0.5, 0.15, 1, 1, 1, 0, 0.3, -0.3), c: 0xb6ecff }] }]
   };
 
+  // ---------- Kenney models (CC0, www.kenney.nl), baked into js/models.js ----------
+  // They replace the hand-built shapes. Cars (thousands of triangles each, hundreds in car parks) switch back to simple shapes when zoomed far out.
+  const KEN = {
+    house: { far: true, keys: 'abcdeghijl'.split('').map(c => 'house-' + c), tint: [0xffd2b8, 0xc9e2ff, 0xfff0a8, 0xcdf2c4, 0xe4d4ff, 0xffd0dc, 0xffffff] },
+    shop: { far: true, keys: 'abcdeh'.split('').map(c => 'shop-' + c), tint: [0xffa878, 0xff8f8f, 0x7fbaff, 0xffd84a, 0x8fdc7a, 0xc29bff] },
+    apartment: { far: true, keys: ['apt-i', 'apt-k'], tint: [0xffb88a, 0xa8c8ff, 0xff9f8a, 0xffe08a, 0xa8e0a0, 0xd2b8ff] },
+    hotel: { far: true, keys: ['apt-i'], tint: [0xc9a0ff] },
+    office: { far: true, keys: ['tower-a', 'tower-b', 'tower-e'], tint: [0x9cc8ff, 0x8fe0e8, 0xb8c4f0, 0x9ce8d8, 0xc0d0ff, 0x8fe8c0] },
+    car: { keys: ['car-sedan', 'car-suv', 'car-hatchback-sports', 'car-taxi', 'car-van', 'car-police'] },
+    pine: { keys: ['pine-a', 'pine-b', 'pine-c'], metres: true }
+  };
+  const modelCache = {};
+  function model(key) {
+    if (modelCache[key]) return modelCache[key];
+    const m = SNOW.MODELS[key], bin = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+    const q = new Uint16Array(bin(m.p).buffer), ci = bin(m.c), ib = bin(m.i);
+    const pos = new Float32Array(m.v * 3), col = new Float32Array(m.v * 3), msk = new Float32Array(m.v);
+    for (let k = 0; k < m.v; k++) {
+      pos[k * 3] = (q[k * 3] / 65535 - 0.5) * m.r; pos[k * 3 + 1] = q[k * 3 + 1] / 65535 * m.r; pos[k * 3 + 2] = (q[k * 3 + 2] / 65535 - 0.5) * m.r;
+      const e = ci[k] * 4;
+      col[k * 3] = Math.pow(m.pal[e] / 255, 2.2); col[k * 3 + 1] = Math.pow(m.pal[e + 1] / 255, 2.2); col[k * 3 + 2] = Math.pow(m.pal[e + 2] / 255, 2.2);
+      msk[k] = m.pal[e + 3];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('tmask', new THREE.BufferAttribute(msk, 1));
+    g.setIndex(new THREE.BufferAttribute(m.w === 32 ? new Uint32Array(ib.buffer) : new Uint16Array(ib.buffer), 1));
+    g.computeBoundingSphere();
+    return (modelCache[key] = { geo: g, d: m.d });
+  }
+  // Instance colour only recolours the walls (tmask = 1), so roofs, windows and snow keep their own colours
+  const kenMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  kenMat.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute float tmask;\n' + sh.vertexShader.replace('#include <color_vertex>',
+      'vColor = vec3(1.0);\nvColor *= color;\n#ifdef USE_INSTANCING_COLOR\nvColor *= mix(vec3(1.0), instanceColor, tmask);\n#endif');
+  };
+  kenMat.customProgramCacheKey = () => 'ken';
+  // Pick a variant whose footprint shape is close to the prop's, so models stretch as little as possible
+  world.model = model; world.kenMat = kenMat;
+  function kenVariant(type, p) {
+    const K = KEN[type], h = Math.abs(Math.floor(p.x * 7.13 + p.z * 3.71));
+    if (K.metres) return K.keys[h % K.keys.length];
+    const want = p.w / p.d;
+    const ranked = K.keys.slice().sort((a, b) => Math.abs(Math.log(model(a).d[0] / model(a).d[2] / want)) - Math.abs(Math.log(model(b).d[0] / model(b).d[2] / want)));
+    return ranked[h % Math.min(4, ranked.length)];
+  }
+
   const UNIFORM = { pine: 1, deadtree: 1, rock: 1, icespike: 1, stake: 1, lamp: 1, watertower: 1, silo: 1 };
   const SECTOR = 64, SN = M / SECTOR;     // props are drawn per 64 m sector, only near the view
   const sectors = []; // {group, x0, z0}
@@ -489,6 +537,29 @@
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     buckets.forEach((list, key) => {
       const [s, type] = key.split(':');
+      let simple = sectors[+s].group;
+      if (KEN[type]) {
+        // detailed Kenney group (close up) + the simple shapes (far out); setPropDetail swaps them
+        const hiG = new THREE.Group(), loG = new THREE.Group(); loG.visible = false;
+        sectors[+s].group.add(hiG, loG); simple = loG;
+        if (KEN[type].far) loG.visible = false, loG.userData.never = true; else kenGroups.push({ hi: hiG, lo: loG });
+        const byKey = new Map();
+        list.forEach(p => { const k = kenVariant(type, p); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(p); });
+        const K = KEN[type];
+        byKey.forEach((ps, k) => {
+          const md = model(k), im = new THREE.InstancedMesh(md.geo, kenMat, ps.length);
+          im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
+          ps.forEach((p, i) => {
+            const uniform = UNIFORM[p.type];
+            e.set(0, uniform ? p.rot : (p.rot ? Math.PI / 2 : 0), 0); q.setFromEuler(e); v.set(p.x, 0, p.z);
+            if (K.metres) sc.set(p.w, p.h, p.d);
+            else sc.set(p.w, md.d[1] * (p.w / md.d[0] + p.d / md.d[2]) / 2, p.d);
+            m4.compose(v, q, sc); im.setMatrixAt(i, m4);
+            if (K.tint) im.setColorAt(i, new THREE.Color(K.tint[p.tint % K.tint.length]));
+          });
+          hiG.add(im);
+        });
+      }
       defs[type].forEach(layer => {
         const im = new THREE.InstancedMesh(layer.geo, propMat, list.length);
         if (layer.lo) { im.userData.hi = layer.geo; im.userData.lo = layer.lo; lodMeshes.push(im); }
@@ -504,16 +575,17 @@
           im.setMatrixAt(i, m4);
           if (layer.tint) im.setColorAt(i, layer.tint[p.tint % layer.tint.length]);
         });
-        sectors[+s].group.add(im);
+        simple.add(im);
       });
     });
   }
-  const lodMeshes = [];
+  const lodMeshes = [], kenGroups = [];
   let propsLo = false;
   function setPropDetail(lo) {
     if (lo === propsLo) return;
     propsLo = lo;
     for (let i = 0; i < lodMeshes.length; i++) lodMeshes[i].geometry = lo ? lodMeshes[i].userData.lo : lodMeshes[i].userData.hi;
+    for (let i = 0; i < kenGroups.length; i++) { kenGroups[i].hi.visible = !lo; kenGroups[i].lo.visible = lo; }
   }
   function updateSectors(x0, z0, x1, z1) {
     setPropDetail(propsLo ? view > 60 : view > 66); // hysteresis so it doesn't flip back and forth

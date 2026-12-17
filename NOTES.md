@@ -366,3 +366,23 @@ Everything is in `js/config.js`:
 - **World charm** (`js/polish.js`): snowmen appear on cleared ground (walk into one for a small tip), birds scatter. (Waving residents and driving cars were removed: you passed straight through them and cars vanished at snowy road ends.) `SNOW.polish.counts` / `.debug` for tests.
 - **Consistent look**: one hover/press style for all round HUD buttons; hidden pop-ups no longer peek in at the top edge.
 - Perf (Pixel 5 emulation, CPU ×4, late game): 7.3 ms game logic, 251 draws, 125k tris — same as before the pass.
+
+## Kenney models (CC0)
+- Houses, shops, apartments, hotel, offices, parked cars, pine trees and snowmen are Kenney models
+  (City Kit Suburban/Commercial, Car Kit, Holiday Kit). The player and crew are Kenney Mini Characters.
+  All CC0 1.0 from www.kenney.nl (taken from the `shorepine/kenney` mirror on GitHub).
+- `tools/bake-models.js` turns the GLB files into `js/models.js` ahead of time, so the game still opens by double-click
+  with no loaders or texture files:
+  - each kit's colour image is sampled at every vertex and stored as vertex colours (small palette per model)
+  - up-facing surfaces get snow (not the Holiday Kit pines, which already have it)
+  - light wall colours get a tint mask; `kenMat` (world.js) recolours only those, per instance (`KEN[type].tint`)
+  - building models are normalised to the game's unit prop box (front = +z); cars are turned to lie along x
+  - characters are split into rigid parts per bone (legs, arms, torso, head), arms posed 45° down, so the existing
+    swing animation code drives them. Triangles are re-wound to agree with Kenney's normals (their kits are double-sided).
+  - Re-run: `KENNEY_DIR=/path/to/kenney/3d node tools/bake-models.js tools/models/props.json js/models.js tools/models/characters.json`
+    (needs `npm install pngjs`). js/models.js is ~1.3 MB (~500 KB gzipped).
+- world.js `KEN` maps prop types to model variants; `kenVariant` picks one whose footprint shape is close to the prop's.
+  Cars and pines switch back to the old simple shapes when zoomed far out (view > 66); buildings stay detailed.
+- Player is `male-a` with a recolourable beanie (unlockable hats still work); each crew member gets one of the other
+  11 characters, chosen from their coat colour.
+- Perf (Pixel 5 emulation, CPU ×4): early 3.5 ms game / 63 draws / 91k tris; mid 7.2 ms / 174 / 194k; late 8.0 ms / 229 / 138k.

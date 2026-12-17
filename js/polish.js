@@ -82,18 +82,6 @@
   }
 
   // ---------- snowmen on cleared ground ----------
-  const snowGeo = W.merge([
-    { geo: new THREE.IcosahedronGeometry(0.55, 1), m: W.mtx(0, 0.5, 0, 1), c: 0xffffff },
-    { geo: new THREE.IcosahedronGeometry(0.4, 1), m: W.mtx(0, 1.2, 0, 1), c: 0xffffff },
-    { geo: new THREE.IcosahedronGeometry(0.3, 1), m: W.mtx(0, 1.72, 0, 1), c: 0xffffff },
-    { geo: new THREE.ConeGeometry(0.06, 0.32, 6), m: W.mtx(0, 1.72, 0.4, 1, 1, 1, 0, Math.PI / 2), c: 0xff8a2a },
-    { geo: new THREE.BoxGeometry(0.07, 0.07, 0.04), m: W.mtx(-0.11, 1.82, 0.27, 1), c: 0x23344d },
-    { geo: new THREE.BoxGeometry(0.07, 0.07, 0.04), m: W.mtx(0.11, 1.82, 0.27, 1), c: 0x23344d },
-    { geo: new THREE.CylinderGeometry(0.22, 0.22, 0.04, 10), m: W.mtx(0, 1.98, 0, 1), c: 0x23344d },
-    { geo: new THREE.CylinderGeometry(0.15, 0.15, 0.28, 10), m: W.mtx(0, 2.12, 0, 1), c: 0x23344d },
-    { geo: new THREE.BoxGeometry(0.6, 0.1, 0.1), m: W.mtx(0, 1.5, 0, 1), c: 0xff6b6b }
-  ]);
-  const snowMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const snowmen = [];
   let snowmanT = 20;
   function updateSnowmen(dt) {
@@ -108,7 +96,7 @@
         if (g === T.GT.ROAD || g === T.GT.LINE) continue;
         const tmp = { x, z }; T.resolve(x, z, 0.8, tmp);
         if (Math.abs(tmp.x - x) + Math.abs(tmp.z - z) > 0.01) continue;
-        const m = new THREE.Mesh(snowGeo, snowMat);
+        const m = new THREE.Mesh(W.model(Math.random() < 0.5 ? 'snowman' : 'snowman-hat').geo, W.kenMat);   // Kenney Holiday Kit (CC0)
         m.position.set(x, 0, z); m.rotation.y = Math.atan2(pp.x - x, pp.z - z); m.scale.setScalar(0.01); m.castShadow = true;
         W.scene.add(m);
         snowmen.push({ m, x, z, t: 0 });

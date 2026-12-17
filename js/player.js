@@ -8,73 +8,64 @@
   const root = new THREE.Group();     // positioned at the player, rotated to heading
   W.scene.add(root);
 
-  // ---------- character ----------
-  const person = new THREE.Group();
-  root.add(person);
-  // Chunky, toy-like proportions: big round head, rounded body, short legs
-  const COAT = 0xff5a4e, PANTS = 0x3d5a9e, SKIN = 0xffd1a8, HAT = 0x3fa2ff, BOOT = 0x6b4430, SCARF = 0xffc93c, MITT = 0x3fd06a;
-  const { roundBox } = W;
-  function limb(w, h, d, color, x, y, z) {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, y, z);
-    const m = new THREE.Mesh(roundBox(w, h, d, Math.min(w, d) * 0.45), mat(color));
-    m.position.y = -h / 2;
-    pivot.add(m);
-    person.add(pivot);
-    return pivot;
+  // ---------- character: Kenney Mini Characters (CC0), baked into rigid parts in js/models.js ----------
+  const HAT = 0x3fa2ff;
+  const charMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const charGeo = {};
+  function partGeo(key, name) {
+    const id = key + '/' + name;
+    if (charGeo[id]) return charGeo[id];
+    const m = SNOW.CHARS[key][name], bin = t => { const b = atob(t), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+    const q = new Uint16Array(bin(m.p).buffer), ci = bin(m.c), pos = new Float32Array(m.v * 3), col = new Float32Array(m.v * 3);
+    for (let k = 0; k < m.v * 3; k++) pos[k] = (q[k] / 65535 - 0.5) * m.r;
+    for (let k = 0; k < m.v; k++) for (let c = 0; c < 3; c++) col[k * 3 + c] = Math.pow(m.pal[ci[k] * 4 + c] / 255, 2.2);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(m.i).buffer), 1)); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+    return (charGeo[id] = g);
   }
-  const legL = limb(0.24, 0.55, 0.26, PANTS, -0.15, 0.62, 0);
-  const legR = limb(0.24, 0.55, 0.26, PANTS, 0.15, 0.62, 0);
-  box(0.3, 0.2, 0.4, BOOT, 0, 0, 0.05, legL.children[0]).position.y = -0.22;
-  box(0.3, 0.2, 0.4, BOOT, 0, 0, 0.05, legR.children[0]).position.y = -0.22;
-  const torso = new THREE.Mesh(roundBox(0.7, 0.66, 0.5, 0.2), mat(COAT));
-  torso.position.set(0, 0.86, 0); person.add(torso);
-  box(0.16, 0.16, 0.04, 0xffffff, 0, 0.72, 0.25, person); // coat button strip
-  const scarf = new THREE.Mesh(roundBox(0.74, 0.16, 0.56, 0.07), mat(SCARF));
-  scarf.position.set(0, 1.22, 0); person.add(scarf);
-  box(0.14, 0.34, 0.06, SCARF, 0.18, 0.92, 0.3, person).rotation.x = -0.15; // scarf tail
-  const head = new THREE.Group(); head.position.set(0, 1.52, 0); person.add(head);
-  head.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), mat(SKIN)));
-  [-0.12, 0.12].forEach(x => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), mat(0x23344d));
-    eye.position.set(x, 0.02, 0.32); eye.scale.set(1, 1.3, 0.6); head.add(eye);
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), mat(0xff9e9e));
-    cheek.position.set(x * 1.6, -0.1, 0.28); cheek.scale.set(1, 0.7, 0.4); head.add(cheek);
-  });
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), mat(0xff8a6a));
-  nose.position.set(0, -0.04, 0.36); head.add(nose);
-  const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.385, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(HAT));
-  beanie.position.y = 0.04; beanie.rotation.x = -0.12; head.add(beanie);
-  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.07, 6, 16), mat(0xffffff));
-  brim.rotation.x = Math.PI / 2 - 0.12; brim.position.set(0, 0.06, 0.01); head.add(brim);
-  const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), mat(0xffffff));
-  pom.position.set(0, 0.48, -0.05); head.add(pom);
-  const armL = limb(0.18, 0.5, 0.2, COAT, -0.42, 1.12, 0);
-  const armR = limb(0.18, 0.5, 0.2, COAT, 0.42, 1.12, 0);
-  [armL, armR].forEach(a => {
-    const mitt = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), mat(MITT));
-    mitt.position.y = -0.3; a.children[0].add(mitt);
-  });
-  legL.name = 'legL'; legR.name = 'legR'; armL.name = 'armL'; armR.name = 'armR';
-  // A copy of the character for workers, with its own coat and hat colours (geometry is shared)
-  // the player's own hat gets its own material so it can be recoloured (unlockable hats)
-  const hatMat = mat(HAT).clone();
-  person.traverse(o => { if (o.isMesh && o.material === mat(HAT)) o.material = hatMat; });
+  const CHAR_H = 1.8;          // the chunky little characters stand about this tall
+  // Builds a character: named pivots legL/legR/armL/armR/head that the walk code swings, plus a beanie in hatColor
+  function buildCharacter(key, hatColor) {
+    const g = new THREE.Group(), parts = SNOW.CHARS[key];
+    let top = 0;
+    Object.keys(parts).forEach(n => { const pg = partGeo(key, n); top = Math.max(top, parts[n].pv[1] + pg.boundingBox.max.y); });
+    const S = CHAR_H / top, out = {};
+    Object.keys(parts).forEach(n => {
+      const pv = new THREE.Group(); pv.name = n; pv.position.set(parts[n].pv[0] * S, parts[n].pv[1] * S, parts[n].pv[2] * S);
+      const m = new THREE.Mesh(partGeo(key, n), charMat); m.scale.setScalar(S); m.castShadow = true;
+      pv.add(m); g.add(pv); out[n] = pv;
+    });
+    // a woolly beanie with a pom-pom on top of the head (its colour is the unlockable hat)
+    const hb = partGeo(key, 'head').boundingBox, hw = (hb.max.x - hb.min.x) * S, hd = (hb.max.z - hb.min.z) * S;
+    const hat = new THREE.Group(), hm = mat(hatColor);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), hm);
+    dome.scale.set(hw * 0.86, hw * 0.34, hd * 0.86); hat.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 14), mat(0xffffff));
+    brim.scale.set(hw * 0.9, hw * 0.08, hd * 0.9); brim.position.y = hw * 0.02; hat.add(brim);
+    const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(hw * 0.13, 1), mat(0xffffff));
+    pom.position.y = hw * 0.36; hat.add(pom);
+    hat.position.set((hb.max.x + hb.min.x) / 2 * S, hb.max.y * S - hw * 0.08, (hb.max.z + hb.min.z) / 2 * S);
+    hat.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    out.head.add(hat);
+    return { g, out, hm };
+  }
+  const PLAYER_CHAR = 'male-a';
+  const pc = buildCharacter(PLAYER_CHAR, HAT);
+  const person = pc.g;
+  root.add(person);
+  const { legL, legR, armL, armR, head } = pc.out;
+  const hatMat = pc.hm.clone();
+  head.traverse(o => { if (o.isMesh && o.material === pc.hm) o.material = hatMat; });
   function setHat(color) { hatMat.color.setHex(color); }
   const LIMBS = { legL: 1, legR: 1, armL: 1, armR: 1 };
-  const personTemplate = person.clone();   // unmerged copy: crew get their own coat and hat colours from it
-  // your character: body and scarf in one draw call (head wobbles, limbs swing, the hat can be recoloured)
   W.bakeStatic(person, o => LIMBS[o.name] || o === head);
+  // Crew members: a different Kenney character each (picked from their coat colour), with their own hat colour
+  const CREW_CHARS = Object.keys(SNOW.CHARS).filter(k => k !== PLAYER_CHAR);
   function makePerson(coat, hat) {
-    const c = personTemplate.clone();
-    c.traverse(o => {
-      if (!o.isMesh) return;
-      if (o.material === mat(COAT)) o.material = mat(coat);
-      else if (o.material === mat(HAT) || o.material === hatMat) o.material = mat(hat);
-    });
+    const c = buildCharacter(CREW_CHARS[Math.abs(coat * 7 + hat * 3) % CREW_CHARS.length], hat).g;
     c.position.set(0, 0, 0); c.scale.set(1, 1, 1); c.visible = true;
-    // head, body and hat in one draw call; arms and legs swing, so they stay separate
-    W.bakeStatic(c, o => LIMBS[o.name]);
+    W.bakeStatic(c, o => LIMBS[o.name]);    // body, head and hat in one draw call; arms and legs swing
     return c;
   }
   let lastDepth = 0;       // snow depth at the blade last frame (for Rocket Boots)

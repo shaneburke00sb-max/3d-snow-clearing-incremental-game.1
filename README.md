@@ -78,6 +78,10 @@ Walk into snow to clear it. Deep snow slows you down; better equipment ploughs s
 
 See [NOTES.md](NOTES.md) for what's built, where to tune the numbers, and what's planned next.
 
+## Credits
+3D models of the houses, shops, cars, trees, snowmen and characters are by [Kenney](https://kenney.nl)
+(City Kit Suburban and Commercial, Car Kit, Holiday Kit, Mini Characters), released under CC0 1.0.
+
 ## Speed meter
 
 Add `?fps` to the end of the game's address to show the frame rate and what the game is drawing:
