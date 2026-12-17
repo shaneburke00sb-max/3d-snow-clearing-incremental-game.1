@@ -250,3 +250,9 @@ Everything is in `js/config.js`:
   Zoomed in, a sharp image of the visible area is drawn from the real snow tiles, the ground texture and the
   colliders (buildings grey, trees green); markers keep their size. Job "Show" buttons open the map zoomed on the job.
 - Wide Shovel: $300 → $150.
+
+## Crew machines: one rank below yours
+- `staff.gearGap` 3 → 1: crew can now be bought any machine up to one rank below your best (you own the Snow
+  Blower → crew can have up to the Snow Sled). Economy model at 35% efficiency: whole town in about 6.2 h of
+  focused play (was 9.5 h), and the Tundra Titan becomes the last machine bought before finishing (the Inferno
+  truck is no longer needed). Raise prices or lower `crewSkill` if this feels too fast.

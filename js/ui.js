@@ -130,7 +130,7 @@
     let html = '<p class="small">Staff work while the game is open (never while it\'s closed). Crew clear snow near you; specialists help in other ways.</p>';
     html += '<h3 class="sub">Snow crew <span>' + crew.length + ' / ' + SF.crewMax + '</span></h3>';
     html += '<div class="row-item' + (!full && state.money < cc ? ' dim' : '') + '"><span class="tier wk">👷</span><span class="info"><b>Hire a crew member</b>' +
-      '<small>Starts with a Hand Shovel; buy them better machines below. Crew work at ' + Math.round(SF.crewSkill * 100) + '% of a machine\'s speed and power, and can use machines ' + SF.gearGap + ' steps below your best.</small></span>' +
+      '<small>Starts with a Hand Shovel; buy them better machines below. Crew work at ' + Math.round(SF.crewSkill * 100) + '% of a machine\'s speed and power, and can use machines up to ' + (SF.gearGap === 1 ? 'one step' : SF.gearGap + ' steps') + ' below your best.</small></span>' +
       '<button type="button" data-hire="crew" class="' + (full ? '' : state.money >= cc ? 'buy' : '') + '"' + (full || state.money < cc ? ' disabled' : '') + '>' + (full ? 'Full crew' : 'Hire ' + fmt(cc)) + '</button></div>';
     crew.forEach(m => {
       const t = SNOW.tool(m.tool), nx = SNOW.nextGear(m), cost = nx ? SNOW.gearCost(nx) : 0;

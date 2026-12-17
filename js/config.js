@@ -65,11 +65,11 @@ SNOW.CONFIG = {
 
   // Staff, hired one at a time (they only work while the game is open, never while it's closed).
   // Crew clear snow near you. Each starts with a Hand Shovel; buy them better machines one by one, at
-  // gearCost × the machine's price. They can only use machines at least gearGap steps below your best one, and
+  // gearCost × the machine's price. They can use machines up to gearGap steps below your best one (1 = one rank below yours), and
   // work at crewSkill of a machine's speed and power. The nth crew hire costs crewPrice × crewGrowth^n.
   // Specialists do other jobs; the nth of a role costs price × growth^n. per = bonus per specialist.
   staff: {
-    crewMax: 8, crewPrice: 300, crewGrowth: 3.2, gearCost: 1, gearGap: 3, crewSkill: 0.5,
+    crewMax: 8, crewPrice: 300, crewGrowth: 3.2, gearCost: 1, gearGap: 1, crewSkill: 0.5,
     roles: [
       { id: 'hunter',   name: 'Treasure Hunter', icon: '🧭', price: 5000,   growth: 10, max: 2, desc: 'Sweeps a metal detector around near you and digs up buried treasure' },
       { id: 'scout',    name: 'Scout',           icon: '🔭', price: 8000,   growth: 10, max: 2, per: 60, desc: 'Spots buried treasure: marks it on your map within 80 m (+60 m each)' },
