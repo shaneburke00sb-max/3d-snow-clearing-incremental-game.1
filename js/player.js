@@ -49,6 +49,7 @@
   const { legL, legR, armL, armR, head } = pc.out;
   function setHat(color) { head.children[0].geometry = partGeo(PLAYER_CHAR, 'head', COAT, color); }
   const LIMBS = { legL: 1, legR: 1, armL: 1, armR: 1 };
+  const HOLD_IN = 0.45;     // arms swing in this far to hold a shovel or blower grip
   W.bakeStatic(person, o => LIMBS[o.name] || o === head);
   // Crew members: one of the other characters each (picked from their colours), in their own coat and hat colours
   const CREW_CHARS = Object.keys(SNOW.CHARS).filter(k => k !== PLAYER_CHAR);
@@ -121,7 +122,7 @@
   // Body radius (collision + where the footprint starts) per tool
   const BODY = { hands: 0.35, shovel: 0.35, wide: 0.35, sled: 0.4, blower: 0.4, atv: 1.0, rider: 1.1, pickup: 1.3, truck: 1.4, loader: 1.6, rotary: 1.8, snowcat: 2.0, jet: 2.2, melter: 3.0, titan: 4.0, flame: 4.0 };
   // Distance from the player to the centre of the clearing footprint (matches where each model's blade is)
-  const BLADE = { hands: 0.45, shovel: 1.1, wide: 1.2, sled: 1.35, blower: 1.6, atv: 1.9, rider: 1.8, pickup: 2.9, truck: 3.0, loader: 4.2, rotary: 4.3, snowcat: 4.6, jet: 4.8, melter: 7.0, titan: 10, flame: 20 };
+  const BLADE = { hands: 0.45, shovel: 1.35, wide: 1.2, sled: 1.35, blower: 1.6, atv: 1.9, rider: 1.8, pickup: 2.9, truck: 3.0, loader: 4.2, rotary: 4.3, snowcat: 4.6, jet: 4.8, melter: 7.0, titan: 10, flame: 20 };
 
   // ---------- state ----------
   const pos = new THREE.Vector3();
@@ -243,6 +244,9 @@
     if (holding || tl.kind === 'ride') { armL.rotation.x = armR.rotation.x = -1.0 + Math.sin(walkPhase * 2) * 0.05; }
     else if (tl.id === 'hands' && mag > 0.08) { armL.rotation.x = -1.3 + Math.sin(t * 12) * 0.4; armR.rotation.x = -1.3 - Math.sin(t * 12) * 0.4; }
     else { armL.rotation.x = -sw * 0.6; armR.rotation.x = sw * 0.6; }
+    // carrying a tool on foot: both hands come together on the grip (see tools/blender/characters.py)
+    const inw = holding && tl.kind === 'walk' ? HOLD_IN : 0;
+    armL.rotation.z = -inw; armR.rotation.z = inw;
     // Squash and stretch: a little bounce in every step, a springy pop when equipping
     const bounce = tl.kind === 'walk' ? Math.abs(Math.sin(walkPhase)) * Math.min(1, speed * 0.6) : 0;
     let sq = 1 + bounce * 0.07 - (mag > 0.08 && speed < 0.3 ? 0.04 * Math.abs(Math.sin(t * 10)) : 0);
@@ -326,5 +330,5 @@
     }
     return new THREE.Mesh(mergedCache[id], workerMat);
   }
-  SNOW.player = { init, update, equipVisuals, pop, setHat, pos, makePerson, cloneModel, buildRig: d => buildMachine(null, d), models, BODY, BLADE, get zone() { return zoneIdx; }, get heading() { return heading; } };
+  SNOW.player = { init, update, equipVisuals, pop, setHat, pos, makePerson, cloneModel, buildRig: d => buildMachine(null, d), HOLD_IN, models, BODY, BLADE, get zone() { return zoneIdx; }, get heading() { return heading; } };
 })();

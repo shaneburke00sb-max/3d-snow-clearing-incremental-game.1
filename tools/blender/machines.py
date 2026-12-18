@@ -176,26 +176,45 @@ def machine(mid):
         return fn
     return deco
 
+# Hand-held tools: the character's mittens meet at the grip, (+-0.25, 1.08, 0.50) - see tools/blender/characters.py
+GRIP = (0, 1.08, 0.5)
+GRIPC, WOODC, STEEL = 0x2f7dff, 0xb07a44, 0xc9d2dc
+
+def grip(m, w):
+    """A cross-handle at the hands with rubber ends."""
+    cyl(m, 0.045, w, GRIPC, GRIP[0], GRIP[1], GRIP[2], 'x', 10, bev=0.01, name='grip')
+    for sd in (-1, 1): cyl(m, 0.055, 0.08, 0x2c3038, sd * (w / 2 + 0.03), GRIP[1], GRIP[2], 'x', 10, bev=0.01, name='gripend')
+
 @machine('shovel')
 def _shovel(m):
-    box(m, 0.07, 0.07, 1.3, 0xb07a44, 0, 0.75, 0.55, rot=(0.55, 0, 0), bev=0.02, name='shaft')
-    box(m, 0.3, 0.07, 0.07, 0x2f7dff, 0, 1.05, 0.02, bev=0.02, name='grip')
-    for sd in (-1, 1): box(m, 0.06, 0.18, 0.06, 0x2f7dff, sd * 0.13, 0.9, 0.02, bev=0.01, name='gripside')
-    profile_extrude(m, [(0.0, 0.0), (0.42, 0.0), (0.44, 0.04), (0.04, 0.04), (0.02, 0.34), (-0.02, 0.34)], 0.8, 0xc9d2dc, 0, 0, 0.86, bev=0.015, name='scoop')
-    for sd in (-1, 1): box(m, 0.04, 0.22, 0.38, 0xa8b3bf, sd * 0.4, 0, 1.06, bev=0.01, name='lip')
-    box(m, 0.12, 0.2, 0.12, 0xa8b3bf, 0, 0.05, 0.86, bev=0.02, name='socket')
+    # a classic snow shovel: D-grip, wooden shaft, metal collar and a curved scoop
+    grip(m, 0.5)
+    for sd in (-1, 1): rod(m, (sd * 0.24, 1.08, 0.5), (0, 0.9, 0.62), 0.03, GRIPC, name='dgrip')
+    rod(m, (0, 0.92, 0.61), (0, 0.24, 1.08), 0.04, WOODC, name='shaft')
+    rod(m, (0, 0.33, 1.02), (0, 0.13, 1.16), 0.055, 0x8a95a5, name='collar')
+    scoop = [(1.04, 0.32), (1.08, 0.12), (1.16, 0.0), (1.58, 0.0), (1.6, 0.03), (1.18, 0.035), (1.115, 0.13), (1.08, 0.32)]
+    profile_extrude(m, scoop, 0.62, 0x3fa2ff, 0, 0, 0, bev=0.01, name='scoop')
+    for sd in (-1, 1):
+        profile_extrude(m, [(1.06, 0.3), (1.1, 0.1), (1.18, 0.0), (1.5, 0.0), (1.5, 0.04), (1.18, 0.14)], 0.03, 0x2f80e0, sd * 0.31, 0, 0, bev=0, name='side')
+    box(m, 0.62, 0.025, 0.06, STEEL, 0, 0, 1.57, bev=0, name='wearstrip')
+    for x in (-0.18, 0.18): box(m, 0.04, 0.012, 0.36, 0x2f80e0, x, 0.035, 1.36, bev=0, name='rib')
 
 @machine('wide')
 def _wide(m):
-    box(m, 0.08, 0.08, 1.45, 0xb07a44, 0, 0.75, 0.5, rot=(0.55, 0, 0), bev=0.02, name='shaft')
-    box(m, 0.52, 0.07, 0.07, 0x2f7dff, 0, 1.05, -0.05, bev=0.02, name='grip')
+    # a wide snow pusher: cross-handle, shaft with two braces and a curved blade
+    grip(m, 0.56)
+    rod(m, (0, 1.08, 0.5), (0, 0.42, 1.12), 0.045, WOODC, name='shaft')
+    for sd in (-1, 1): rod(m, (0, 0.62, 0.93), (sd * 0.55, 0.28, 1.17), 0.025, 0x59616e, name='brace')
     blade(m, 1.6, 0.45, 1.32, 0x2e86c1, arms=False)
-    for x in (-0.5, 0.5): box(m, 0.05, 0.05, 0.55, 0x59616e, x, 0.25, 1.02, rot=(0, -x * 0.6, 0), bev=0, name='brace')
+    box(m, 0.22, 0.22, 0.1, 0x59616e, 0, 0.22, 1.16, bev=0.02, name='bracket')
 
 @machine('sled')
 def _sled(m):
-    for sd in (-1, 1): box(m, 0.07, 0.07, 1.2, 0xb07a44, sd * 0.35, 0.72, 0.55, rot=(0.6, 0, 0), bev=0.02, name='handle')
-    box(m, 0.86, 0.08, 0.08, 0x2c3038, 0, 1.08, 0.06, bev=0.03, name='bar')
+    # a sleigh-style pusher: two handles from the grip down to the skids, a big blade on runners
+    grip(m, 0.62)
+    for sd in (-1, 1):
+        rod(m, (sd * 0.3, 1.08, 0.5), (sd * 0.62, 0.34, 1.0), 0.04, WOODC, name='handle')
+        rod(m, (sd * 0.62, 0.34, 1.0), (sd * 1.1, 0.15, 1.0), 0.035, 0x8a95a5, name='strut')
     blade(m, 2.6, 0.62, 1.3, 0xff6b9e, arms=False)
     for x in (-1.1, 1.1):
         profile_extrude(m, [(-0.5, 0.0), (0.42, 0.0), (0.55, 0.12), (0.45, 0.14), (-0.5, 0.08)], 0.12, 0x8a95a5, x, 0, 0.85, name='skid')
@@ -215,8 +234,8 @@ def _blower(m):
     ch = empty(m, 'chute', 0.55, 0.6, 1.45, role='chute')
     tube = cyl(ch, 0.16, 1.0, 0xff7a1a, 0.22, 0.45, 0, 'y', 10, name='chutetube'); tube.rotation_euler = (0, 0, -0.45)
     cap = box(ch, 0.38, 0.14, 0.46, 0x2f7dff, 0.46, 0.92, 0.08, bev=0.03, name='chutecap'); cap.rotation_euler = (0.5, 0, -0.45)
-    for sd in (-1, 1): box(m, 0.07, 0.07, 1.0, 0xb8c2cf, sd * 0.38, 0.75, 0.42, rot=(-0.65, 0, 0), bev=0.02, name='handle')
-    box(m, 0.9, 0.08, 0.08, 0x2c3038, 0, 1.08, -0.02, bev=0.03, name='handlebar')
+    for sd in (-1, 1): rod(m, (sd * 0.36, 0.62, 0.62), (sd * 0.33, 1.08, 0.5), 0.035, 0xb8c2cf, name='handle')
+    grip(m, 0.66)
     cyl(m, 0.1, 0.05, 0xfff3c4, 0, 1.0, 1.28, 'z', 10, glow=True, bev=0, name='lamp')
     wheels(m, [-0.82, 0.82], [0.85], 0.27, 0.24, 0xe74c3c)
     empty(m, 'exhaust', -0.45, 1.0, 0.6, role='exhaust', shade=0.55)

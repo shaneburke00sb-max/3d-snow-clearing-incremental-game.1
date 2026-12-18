@@ -107,7 +107,7 @@ the district barricades, border poles and dead trees:
 blender --background --python tools/blender/objects.py
 ```
 
-You and your crew are made in `tools/blender/characters.py` (saved as `tools/blender/characters.blend`):
+You and your crew (blocky, square-headed characters) are made in `tools/blender/characters.py` (saved as `tools/blender/characters.blend`):
 
 ```bash
 blender --background --python tools/blender/characters.py

@@ -462,7 +462,7 @@
       }
       if (wk.mode === 'riding') continue;
       if (SNOW.finance.strike && wk.member.role === 'crew') {      // not paid: they down tools
-        wk.speed = 0; if (wk.legL) { wk.legL.rotation.x = wk.legR.rotation.x = 0; wk.armL.rotation.x = wk.armR.rotation.x = 0.2; }
+        wk.speed = 0; if (wk.legL) { wk.legL.rotation.x = wk.legR.rotation.x = 0; wk.armL.rotation.x = wk.armR.rotation.x = 0.2; wk.armL.rotation.z = wk.armR.rotation.z = 0; }
         continue;
       }
       // ---- steer along the route ----
@@ -545,6 +545,7 @@
         if (tl.kind === 'ride') { wk.legL.rotation.x = wk.legR.rotation.x = -1.3; }
         else { wk.legL.rotation.x = sw * 0.7; wk.legR.rotation.x = -sw * 0.7; }
         wk.armL.rotation.x = wk.armR.rotation.x = -1.0;
+        const inw = tl.kind === 'walk' ? SNOW.player.HOLD_IN : 0; wk.armL.rotation.z = -inw; wk.armR.rotation.z = inw;
         if (wk.coil) wk.model.rotation.y = Math.sin(t * 3 + i) * 0.35;   // sweeping the metal detector
         const b = Math.abs(Math.sin(wk.phase)) * Math.min(1, wk.speed * 0.6);
         wk.person.position.y = (tl.kind === 'ride' ? 0.75 : 0) + b * 0.1;

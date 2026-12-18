@@ -98,6 +98,14 @@ def cyl(p, r, length, c, x=0, y=0, z=0, axis='y', seg=12, r2=None, bev=None, glo
     if bev is None: bev = min(0.1, r * 0.18, length * 0.2)
     return mesh_obj(p, name, bm, c, glow, bev, bseg, angle=50, x=x, y=y, z=z, tint=tint)
 
+def rod(p, a, b, r, c, seg=8, name='rod', bev=0.0):
+    """A round bar from point a to point b (game axes, in the parent's space)."""
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    o = cyl(p, r, d.length, c, *((a + b) / 2), 'y', seg, bev=bev, name=name)
+    o.rotation_euler = Vector((0, 1, 0)).rotation_difference(d.normalized()).to_euler('ZYX')
+    return o
+
 def sphere(p, r, c, x=0, y=0, z=0, sx=1, sy=1, sz=1, glow=False, name='sphere', sub=1):
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)

@@ -441,3 +441,14 @@ Everything is in `js/config.js`:
 - Palette entries are [r, g, b, tint]: tint 1 = coat, 2 = hat. player.js recolours per person (crew coat/hat from
   their look; your coat is red, your hat is the one you pick), caching geometry per character + colours.
 - Perf (Pixel 5 emulation, CPU ×4): early 4.8 ms / 59 draws / 65k tris; mid 8.2 ms / 152 / 196k; late 9.3 ms / 198 / 151k.
+
+## Blocky characters + remade shovels
+- `characters.py` now builds blocky, square-headed characters (box head with box eyes/smile, box beanie and pom-pom,
+  box coat with zip/pockets/scarf, box sleeves and mittens, trousers and boots). Same 12 people, hair styles,
+  glasses/beards/freckles and coat/hat tinting as before. `js/characters.js` is ~284 KB (was ~420 KB).
+- Shovel, Wide Shovel, Snow Sled and Snow Blower handles were rebuilt in `machines.py` with a new `rod()` helper
+  (kit.py) so the grips sit exactly where the hands are: GRIP = (0, 1.08, 0.5). The shovel has a D-grip, wooden shaft
+  and a curved scoop; the wide shovel and sled have cross-handles and braces.
+- Holding pose: arms rotate x -1.0 and inward by `HOLD_IN` (0.45, player.js) for walk tools; workers.js uses the same.
+- `BLADE.shovel` moved from 1.1 to 1.35 so the scoop sits in the cleared strip instead of buried ahead of it.
+- Perf (Pixel 5 emulation, CPU ×4) late game: 10.4 ms / 163 draws / 129k tris.

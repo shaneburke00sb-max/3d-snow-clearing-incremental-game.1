@@ -52,89 +52,89 @@ PEOPLE = {
 }
 
 def person(key, s):
+    """A blocky character: box legs, box torso, box arms and a rounded block head, dressed for the snow.
+    Joints: hips (y 0.72), shoulders (y 1.40, x +-0.54), neck (y 1.44). Holding a tool, the game swings the arms
+    forward 1.0 rad and in 0.45 rad, which puts the mittens at about (+-0.27, 1.10, 0.47)."""
     r = new_root(key)
-    k = 0.86 if s.get('small') else 1.0           # the kid is shorter
+    k = 0.85 if s.get('small') else 1.0           # the kid is shorter
     wide = 1.12 if s.get('big') else 1.0
-    hip, sh, neck = 0.56 * k, 1.06 * k, 1.13 * k
+    hip, neck = 0.72 * k, 1.44 * k
+    sh = neck - 0.04
 
-    # ---- torso: a puffy winter coat with seams, zip, pockets and a scarf
+    # ---- torso: a block coat with a zip, pockets, a hem and a scarf
     t = empty(r, 'torso', 0, 0, 0, role='pivot')
-    coat(box(t, 0.62 * wide, 0.62 * k, 0.44, WHITE, 0, hip - 0.06, 0, bev=0.16, seg=3, name='coat'))
-    coat(box(t, 0.66 * wide, 0.1, 0.48, WHITE, 0, hip - 0.06, 0, bev=0.05, seg=2, name='hem'), 0xd8d8d8)
-    for yy in (0.2, 0.38):                         # puffer seams
-        coat(box(t, 0.64 * wide, 0.035, 0.46, WHITE, 0, hip + yy * k, 0, bev=0.015, name='seam'), 0xc8c8c8)
-    box(t, 0.04, 0.5 * k, 0.03, 0xdfe6ee, 0, hip, 0.225, bev=0, name='zip')
-    for x in (-0.17, 0.17):
-        coat(box(t, 0.15, 0.1, 0.03, WHITE, x * wide, hip + 0.07, 0.225, bev=0.02, name='pocket'), 0xbdbdbd)
-    box(t, 0.5 * wide, 0.12, 0.44, s['scarf'], 0, neck - 0.1, 0, bev=0.05, seg=2, name='scarf')
-    box(t, 0.12, 0.3, 0.05, s['scarf'], 0.12, neck - 0.36, 0.23, rot=(0.12, 0, 0.08), bev=0.03, name='scarftail')
-    for i in range(3): box(t, 0.13, 0.03, 0.06, WHITE, 0.12, neck - 0.32 + i * 0.07, 0.25, rot=(0.12, 0, 0.08), bev=0, name='scarfstripe')
-    box(t, 0.36 * wide, 0.12, 0.28, s['pants'], 0, hip - 0.08, 0, bev=0.04, name='seat')
+    coat(box(t, 0.72 * wide, neck - hip, 0.38, WHITE, 0, hip, 0, bev=0.03, name='coat'))
+    coat(box(t, 0.74 * wide, 0.09, 0.4, WHITE, 0, hip, 0, bev=0.02, name='hem'), 0xc8c8c8)
+    box(t, 0.035, (neck - hip) - 0.14, 0.02, 0xdfe6ee, 0, hip + 0.04, 0.195, bev=0, name='zip')
+    for x in (-0.2, 0.2):
+        coat(box(t, 0.18, 0.12, 0.02, WHITE, x * wide, hip + 0.14, 0.195, bev=0.01, name='pocket'), 0xb8b8b8)
+    box(t, 0.6 * wide, 0.1, 0.44, s['scarf'], 0, neck - 0.1, 0, bev=0.02, name='scarf')
+    box(t, 0.13, 0.3, 0.04, s['scarf'], 0.15, neck - 0.38, 0.215, bev=0.01, name='scarftail')
+    for i in range(2): box(t, 0.135, 0.035, 0.05, WHITE, 0.15, neck - 0.3 + i * 0.09, 0.215, bev=0, name='scarfstripe')
 
-    # ---- head: big and round, a woolly hat with a turned-up cuff and pom-pom
+    # ---- head: a block with a simple face, hair and a woolly hat
     h = empty(r, 'head', 0, neck, 0, role='pivot')
-    HW, HH, HD = 0.6, 0.54, 0.52
-    box(h, 0.2, 0.08, 0.2, s['skin'], 0, -0.02, 0, bev=0.03, name='neck')
-    box(h, HW, HH, HD, s['skin'], 0, 0.02, 0.02, bev=0.2, seg=3, name='face')
+    HW, HH, HD = 0.5, 0.46, 0.46
+    F = HD / 2 + 0.005
+    box(h, HW, HH, HD, s['skin'], 0, 0, 0, bev=0.06, seg=2, name='face')
     for x in (-1, 1):
-        sphere(h, 0.075, s['skin'], x * HW / 2, 0.26, 0.02, sx=0.6, name='ear')
-        sphere(h, 0.055, EYE, x * 0.12, 0.29, HD / 2 + 0.03, sx=0.85, sy=1.15, sz=0.6, name='eye')
-        sphere(h, 0.018, WHITE, x * 0.12 + 0.02, 0.31, HD / 2 + 0.06, name='glint')
-        sphere(h, 0.06, CHEEK, x * 0.19, 0.2, HD / 2 + 0.0, sx=1.2, sy=0.75, sz=0.4, name='cheek')
-        box(h, 0.1, 0.025, 0.03, s['hair'] if s['style'] != 'bald' else 0x9a9a9a, x * 0.12, 0.37, HD / 2 + 0.03, rot=(0, 0, -x * 0.12), bev=0, name='brow')
-    sphere(h, 0.045, 0xf0a57a if s['skin'] > 0xc00000 else s['skin'], 0, 0.22, HD / 2 + 0.05, name='nose')
-    box(h, 0.1, 0.03, 0.03, 0x8a3a3a, 0, 0.12, HD / 2 + 0.02, bev=0.01, name='smile')
+        box(h, 0.07, 0.1, 0.02, EYE, x * 0.1, 0.2, F, bev=0, name='eye')
+        box(h, 0.025, 0.03, 0.02, WHITE, x * 0.1 + 0.015, 0.26, F + 0.005, bev=0, name='glint')
+        box(h, 0.08, 0.04, 0.01, CHEEK, x * 0.17, 0.13, F, bev=0, name='cheek')
+        box(h, 0.03, 0.04, 0.02, 0x7a2e2e, x * 0.085, 0.1, F, bev=0, name='smilecorner')
+    box(h, 0.14, 0.03, 0.02, 0x7a2e2e, 0, 0.075, F, bev=0, name='smile')
     if s.get('freckles'):
-        for x, y in ((-0.2, 0.25), (-0.16, 0.23), (0.17, 0.24), (0.21, 0.22)):
-            sphere(h, 0.012, 0xc8805a, x, y, HD / 2 + 0.035, name='freckle')
+        for x in (-0.19, -0.15, 0.15, 0.19): box(h, 0.02, 0.02, 0.01, 0xc8805a, x, 0.17, F + 0.003, bev=0, name='freckle')
     if s.get('glasses'):
-        for x in (-0.12, 0.12):
-            box(h, 0.15, 0.12, 0.02, DARK, x, 0.23, HD / 2 + 0.07, bev=0, name='rim')
-            box(h, 0.11, 0.08, 0.025, 0xcfe8ff, x, 0.25, HD / 2 + 0.07, bev=0, name='lens')
-        box(h, 0.06, 0.02, 0.02, DARK, 0, 0.31, HD / 2 + 0.07, bev=0, name='bridge')
+        for x in (-0.1, 0.1):
+            box(h, 0.15, 0.13, 0.02, DARK, x, 0.14, F + 0.01, bev=0, name='rim')
+            box(h, 0.11, 0.09, 0.025, 0xcfe8ff, x, 0.16, F + 0.012, bev=0, name='lens')
+        box(h, 0.06, 0.025, 0.02, DARK, 0, 0.23, F + 0.01, bev=0, name='bridge')
     if s.get('beard'):
-        box(h, 0.46, 0.2, 0.2, s['hair'], 0, -0.01, HD / 2 - 0.08, bev=0.08, seg=2, name='beard')
-        box(h, 0.2, 0.05, 0.05, s['hair'], 0, 0.15, HD / 2 + 0.04, bev=0.02, name='moustache')
+        box(h, HW + 0.02, 0.15, 0.12, s['hair'], 0, -0.02, HD / 2 - 0.04, bev=0.02, name='beard')
+        box(h, 0.22, 0.04, 0.04, s['hair'], 0, 0.11, F + 0.01, bev=0.01, name='moustache')
     hair, st = s['hair'], s['style']
     if st != 'bald':
-        box(h, HW + 0.04, 0.12, 0.2, hair, 0, 0.38, HD / 2 - 0.06, bev=0.05, name='fringe')
-        for x in (-1, 1): box(h, 0.08, 0.26, 0.36, hair, x * (HW / 2 + 0.005), 0.22, -0.04, bev=0.04, name='sideburn')
-        box(h, HW + 0.02, 0.36, 0.16, hair, 0, 0.16, -HD / 2 + 0.04, bev=0.07, name='back')
+        box(h, HW + 0.03, 0.08, 0.08, hair, 0, 0.31, HD / 2 - 0.03, bev=0.01, name='fringe')
+        for x in (-1, 1): box(h, 0.04, 0.22, HD - 0.06, hair, x * (HW / 2 + 0.01), 0.18, -0.02, bev=0.01, name='sides')
+        box(h, HW + 0.03, 0.3, 0.05, hair, 0, 0.1, -HD / 2 - 0.01, bev=0.01, name='back')
     if st == 'long':
-        box(h, HW + 0.06, 0.62, 0.2, hair, 0, -0.32, -HD / 2 + 0.06, bev=0.08, seg=2, name='longhair')
+        box(h, HW + 0.04, 0.5, 0.08, hair, 0, -0.36, -HD / 2 + 0.01, bev=0.02, name='longhair')
     elif st == 'pony':
-        sphere(h, 0.1, hair, 0, 0.36, -HD / 2 - 0.08, name='tie')
-        box(h, 0.14, 0.4, 0.12, hair, 0, -0.06, -HD / 2 - 0.12, rot=(-0.25, 0, 0), bev=0.06, name='ponytail')
+        box(h, 0.12, 0.12, 0.1, hair, 0, 0.24, -HD / 2 - 0.06, bev=0.02, name='tie')
+        box(h, 0.12, 0.36, 0.1, hair, 0, -0.14, -HD / 2 - 0.08, bev=0.02, name='ponytail')
     elif st == 'bob':
-        box(h, HW + 0.08, 0.3, HD - 0.1, hair, 0, -0.04, -0.05, bev=0.1, seg=2, name='bob')
+        box(h, HW + 0.06, 0.26, HD - 0.08, hair, 0, -0.04, -0.04, bev=0.03, name='bob')
     elif st == 'curly':
-        for x, y, z in ((-0.26, 0.15, -0.1), (0.26, 0.15, -0.1), (-0.2, 0.05, -0.22), (0.2, 0.05, -0.22), (0, 0.08, -0.27)):
-            sphere(h, 0.11, hair, x, y, z, name='curl')
+        for x, y, z in ((-0.24, 0.1, -0.12), (0.24, 0.1, -0.12), (-0.14, 0.02, -0.24), (0.14, 0.02, -0.24), (0, 0.1, -0.26)):
+            box(h, 0.14, 0.14, 0.14, hair, x, y, z, bev=0.03, name='curl')
     elif st == 'buns':
-        for x in (-1, 1): sphere(h, 0.12, hair, x * 0.27, 0.12, -0.12, name='bun')
+        for x in (-1, 1): box(h, 0.16, 0.16, 0.16, hair, x * 0.27, 0.12, -0.14, bev=0.04, name='bun')
     elif st == 'messy':
-        for x, a in ((-0.16, 0.4), (0.0, -0.2), (0.15, 0.3)):
-            box(h, 0.12, 0.12, 0.08, hair, x, 0.44, HD / 2 - 0.02, rot=(0.5, 0, a), bev=0.03, name='tuft')
-    # the woolly hat (its colour is the one you pick / each crew member's)
-    hat(sphere(h, 0.335, WHITE, 0, 0.42, 0.0, sx=1.0, sy=0.78, sz=0.94, sub=2, name='beanie'))
-    hat(cyl(h, 0.33, 0.12, WHITE, 0, 0.46, 0.0, 'y', 16, bev=0.03, name='cuff'), 0xdcdcdc)
-    sphere(h, 0.1, WHITE, 0, 0.72, 0, sub=2, name='pompom')
+        for x, a in ((-0.14, 0.4), (0.02, -0.25), (0.16, 0.3)):
+            box(h, 0.1, 0.1, 0.08, hair, x, 0.34, HD / 2 - 0.02, rot=(0.5, 0, a), bev=0.01, name='tuft')
+    # blocky woolly hat with a turned-up cuff and a pom-pom (in the hat colour)
+    hat(box(h, HW + 0.05, 0.2, HD + 0.05, WHITE, 0, 0.38, 0, bev=0.05, seg=2, name='beanie'))
+    hat(box(h, HW + 0.07, 0.09, HD + 0.07, WHITE, 0, 0.35, 0, bev=0.02, name='cuff'), 0xd6d6d6)
+    hat(box(h, HW - 0.1, 0.07, HD - 0.1, WHITE, 0, 0.57, 0, bev=0.02, name='crown'), 0xe8e8e8)
+    box(h, 0.13, 0.12, 0.13, WHITE, 0, 0.63, 0, bev=0.03, name='pompom')
 
-    # ---- arms: puffy sleeves and mittens (pivot at the shoulder, hanging down)
+    # ---- arms: block sleeves and mittens (pivot at the shoulder, hanging down)
     for side, nm in ((1, 'armL'), (-1, 'armR')):
-        a = empty(r, nm, side * (0.34 * wide + 0.04), sh, 0, role='pivot')
-        coat(box(a, 0.18, 0.42 * k, 0.19, WHITE, 0, -0.4 * k, 0, bev=0.07, seg=2, name='sleeve'))
-        coat(box(a, 0.2, 0.06, 0.21, WHITE, 0, -0.44 * k, 0, bev=0.025, name='cuff'), 0xd0d0d0)
-        sphere(a, 0.1, s['mitts'], 0, -0.5 * k, 0.01, sy=1.1, name='mitten')
-        sphere(a, 0.045, s['mitts'], side * -0.06, -0.47 * k, 0.07, name='thumb')
+        a = empty(r, nm, side * (0.36 * wide + 0.18), sh, 0, role='pivot')
+        L = 0.56 * k
+        coat(box(a, 0.34, L, 0.34, WHITE, 0, -L - 0.02, 0, bev=0.03, name='sleeve'))
+        coat(box(a, 0.35, 0.06, 0.35, WHITE, 0, -L - 0.02, 0, bev=0.015, name='cuff'), 0xc8c8c8)
+        box(a, 0.3, 0.17, 0.3, s['mitts'], 0, -L - 0.19, 0.01, bev=0.03, name='mitten')
+        box(a, 0.08, 0.1, 0.1, s['mitts'], -side * 0.17, -L - 0.12, 0.06, bev=0.02, name='thumb')
 
-    # ---- legs: trousers and chunky boots (pivot at the hip)
+    # ---- legs: block trousers and chunky boots (pivot at the hip)
     for side, nm in ((1, 'legL'), (-1, 'legR')):
-        l = empty(r, nm, side * 0.15 * wide, hip, 0, role='pivot')
-        box(l, 0.21, hip - 0.12, 0.23, s['pants'], 0, -hip + 0.14, 0, bev=0.06, name='trouser')
-        box(l, 0.25, 0.2, 0.34, s['boots'], 0, -hip, 0.04, bev=0.07, seg=2, name='boot')
-        box(l, 0.26, 0.05, 0.36, 0x2a2a2a, 0, -hip, 0.04, bev=0.02, name='sole')
-        box(l, 0.27, 0.06, 0.25, WHITE, 0, -hip + 0.17, 0.0, bev=0.03, name='bootfur')
+        l = empty(r, nm, side * 0.18 * wide, hip, 0, role='pivot')
+        box(l, 0.34 * wide, hip - 0.16, 0.34, s['pants'], 0, -hip + 0.16, 0, bev=0.02, name='trouser')
+        box(l, 0.36 * wide, 0.2, 0.42, s['boots'], 0, -hip, 0.04, bev=0.03, name='boot')
+        box(l, 0.37 * wide, 0.04, 0.44, 0x2a2a2a, 0, -hip, 0.04, bev=0.01, name='sole')
+        box(l, 0.37 * wide, 0.06, 0.37, WHITE, 0, -hip + 0.17, 0.0, bev=0.02, name='bootfur')
     return r
 
 # ---------------------------------------------------------------- export
