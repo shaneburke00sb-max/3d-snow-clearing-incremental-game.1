@@ -428,3 +428,16 @@ Everything is in `js/config.js`:
 - `x-barricade` (boards, drawn per 64 m patch so off-screen ones are skipped), `x-stake` (flag tinted per district),
   `x-deadtree`: world.js `KEN` entries / permits.js.
 - Perf (Pixel 5 emulation, CPU ×4): early 4.0 ms / 62 draws / 63k tris; mid 7.6 ms / 153 / 190k; late 8.5 ms / 194 / 148k.
+
+## Characters designed in Blender
+- `tools/blender/characters.py` builds 12 people (you plus 11 for the crew and specialists) and saves
+  `tools/blender/characters.blend`, baking `js/characters.js` (`SNOW.CHARS`, ~420 KB). They replace the Kenney Mini
+  Characters, which were removed from `js/models.js` (it shrank by ~240 KB; `tools/bake-models.js` only adds them if
+  given its 4th argument, so don't pass it any more).
+- Each person: puffy coat with seams, zip, pockets and a striped scarf; big round head with eyes, cheeks, nose, brows,
+  hair (short, messy, long, ponytail, bob, curly, buns or bald), some with glasses, beards or freckles; woolly hat with a
+  cuff and pom-pom; sleeves with mittens; trousers and furry boots. The kid is shorter, Tom is broader.
+- Parts: torso, head (neck joint), armL/armR (shoulders), legL/legR (hips), the same names the walk code swings.
+- Palette entries are [r, g, b, tint]: tint 1 = coat, 2 = hat. player.js recolours per person (crew coat/hat from
+  their look; your coat is red, your hat is the one you pick), caching geometry per character + colours.
+- Perf (Pixel 5 emulation, CPU ×4): early 4.8 ms / 59 draws / 65k tris; mid 8.2 ms / 152 / 196k; late 9.3 ms / 198 / 151k.

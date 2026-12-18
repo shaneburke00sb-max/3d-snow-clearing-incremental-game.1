@@ -8,64 +8,53 @@
   const root = new THREE.Group();     // positioned at the player, rotated to heading
   W.scene.add(root);
 
-  // ---------- character: Kenney Mini Characters (CC0), baked into rigid parts in js/models.js ----------
-  const HAT = 0x3fa2ff;
+  // ---------- characters: designed in Blender (tools/blender/characters.py), baked into rigid parts in js/characters.js ----------
+  // Each part's palette entry is [r, g, b, tint]: tint 1 = the person's coat colour (times rgb, for shaded seams),
+  // tint 2 = their woolly hat colour. Geometry is cached per character, part and colours.
+  const HAT = 0x3fa2ff, COAT = 0xff5a4e;
   const charMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const charGeo = {};
-  function partGeo(key, name) {
-    const id = key + '/' + name;
+  const lin = v => Math.pow(v / 255, 2.2);
+  function partGeo(key, name, coat, hatC) {
+    const id = key + '/' + name + '/' + coat + '/' + hatC;
     if (charGeo[id]) return charGeo[id];
     const m = SNOW.CHARS[key][name], bin = t => { const b = atob(t), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
     const q = new Uint16Array(bin(m.p).buffer), ci = bin(m.c), pos = new Float32Array(m.v * 3), col = new Float32Array(m.v * 3);
     for (let k = 0; k < m.v * 3; k++) pos[k] = (q[k] / 65535 - 0.5) * m.r;
-    for (let k = 0; k < m.v; k++) for (let c = 0; c < 3; c++) col[k * 3 + c] = Math.pow(m.pal[ci[k] * 4 + c] / 255, 2.2);
+    const pal = [];
+    for (let e = 0; e < m.pal.length; e += 4) {
+      const t = m.pal[e + 3], tc = t === 1 ? coat : t === 2 ? hatC : 0xffffff;
+      pal.push([0, 1, 2].map(c => lin(m.pal[e + c]) * lin((tc >> (16 - c * 8)) & 255)));
+    }
+    for (let k = 0; k < m.v; k++) for (let c = 0; c < 3; c++) col[k * 3 + c] = pal[ci[k]][c];
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(m.i).buffer), 1)); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(m.i).buffer), 1)); g.computeVertexNormals(); g.computeBoundingSphere();
     return (charGeo[id] = g);
   }
-  const CHAR_H = 1.8;          // the chunky little characters stand about this tall
-  // Builds a character: named pivots legL/legR/armL/armR/head that the walk code swings, plus a beanie in hatColor
-  function buildCharacter(key, hatColor) {
-    const g = new THREE.Group(), parts = SNOW.CHARS[key];
-    let top = 0;
-    Object.keys(parts).forEach(n => { const pg = partGeo(key, n); top = Math.max(top, parts[n].pv[1] + pg.boundingBox.max.y); });
-    const S = CHAR_H / top, out = {};
+  // Builds a character: named pivots torso/head/armL/armR/legL/legR (the walk code swings the limbs and tilts the head)
+  function buildCharacter(key, coat, hatC) {
+    const g = new THREE.Group(), parts = SNOW.CHARS[key], out = {};
     Object.keys(parts).forEach(n => {
-      const pv = new THREE.Group(); pv.name = n; pv.position.set(parts[n].pv[0] * S, parts[n].pv[1] * S, parts[n].pv[2] * S);
-      const m = new THREE.Mesh(partGeo(key, n), charMat); m.scale.setScalar(S); m.castShadow = true;
+      const pv = new THREE.Group(); pv.name = n; pv.position.fromArray(parts[n].pv);
+      const m = new THREE.Mesh(partGeo(key, n, coat, hatC), charMat); m.castShadow = true;
       pv.add(m); g.add(pv); out[n] = pv;
     });
-    // a woolly beanie with a pom-pom on top of the head (its colour is the unlockable hat)
-    const hb = partGeo(key, 'head').boundingBox, hw = (hb.max.x - hb.min.x) * S, hd = (hb.max.z - hb.min.z) * S;
-    const hat = new THREE.Group(), hm = mat(hatColor);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), hm);
-    dome.scale.set(hw * 0.86, hw * 0.34, hd * 0.86); hat.add(dome);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 14), mat(0xffffff));
-    brim.scale.set(hw * 0.9, hw * 0.08, hd * 0.9); brim.position.y = hw * 0.02; hat.add(brim);
-    const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(hw * 0.13, 1), mat(0xffffff));
-    pom.position.y = hw * 0.36; hat.add(pom);
-    hat.position.set((hb.max.x + hb.min.x) / 2 * S, hb.max.y * S - hw * 0.08, (hb.max.z + hb.min.z) / 2 * S);
-    hat.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    out.head.add(hat);
-    return { g, out, hm };
+    return { g, out };
   }
-  const PLAYER_CHAR = 'male-a';
-  const pc = buildCharacter(PLAYER_CHAR, HAT);
+  const PLAYER_CHAR = 'player';
+  const pc = buildCharacter(PLAYER_CHAR, COAT, HAT);
   const person = pc.g;
   root.add(person);
   const { legL, legR, armL, armR, head } = pc.out;
-  const hatMat = pc.hm.clone();
-  head.traverse(o => { if (o.isMesh && o.material === pc.hm) o.material = hatMat; });
-  function setHat(color) { hatMat.color.setHex(color); }
+  function setHat(color) { head.children[0].geometry = partGeo(PLAYER_CHAR, 'head', COAT, color); }
   const LIMBS = { legL: 1, legR: 1, armL: 1, armR: 1 };
   W.bakeStatic(person, o => LIMBS[o.name] || o === head);
-  // Crew members: a different Kenney character each (picked from their coat colour), with their own hat colour
+  // Crew members: one of the other characters each (picked from their colours), in their own coat and hat colours
   const CREW_CHARS = Object.keys(SNOW.CHARS).filter(k => k !== PLAYER_CHAR);
   function makePerson(coat, hat) {
-    const c = buildCharacter(CREW_CHARS[Math.abs(coat * 7 + hat * 3) % CREW_CHARS.length], hat).g;
-    c.position.set(0, 0, 0); c.scale.set(1, 1, 1); c.visible = true;
-    W.bakeStatic(c, o => LIMBS[o.name]);    // body, head and hat in one draw call; arms and legs swing
+    const c = buildCharacter(CREW_CHARS[Math.abs(coat * 7 + hat * 3) % CREW_CHARS.length], coat, hat).g;
+    W.bakeStatic(c, o => LIMBS[o.name]);    // body and head in one draw call; arms and legs swing
     return c;
   }
   let lastDepth = 0;       // snow depth at the blade last frame (for Rocket Boots)
