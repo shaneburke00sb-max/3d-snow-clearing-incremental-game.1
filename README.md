@@ -118,6 +118,17 @@ blender --background --python tools/blender/characters.py
 Add `?fps` to the end of the game's address (or turn on **Settings → Speed meter**) to show the frame rate and what the game is drawing:
 https://shaneburke00sb-max.github.io/3d-snow-clearing-incremental-game.1/?fps
 
+## Developer mode (for recording videos)
+
+Add `?dev` to the end of the game's address, for example
+https://shaneburke00sb-max.github.io/3d-snow-clearing-incremental-game.1/?dev
+
+- It has its own save, so it never touches your real game.
+- A panel on the left gives money, any machine, crew, all gadgets, opens every district, ranks up your
+  business, teleports to each district, zooms the camera, changes game speed and clears snow around you.
+- **H** hides everything on screen except the game (and the +$ pop-ups) for clean recordings. **H** again brings it back.
+- **`** (the key left of 1) hides or shows the panel.
+
 ## Publishing on game sites
 
 The same files work on CrazyGames and GameDistribution: `js/portal.js` switches on the right site SDK, ads

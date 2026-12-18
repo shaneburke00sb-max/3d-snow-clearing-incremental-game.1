@@ -70,6 +70,7 @@
     window.addEventListener('orientationchange', () => setTimeout(W.resize, 200));
     document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(true); });
     window.addEventListener('pagehide', () => doSave(true));
+    if (SNOW.dev) SNOW.dev.init();
     SNOW.title.init();
     SNOW.portal.loadingStop();
     if (!SNOW.title.onTitle) SNOW.portal.gameplayStart();
@@ -150,7 +151,7 @@
   function frame(now) {
     const gap = now - lastT;
     const rdt = Math.min(0.05, (now - lastT) / 1000);
-    const dt = rdt * SNOW.feel.timeScale(); // slow motion for big moments
+    const dt = rdt * SNOW.feel.timeScale() * (SNOW.devSpeed || 1); // slow motion for big moments (and dev speed)
     lastT = now;
     time += dt;
     state.playTime += rdt;

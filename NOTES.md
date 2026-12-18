@@ -482,3 +482,11 @@ Everything is in `js/config.js`:
 - Store art in `store/` (covers 1920×1080, 800×1200, 800×800; thumbnails 512×512, 512×384), listing text in
   `store/LISTING.md`, remade with `tools/store/`. Upload zip: `sh tools/package.sh` → `dist/snow-day-tycoon.zip`.
 - Next: a short gameplay video for the store pages (record on a real computer; the test browser is too slow).
+
+## Developer mode (`?dev`)
+- `js/dev.js`: only active with `?dev`. Uses its own IndexedDB (`snowday-dev`) and its own legacy key
+  (`snowday-dev.snowday-legacy-v1`), skips the guided start and shows every Shop tab.
+- Panel: money, machine picker (owns everything up to it), max upgrades / full fuel, +3 crew on a chosen machine,
+  call/fire crew, all gadgets, open all districts, rank up, clear 15 m around you, teleport (house, depot, each
+  district), zoom slider, game speed (½×–4×, `SNOW.devSpeed` in main.js), hide HUD (H), hide +$ pop-ups,
+  wipe dev save. ` toggles the panel.

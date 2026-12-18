@@ -3,7 +3,7 @@
 // which New Winter wipes). "Reset save" wipes this too.
 (function () {
   const C = SNOW.CONFIG, state = SNOW.state;
-  const KEY = 'snowday-legacy-v1';
+  const KEY = (SNOW.dev ? 'snowday-dev.' : '') + 'snowday-legacy-v1';
 
   const PERKS = [
     { id: 'pay',    icon: '💰', name: 'Snowflake Fortune', desc: lv => '+' + (lv * 10) + '% money from everything', max: 50, base: 5,  grow: 1.45 },

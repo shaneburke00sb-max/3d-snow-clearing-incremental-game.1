@@ -846,3 +846,24 @@ body.big-text #notify, body.big-text #toast, body.big-text #tut, body.big-text .
   .quality.opt { flex-wrap: wrap; }
   .quality.opt span { flex-basis: 100%; }
 }
+
+/* ---------- developer mode (?dev) ---------- */
+#dev-panel {
+  position: fixed; left: 10px; top: 50%; transform: translateY(-50%); z-index: 16; width: 236px; max-height: 92vh; overflow-y: auto;
+  background: rgba(20, 32, 52, 0.9); color: #fff; border-radius: 14px; padding: 8px 10px; font-size: 13px; touch-action: pan-y;
+}
+#dev-panel.gone { display: none; }
+#dev-panel.mini > :not(.dev-head) { display: none; }
+#dev-panel .dev-head { display: flex; justify-content: space-between; align-items: center; }
+#dev-panel h4 { margin: 8px 0 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #9fc4f0; }
+#dev-panel .dev-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
+#dev-panel button { background: #3fa2ff; color: #fff; border: 0; border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+#dev-panel button:active { background: #1f7ad6; }
+#dev-panel select { flex: 1; min-width: 0; border-radius: 8px; border: 0; padding: 3px; font: inherit; font-size: 12px; }
+#dev-panel input[type=range] { flex: 1; }
+#dev-panel span { margin-right: 4px; }
+#dev-panel .dev-info { margin-top: 6px; font-size: 11px; color: #c7d8ee; }
+#dev-badge { position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 16; background: #ff6b6b; color: #fff;
+  font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 8px; pointer-events: none; }
+body.dev-clean > *:not(#game):not(#glow):not(#blizzard):not(#flash):not(#floaters):not(#coins):not(script) { visibility: hidden !important; }
+body.dev-nopops #floaters, body.dev-nopops #coins { visibility: hidden !important; }
