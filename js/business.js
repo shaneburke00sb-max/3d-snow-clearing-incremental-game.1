@@ -19,6 +19,7 @@
   let cardT = null;
   function rankUp(to) {
     rank = to; biz().rank = to;
+    SNOW.portal.happytime();
     refreshLine();
     SNOW.depot.show(to, true);
     SNOW.stage.show(() => {

@@ -370,6 +370,18 @@ b, strong { font-weight: 700; }
   transition: transform 0.08s, box-shadow 0.08s; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0;
 }
 #crew-btn[hidden] { display: none; }
+#ad-btn {
+  --edge: var(--gold-dk);
+  position: fixed; right: 12px; bottom: calc(248px + env(safe-area-inset-bottom));
+  width: 64px; height: 64px; border-radius: 22px; background: var(--gold); font-size: 28px; line-height: 1;
+  border: 0; cursor: pointer; box-shadow: 0 5px 0 var(--edge), 0 8px 14px rgba(20, 50, 90, 0.18);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0;
+  animation: pulseGo 2s ease-in-out infinite;
+}
+#ad-btn[hidden] { display: none; }
+#ad-btn small { font-size: 11px; font-weight: 700; color: var(--ink); margin-top: 2px; white-space: nowrap; }
+#ad-btn.wait { background: var(--card); --edge: var(--grey-dk); animation: none; opacity: 0.85; }
+body.on-title #ad-btn { visibility: hidden; }
 #crew-btn small { font-size: 10.5px; font-weight: 700; color: var(--ink); margin-top: 2px; white-space: nowrap; }
 #crew-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
 @media (max-width: 520px) {

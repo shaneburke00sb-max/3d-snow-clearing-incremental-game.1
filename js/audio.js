@@ -26,6 +26,7 @@
     master.connect(comp); comp.connect(ctx.destination);
     sfx = ctx.createGain(); sfx.gain.value = sfxGain(); sfx.connect(master);
     musicBus = ctx.createGain(); musicBus.gain.value = musGain(); musicBus.connect(master);
+    if (ducked || siteMuted) master.gain.value = 0;
     // one second of white noise, reused for crunches and whooshes
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -231,12 +232,16 @@
     const t = ctx.currentTime;
     [0, 7, 12, 16, 19].forEach((n, i) => tone(587 * Math.pow(2, n / 12), t + i * 0.07, 0.45, 'triangle', 0.08));
   }
+  // ducked while an ad plays; siteMuted when the game site's own mute switch is on
+  let ducked = false, siteMuted = false;
   function applyGains() {
     if (!ctx) return;
-    master.gain.setTargetAtTime(prefs.master, ctx.currentTime, 0.05);
+    master.gain.setTargetAtTime(ducked || siteMuted ? 0 : prefs.master, ctx.currentTime, 0.05);
     sfx.gain.setTargetAtTime(sfxGain(), ctx.currentTime, 0.05);
     musicBus.gain.setTargetAtTime(musGain(), ctx.currentTime, 0.1);
   }
+  function duck(on) { ducked = on; applyGains(); }
+  function siteMute(on) { siteMuted = on; applyGains(); }
   function setSound(on) { prefs.sound = on; savePrefs(); applyGains(); }
   function setMusic(on) { prefs.music = on; savePrefs(); applyGains(); }
   // kind: 'master' | 'sfxVol' | 'musVol', v: 0..1 (moving a slider above 0 also switches that sound back on)
@@ -248,7 +253,7 @@
   }
 
   SNOW.audio = {
-    start, clearing, thump, poof, flutter, honk, gadget, loop, fanfare, eventStart, eventHit, achievement, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic, setVolume, prefs,
+    start, clearing, thump, poof, flutter, honk, gadget, loop, fanfare, eventStart, eventHit, achievement, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic, setVolume, prefs, duck, siteMute,
     get sound() { return prefs.sound; }, get music() { return prefs.music; }, get running() { return ok(); }
   };
 })();

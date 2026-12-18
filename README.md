@@ -118,6 +118,18 @@ blender --background --python tools/blender/characters.py
 Add `?fps` to the end of the game's address (or turn on **Settings → Speed meter**) to show the frame rate and what the game is drawing:
 https://shaneburke00sb-max.github.io/3d-snow-clearing-incremental-game.1/?fps
 
+## Publishing on game sites
+
+The same files work on CrazyGames and GameDistribution: `js/portal.js` switches on the right site SDK, ads
+and cloud saving there, and leaves them off everywhere else.
+
+```bash
+sh tools/package.sh
+```
+
+That makes `dist/snow-day-tycoon.zip` to upload. Store images and the listing text are in `store/`.
+For GameDistribution, put your game ID in `js/config.js` (`portal.gdGameId`) before making the zip.
+
 ## Tests
 
 `tests/gadgets.test.js` plays through the Shop unlocks and every gadget in a headless browser. It needs
@@ -129,6 +141,10 @@ npm install --no-save playwright && npx playwright install chromium
 
 ```bash
 node tests/gadgets.test.js
+```
+
+```bash
+node tests/portal.test.js
 ```
 
 Add `--shots` to save screenshots in `tests/out/`.

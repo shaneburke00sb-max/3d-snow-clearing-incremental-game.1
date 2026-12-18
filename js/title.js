@@ -21,6 +21,7 @@
       : '';
     title.hidden = false;
     requestAnimationFrame(() => title.classList.remove('out'));
+    SNOW.portal.gameplayStop();
     SNOW.input.clear();
   }
   function play() {
@@ -30,6 +31,7 @@
     document.body.classList.remove('on-title');
     setTimeout(() => { if (!onTitle) title.hidden = true; }, 460);
     SNOW.audio.start();
+    SNOW.ads.breakPoint().then(() => SNOW.portal.gameplayStart());
   }
   // a few falling flakes on the title screen (CSS only)
   const fl = title.querySelector('.title-flakes');
@@ -50,11 +52,14 @@
     menu.hidden = false; SNOW.paused = true;
     document.body.classList.add('is-paused');
     SNOW.input.clear();
+    SNOW.portal.gameplayStop();
   }
   function resume() {
     menu.hidden = true;
     document.body.classList.remove('is-paused');
-    if (!onTitle) SNOW.paused = false;
+    if (onTitle) return;
+    SNOW.paused = false;
+    SNOW.ads.breakPoint().then(() => SNOW.portal.gameplayStart());
   }
   $('menu-close').addEventListener('click', resume);
   $('resume-btn').addEventListener('click', resume);

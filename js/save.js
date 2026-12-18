@@ -92,9 +92,21 @@
     // Saves from before the district redesign can't be used with the new town: remove them
     (C.oldDbNames || []).forEach(n => { try { indexedDB.deleteDatabase(n); } catch (e) { /* ignore */ } });
     db = await open();
-    if (!db) return false;
+    let local = db ? await readLocal() : null;
+    // a game site's cloud save wins if it is newer (e.g. played on another device)
+    const cloud = readCloud();
+    if (local && (!local.meta || local.meta.version !== C.saveVersion)) local = null;
+    const pick = cloud && (!local || (+cloud.meta.savedAt || 0) > (+local.meta.savedAt || 0)) ? cloud : local;
+    if (!pick) return false;
+    applyMeta(pick.meta, pick.chunks);
+    pick.chunks.forEach(([k]) => everChanged.add(+k));
+    if (pick === cloud && db) pick.chunks.forEach(([k]) => SNOW.snow.saveDirty.add(+k)); // copy into this browser too
+    return true;
+  }
+  function readLocal() {
     return new Promise(resolve => {
-      const tx = db.transaction(['meta', 'chunks'], 'readonly');
+      let tx;
+      try { tx = db.transaction(['meta', 'chunks'], 'readonly'); } catch (e) { return resolve(null); }
       let meta = null;
       tx.objectStore('meta').get('progress').onsuccess = e => { meta = e.target.result || null; };
       const chunks = [];
@@ -102,8 +114,73 @@
         const cur = e.target.result;
         if (cur) { chunks.push([cur.key, cur.value]); cur.continue(); }
       };
-      tx.oncomplete = () => {
-        if (!meta || meta.version !== C.saveVersion) return resolve(false);
+      tx.oncomplete = () => resolve(meta ? { meta, chunks } : null);
+      tx.onerror = () => resolve(null);
+    });
+  }
+
+  // ---------- cloud save on game sites (SNOW.portal.storage: localStorage-like, small) ----------
+  // Progress is stored as JSON; the snow as the changed chunks, run-length encoded and base64'd.
+  const CLOUD_META = 'snowday.meta', CLOUD_SNOW = 'snowday.snow', CLOUD_MAX = 900000;
+  const everChanged = new Set();   // every chunk that differs from fresh snow
+  function rle(bytes, out) {
+    for (let i = 0; i < bytes.length;) {
+      const v = bytes[i]; let n = 1;
+      while (i + n < bytes.length && bytes[i + n] === v && n < 255) n++;
+      out.push(n, v); i += n;
+    }
+  }
+  function encodeSnow() {
+    const out = [];
+    everChanged.forEach(ci => {
+      const pairs = []; rle(SNOW.snow.getChunk(ci), pairs);
+      out.push(ci & 255, ci >> 8, pairs.length & 255, pairs.length >> 8);
+      for (let i = 0; i < pairs.length; i++) out.push(pairs[i]);
+    });
+    let bin = '';
+    for (let i = 0; i < out.length; i += 8192) bin += String.fromCharCode.apply(null, out.slice(i, i + 8192));
+    return btoa(bin);
+  }
+  function decodeSnow(b64) {
+    const bin = atob(b64), chunks = [], CT2 = SNOW.snow.CT * SNOW.snow.CT;
+    for (let i = 0; i + 4 <= bin.length;) {
+      const ci = bin.charCodeAt(i) | bin.charCodeAt(i + 1) << 8, len = bin.charCodeAt(i + 2) | bin.charCodeAt(i + 3) << 8;
+      i += 4;
+      const data = new Uint8Array(CT2); let o = 0;
+      for (let j = 0; j < len; j += 2) { const n = bin.charCodeAt(i + j), v = bin.charCodeAt(i + j + 1); data.fill(v, o, Math.min(CT2, o + n)); o += n; }
+      i += len;
+      if (o === CT2) chunks.push([ci, data]);
+    }
+    return chunks;
+  }
+  function readCloud() {
+    const st = SNOW.portal && SNOW.portal.storage;
+    if (!st) return null;
+    try {
+      const m = st.getItem(CLOUD_META);
+      if (!m) return null;
+      const meta = JSON.parse(m);
+      if (!meta || meta.version !== C.saveVersion) return null;
+      const sn = st.getItem(CLOUD_SNOW);
+      return { meta, chunks: sn ? decodeSnow(sn) : [] };
+    } catch (e) { return null; }
+  }
+  let cloudAt = 0;
+  function saveCloud(meta, force) {
+    const st = SNOW.portal && SNOW.portal.storage;
+    if (!st) return false;
+    const now = performance.now();
+    if (!force && now - cloudAt < (C.portal.cloudEvery || 30) * 1000) return false;
+    cloudAt = now;
+    try {
+      st.setItem(CLOUD_META, JSON.stringify(meta));
+      const sn = encodeSnow();
+      if (sn.length <= CLOUD_MAX) st.setItem(CLOUD_SNOW, sn); // too big: progress is still saved, snow stays in this browser
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function applyMeta(meta, chunks) {
         state.money = Math.max(0, +meta.money || 0);
         state.totalEarned = Math.max(0, +meta.totalEarned || 0);
         // the Orbital Heat Lance became the Inferno Flamethrower Truck
@@ -165,25 +242,25 @@
         const rebuilt = (meta.layout | 0) < LAYOUT;
         if (rebuilt && chunks.some(([k]) => true)) state.layoutMoved = true;
         chunks.forEach(([k, v]) => SNOW.snow.setChunk(k, v instanceof Uint8Array ? v : new Uint8Array(v), rebuilt ? 4 : null));
-        resolve(true);
-      };
-      tx.onerror = () => resolve(false);
-    });
   }
 
   let saving = false;
-  function save() {
-    if (!db || saving || SNOW.skipSave) return Promise.resolve(false);
-    saving = true;
-    return new Promise(resolve => {
-      let tx;
-      try { tx = db.transaction(['meta', 'chunks'], 'readwrite'); } catch (e) { saving = false; return resolve(false); }
-      tx.objectStore('meta').put({
+  function save(force) {
+    if (saving || SNOW.skipSave) return Promise.resolve(false);
+    const meta = {
         version: C.saveVersion, money: state.money, totalEarned: state.totalEarned,
         owned: Object.keys(state.owned).filter(k => state.owned[k]), equipped: state.equipped,
         toolUp: state.toolUp, staff: state.staff, gadgets: state.gadgets, quests: state.quests, x: state.x, z: state.z, heading: state.heading, playTime: state.playTime,
         zonesDone: state.zonesDone, layout: LAYOUT, open: state.open, won: state.won, treasures: state.treasures, tut: state.tut, unlocks: state.unlocks, biz: state.biz, fin: state.fin, con: state.con, fac: state.fac, res: state.res, savedAt: Date.now()
-      }, 'progress');
+    };
+    SNOW.snow.saveDirty.forEach(ci => everChanged.add(ci));
+    const cloudOk = saveCloud(meta, force === true);
+    if (!db) { SNOW.snow.saveDirty.clear(); return Promise.resolve(cloudOk); }
+    saving = true;
+    return new Promise(resolve => {
+      let tx;
+      try { tx = db.transaction(['meta', 'chunks'], 'readwrite'); } catch (e) { saving = false; return resolve(false); }
+      tx.objectStore('meta').put(meta, 'progress');
       const store = tx.objectStore('chunks');
       const dirty = Array.from(SNOW.snow.saveDirty);
       SNOW.snow.saveDirty.clear();
@@ -195,6 +272,8 @@
 
   function reset() {
     SNOW.skipSave = true;
+    const st = SNOW.portal && SNOW.portal.storage;
+    if (st) { try { st.removeItem(CLOUD_META); st.removeItem(CLOUD_SNOW); } catch (e) { /* ignore */ } }
     if (db) db.close();
     return new Promise(resolve => {
       if (!window.indexedDB) return resolve();
@@ -212,5 +291,5 @@
   SNOW.load = load;
   SNOW.save = save;
   SNOW.resetSave = reset;
-  SNOW.canSave = () => !!db;
+  SNOW.canSave = () => !!db || !!(SNOW.portal && SNOW.portal.storage);
 })();

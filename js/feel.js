@@ -34,6 +34,7 @@
     const p = SNOW.player.pos;
     slowmo(1.4); shake(0.7); punch(0.35); flash('#ffe27a');
     confetti(p.x, 3, p.z, 90);
+    SNOW.portal.happytime();
     SNOW.gadgets.bubble(name.toUpperCase() + ' CLEARED!', p.x, 4, p.z, 'big');
     SNOW.audio.fanfare();
   }

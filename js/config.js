@@ -226,5 +226,17 @@ SNOW.CONFIG = {
   dbName: 'snowday-v3',
   oldDbNames: ['snowday-v2'],   // deleted on load (the town layout changed)
   autosaveSeconds: 10,
+  // Game sites (js/portal.js, js/ads.js). gdGameId: your GameDistribution game ID (from their developer portal).
+  portal: {
+    gdGameId: '',
+    adCooldown: 240,        // seconds between bonus (rewarded) ads
+    boostSeconds: 180,      // "2× earnings" bonus length
+    boostMult: 2,
+    cashMinutes: 3,         // "instant cash" = this many minutes of your current income
+    cashMin: 50,
+    midgameEvery: 360,      // at most one break ad per this many seconds of play, only at natural pauses
+    midgameAfter: 240,      // no break ads in the first few minutes
+    cloudEvery: 30          // seconds between cloud saves on sites that offer them
+  },
   oldSaveKey: 'snowclear.save.v1'
 };

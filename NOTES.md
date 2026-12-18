@@ -463,3 +463,22 @@ Everything is in `js/config.js`:
   shadows (as before), screen shake & flashes Full/Reduced/Off, text size Normal/Large, speed meter on/off
   (`js/settings.js`, stored in `snowday.settings`; feel.js scales shake/punch and skips flashes when Off).
 - Reset save moved into Settings.
+
+## Game sites: CrazyGames + GameDistribution, ads, cloud save, store art
+- `js/portal.js`: one build for everywhere. On a crazygames.* host (or `?portal=crazygames`) it loads the
+  CrazyGames SDK v3; with `?portal=gamedistribution` (or `CONFIG.portal.gdGameId` set and a GameDistribution host)
+  it loads the GameDistribution SDK. Elsewhere (GitHub Pages, double-click) nothing is loaded and no ads show.
+  Sends loadingStart/loadingStop, gameplayStart/gameplayStop (title, pause, ads), happytime (district cleared,
+  rank-up). The site's mute switch is respected; audio is ducked during ads.
+- `js/ads.js`: 📺 Bonus button (only on game sites): watch an ad by choice for 2× earnings for 3 minutes or instant
+  cash (3 minutes of income). 4-minute cooldown. Break ads only at natural pauses (leaving the pause menu or title),
+  at most every 6 minutes, never in the first 4. Numbers in `CONFIG.portal`.
+- Cloud save (save.js): when the site offers storage (CrazyGames `SDK.data`), progress is also saved there every
+  30 s and on leaving: JSON progress + changed snow chunks run-length encoded and base64'd (skipped if > 900 KB;
+  progress is still saved). On load the newer of browser and cloud save wins.
+- GameDistribution needs the game ID from their developer portal in `CONFIG.portal.gdGameId`.
+- `tests/portal.test.js` runs the game against stand-in SDKs (same calls as the real ones). Not yet tried on the
+  real sites: use CrazyGames' and GameDistribution's own test tools after uploading.
+- Store art in `store/` (covers 1920×1080, 800×1200, 800×800; thumbnails 512×512, 512×384), listing text in
+  `store/LISTING.md`, remade with `tools/store/`. Upload zip: `sh tools/package.sh` → `dist/snow-day-tycoon.zip`.
+- Next: a short gameplay video for the store pages (record on a real computer; the test browser is too slow).

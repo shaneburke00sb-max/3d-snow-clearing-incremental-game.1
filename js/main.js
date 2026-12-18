@@ -7,7 +7,7 @@
 
   // Your own clearing: × combo × treasure-collection bonus
   SNOW.earn = function (amount, x, z) {
-    amount *= SNOW.combo.mult * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.business.mult() * SNOW.events.earnMult(x, z);
+    amount *= SNOW.ads.mult() * SNOW.combo.mult * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.business.mult() * SNOW.events.earnMult(x, z);
     SNOW.combo.onClear();
     SNOW.feel.onEarn(amount);
     state.money += amount;
@@ -18,7 +18,7 @@
   };
   // workers' earnings: no big floater / coins
   SNOW.earnQuiet = function (amount, x, z, member) {
-    amount *= SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.business.mult() * SNOW.events.quietMult();
+    amount *= SNOW.ads.mult() * SNOW.treasures.bonus() * SNOW.staffBonus('agent') * SNOW.gadgets.mult() * SNOW.legacy.payMult() * SNOW.business.mult() * SNOW.events.quietMult();
     state.money += amount;
     state.totalEarned += amount;
     SNOW.finance.income(member ? 'crew' : 'bonus', amount, x, z, member);
@@ -35,6 +35,9 @@
 
   async function boot() {
     const t0 = performance.now();
+    SNOW.portal.loadingStart();
+    // wait (briefly) for the game site's SDK, so its cloud save can be read
+    await Promise.race([SNOW.portal.ready, new Promise(r => setTimeout(r, 5000))]);
     await step('Mapping the town…', () => SNOW.buildTerrain());
     await step('Dropping 4,194,304 tiles of snow…', () => { SNOW.snow.generate(); SNOW.treasures.place(); });
     await step('Building the world…', () => { W.buildGround(); W.buildProps(); });
@@ -65,17 +68,19 @@
     SNOW.ui.showHint(false); // the guided start shows the first tip
     window.addEventListener('resize', W.resize);
     window.addEventListener('orientationchange', () => setTimeout(W.resize, 200));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(); });
-    window.addEventListener('pagehide', doSave);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(true); });
+    window.addEventListener('pagehide', () => doSave(true));
     SNOW.title.init();
+    SNOW.portal.loadingStop();
+    if (!SNOW.title.onTitle) SNOW.portal.gameplayStart();
     document.getElementById('loading').remove();
     // Snap camera + chunks before the first frame
     W.updateCamera(1, SNOW.player.pos);
     requestAnimationFrame(frame);
   }
 
-  function doSave() {
-    SNOW.save().then(ok => { if (ok) SNOW.ui.flashSaved(); });
+  function doSave(force) {
+    SNOW.save(force === true).then(ok => { if (ok) SNOW.ui.flashSaved(); });
   }
 
   let lastT = performance.now(), time = 0, saveAcc = 0, slowAcc = 0, frameMs = 0;
@@ -188,6 +193,7 @@
     SNOW.depot.update(rdt);
     SNOW.tutorial.update(dt);
     SNOW.polish.update(dt, time);
+    SNOW.ads.update(dt);
 
     slowAcc += dt;
     if (slowAcc > 0.5) {

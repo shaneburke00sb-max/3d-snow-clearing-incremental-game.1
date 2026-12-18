@@ -3,3 +3,4 @@ package-lock.json
 tests/out/
 *.blend1
 __pycache__/
+dist/

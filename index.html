@@ -57,6 +57,7 @@
     <div id="tool-chip"><b id="chip-name"></b><span id="chip-stats"></span></div>
   </div>
   <div id="dock-right">
+    <button id="ad-btn" type="button" aria-label="Watch an ad for a bonus" hidden>📺<small>Bonus</small></button>
     <button id="crew-btn" type="button" aria-label="Call your crew to you" hidden>👷<small>Call crew</small></button>
     <button id="msg-btn" type="button" aria-label="Messages">💬<i id="msg-badge" hidden>0</i></button>
     <button id="shop-btn" type="button">Shop<i id="shop-badge" hidden>!</i></button>
@@ -184,6 +185,17 @@
     </div>
   </div>
 
+  <div id="ad-offer" class="overlay" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>📺 Free bonus</h2><button id="ad-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <p>Watch a short ad and pick a reward:</p>
+      <div class="menu-col">
+        <button id="ad-boost" type="button" class="big go">2× earnings for <span id="ad-boost-t">3 minutes</span></button>
+        <button id="ad-cashbtn" type="button" class="big">Instant cash: <b id="ad-cash">$0</b></button>
+      </div>
+    </div>
+  </div>
+
   <div id="title">
     <div class="title-flakes"></div>
     <div class="title-box">
@@ -212,6 +224,7 @@
   <script src="vendor/three.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/portal.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/terrain.js"></script>
   <script src="js/models.js"></script>
@@ -229,6 +242,7 @@
   <script src="js/input.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/title.js"></script>
+  <script src="js/ads.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/permits.js"></script>
   <script src="js/gadgets.js"></script>
