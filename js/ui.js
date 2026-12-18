@@ -671,18 +671,17 @@
 
   // ---------- menu ----------
   const menu = $('menu');
-  $('menu-btn').addEventListener('click', () => {
+  // the ☰ button pauses the game (title.js owns the pause menu)
+  $('menu-btn').addEventListener('click', () => SNOW.title.pause());
+  function fillMenuStats() {
     $('stat-earned').textContent = fmt(state.totalEarned);
     $('stat-time').textContent = fmtTime(state.playTime);
     $('stat-save').textContent = SNOW.canSave() ? 'Progress saves automatically in this browser.' : 'Saving is not available in this browser (private mode?).';
-    openPanel(menu);
-  });
-  $('menu-close').addEventListener('click', () => { menu.hidden = true; });
-  const qButtons = Array.from(document.querySelectorAll('.quality button'));
+  }
+  const qButtons = Array.from(document.querySelectorAll('.quality button[data-q]'));
   function markQuality() { qButtons.forEach(b => b.classList.toggle('on', b.dataset.q === SNOW.world.quality)); }
   qButtons.forEach(b => b.addEventListener('click', () => { SNOW.world.applyQuality(b.dataset.q, true); markQuality(); }));
   markQuality();
-  menu.addEventListener('click', e => { if (e.target === menu) menu.hidden = true; });
   $('reset-btn').addEventListener('click', async () => {
     if (!confirm('Reset ALL progress and start over, including achievements and Snowflake Tokens? This cannot be undone.')) return;
     await SNOW.resetSave();
@@ -793,14 +792,9 @@
   $('book').addEventListener('click', e => { if (e.target === $('book')) $('book').hidden = true; });
 
   // ---------- sound settings + a soft click on every button ----------
-  const sndBtn = $('snd-btn'), musBtn = $('mus-btn');
-  function markSound() { sndBtn.classList.toggle('on', SNOW.audio.sound); musBtn.classList.toggle('on', SNOW.audio.music); }
-  sndBtn.addEventListener('click', () => { SNOW.audio.setSound(!SNOW.audio.sound); markSound(); });
-  musBtn.addEventListener('click', () => { SNOW.audio.setMusic(!SNOW.audio.music); markSound(); });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) SNOW.audio.click(); }, true);
 
   function init() {
-    markSound();
     refreshTreasureCount(false);
     buildShop();
     initMap();
@@ -811,7 +805,7 @@
     drawMap();
   }
 
-  SNOW.ui = {
+  SNOW.ui = { fillMenuStats, fmtTime,
     markQuality,
     tickMap, init, fmt, toast, flashSaved, zoneBanner, addEarning, tickFloaters, updateMoney, updateProgress, popAt, flyCoin, openMap,
     updateChip, updateGoal, drawMap, checkGoals, refreshLocks, openShop, treasureFound, sayAt, showHint: s => { $('hint').hidden = !s; }

@@ -67,6 +67,7 @@
     window.addEventListener('orientationchange', () => setTimeout(W.resize, 200));
     document.addEventListener('visibilitychange', () => { if (document.hidden) doSave(); });
     window.addEventListener('pagehide', doSave);
+    SNOW.title.init();
     document.getElementById('loading').remove();
     // Snap camera + chunks before the first frame
     W.updateCamera(1, SNOW.player.pos);
@@ -98,12 +99,19 @@
     } else aqDone = true;
   }
   // Speed meter: open the game with ?fps on the end of the address to show frame rate and load on screen.
-  const meter = /[?&]fps\b/.test(location.search) ? (() => {
+  // Also switchable in Settings → Speed meter.
+  let meter = null;
+  SNOW.setMeter = on => {
+    if (on && !meter) meter = makeMeter();
+    else if (!on && meter) { meter.el.remove(); meter = null; }
+  };
+  function makeMeter() {
     const el = document.createElement('div');
     el.id = 'fps-meter';
     document.body.appendChild(el);
     let n = 0, t0 = performance.now(), worst = 0, renderMs = 0;
     return {
+      el,
       frame(now, gap, rMs) {
         n++; worst = Math.max(worst, gap); renderMs = renderMs * 0.95 + rMs * 0.05;
         if (now - t0 < 1000) return;
@@ -117,7 +125,23 @@
         n = 0; t0 = now; worst = 0;
       }
     };
-  })() : null;
+  }
+  if (/[?&]fps\b/.test(location.search) || SNOW.settings.get('fps')) SNOW.setMeter(true);
+  // while paused (title screen or pause menu) only the camera, snow and flakes keep going
+  let drift = 0;
+  const camAt = { x: 0, z: 0 };
+  function pausedFrame(rdt) {
+    const p = SNOW.player.pos;
+    if (SNOW.title.onTitle) { // slow drift around you on the title screen
+      drift += rdt * 0.12;
+      camAt.x = p.x + Math.sin(drift) * 6; camAt.z = p.z + Math.cos(drift * 0.8) * 4;
+    } else { camAt.x = p.x; camAt.z = p.z; }
+    W.updateCamera(rdt, camAt);
+    const r = W.visibleRect();
+    SNOW.snow.updateVisible(r.x0 - 4, r.z0 - 4, r.x1 + 4, r.z1 + 4, 8);
+    W.updateSectors(r.x0, r.z0, r.x1, r.z1);
+    W.updateFlakes(rdt, time);
+  }
   function frame(now) {
     const gap = now - lastT;
     const rdt = Math.min(0.05, (now - lastT) / 1000);
@@ -126,6 +150,15 @@
     time += dt;
     state.playTime += rdt;
     const f0 = performance.now();
+    if (SNOW.paused) {
+      state.playTime -= rdt;
+      pausedFrame(rdt);
+      frameMs = frameMs * 0.95 + (performance.now() - f0) * 0.05;
+      W.renderer.render(W.scene, W.camera);
+      if (meter) meter.frame(now, gap, 0);
+      requestAnimationFrame(frame);
+      return;
+    }
 
     SNOW.input.update();
     SNOW.player.update(dt, time, SNOW.input.move);

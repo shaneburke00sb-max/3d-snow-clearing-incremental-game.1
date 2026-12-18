@@ -452,3 +452,14 @@ Everything is in `js/config.js`:
 - Holding pose: arms rotate x -1.0 and inward by `HOLD_IN` (0.45, player.js) for walk tools; workers.js uses the same.
 - `BLADE.shovel` moved from 1.1 to 1.35 so the scoop sits in the cleared strip instead of buried ahead of it.
 - Perf (Pixel 5 emulation, CPU ×4) late game: 10.4 ms / 163 draws / 129k tris.
+
+## Title screen, pause menu and settings
+- `js/title.js`: the game boots behind a title screen (logo, Play/Continue, Settings, How to play; the world is
+  drawn with the clock stopped and the camera drifting). Enter/Space also plays. `?play` in the address skips it
+  (the tests use this; a portal build could too).
+- Pause: Esc, P or ☰ open the pause menu (Resume, Settings, How to play, Title screen). While paused (`SNOW.paused`)
+  main.js only updates the camera, snow chunks, props and flakes, and play time doesn't count.
+- Settings panel: master / effects / music volume sliders (audio.js `setVolume`, stored in `snowday.audio`),
+  shadows (as before), screen shake & flashes Full/Reduced/Off, text size Normal/Large, speed meter on/off
+  (`js/settings.js`, stored in `snowday.settings`; feel.js scales shake/punch and skips flashes when Off).
+- Reset save moved into Settings.

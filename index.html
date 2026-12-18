@@ -123,19 +123,78 @@
 
   <div id="menu" class="overlay" hidden>
     <div class="panel">
-      <div class="panel-head"><h2>Snow Day Tycoon</h2><button id="menu-close" type="button" class="x" aria-label="Close">✕</button></div>
-      <p>Clear every last tile of snow in town. Snow you clear is gone for good.</p>
+      <div class="panel-head"><h2>Paused</h2><button id="menu-close" type="button" class="x" aria-label="Resume">✕</button></div>
       <p class="stat">Total earned: <b id="stat-earned">$0</b><br>Time played: <b id="stat-time">0m</b></p>
       <p class="small" id="stat-save"></p>
-      <div class="quality sound"><span>Sound</span>
-        <button type="button" id="snd-btn">Sound effects</button><button type="button" id="mus-btn">Music</button>
+      <div class="menu-col">
+        <button id="resume-btn" type="button" class="big go">▶ Resume</button>
+        <button id="menu-settings" type="button" class="big">⚙ Settings</button>
+        <button id="menu-help" type="button" class="big">❔ How to play</button>
+        <button id="menu-title" type="button" class="big soft">🏠 Title screen</button>
       </div>
-      <div class="quality"><span>Graphics</span>
+      <p class="small center">Press <b>Esc</b> or <b>P</b> to pause and resume.</p>
+    </div>
+  </div>
+
+  <div id="settings" class="overlay" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Settings</h2><button id="settings-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <h3>Sound</h3>
+      <label class="slider"><span>Master volume</span><input type="range" id="vol-master" min="0" max="100" step="5"><b id="vol-master-v"></b></label>
+      <label class="slider"><span>Sound effects</span><input type="range" id="vol-sfx" min="0" max="100" step="5"><b id="vol-sfx-v"></b></label>
+      <label class="slider"><span>Music</span><input type="range" id="vol-mus" min="0" max="100" step="5"><b id="vol-mus-v"></b></label>
+      <h3>Graphics</h3>
+      <div class="quality"><span>Shadows</span>
         <button type="button" data-q="high">High</button><button type="button" data-q="low">Low</button><button type="button" data-q="off">Fast</button>
       </div>
       <p class="small">High: sharp shadows. Low: softer, cheaper shadows. Fast: no shadows (best for older devices).</p>
-      <p class="small">Controls: WASD / arrow keys, or hold the mouse button to walk toward the cursor. On touch screens, drag anywhere to use the joystick.</p>
+      <div class="quality opt" data-set="motion"><span>Screen shake &amp; flashes</span>
+        <button type="button" data-v="full">Full</button><button type="button" data-v="reduced">Reduced</button><button type="button" data-v="off">Off</button>
+      </div>
+      <div class="quality opt" data-set="text"><span>Text size</span>
+        <button type="button" data-v="normal">Normal</button><button type="button" data-v="large">Large</button>
+      </div>
+      <div class="quality opt" data-set="fps"><span>Speed meter</span>
+        <button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button>
+      </div>
+      <h3>Save</h3>
+      <p class="small" id="settings-save"></p>
       <div class="row"><button id="reset-btn" type="button" class="danger">Reset save</button></div>
+    </div>
+  </div>
+
+  <div id="help" class="overlay" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>How to play</h2><button id="help-close" type="button" class="x" aria-label="Close">✕</button></div>
+      <p>Clear every last tile of snow in town. Snow you clear is gone for good, and every bit of it pays.</p>
+      <h3>Moving</h3>
+      <ul class="help-list">
+        <li><b>Keyboard:</b> WASD or the arrow keys</li>
+        <li><b>Mouse:</b> hold the left button to walk toward the cursor</li>
+        <li><b>Touch:</b> drag anywhere for a thumb joystick</li>
+        <li><b>1–7:</b> use your gadgets &nbsp;·&nbsp; <b>Esc</b> / <b>P:</b> pause</li>
+      </ul>
+      <h3>Growing your business</h3>
+      <ul class="help-list">
+        <li>Walk into snow to clear it. Keep clearing without stopping to build your <b>combo</b>.</li>
+        <li>Spend money in the <b>🛒 Shop</b> on bigger machines, upgrades, crew and gadgets.</li>
+        <li>Read <b>✉ Messages</b>: townspeople pay for jobs, and the Mayor opens new districts.</li>
+        <li>Dig up hidden <b>🎁 treasures</b> for permanent bonuses.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="title">
+    <div class="title-flakes"></div>
+    <div class="title-box">
+      <div class="logo"><span class="l1">SNOW DAY</span><span class="l2">TYCOON</span></div>
+      <p class="tagline">One shovel. One town. <b>4 million tiles</b> of snow.</p>
+      <div class="menu-col">
+        <button id="play-btn" type="button" class="big go">▶ Play</button>
+        <button id="title-settings" type="button" class="big">⚙ Settings</button>
+        <button id="title-help" type="button" class="big">❔ How to play</button>
+      </div>
+      <p class="title-save" id="title-save"></p>
     </div>
   </div>
 
@@ -152,6 +211,7 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/settings.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/terrain.js"></script>
   <script src="js/models.js"></script>
@@ -168,6 +228,7 @@
   <script src="js/depot.js"></script>
   <script src="js/input.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/title.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/permits.js"></script>
   <script src="js/gadgets.js"></script>

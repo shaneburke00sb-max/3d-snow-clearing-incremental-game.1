@@ -776,3 +776,61 @@ b, strong { font-weight: 700; }
 /* one button family: every round HUD button lifts on hover and presses the same way */
 #shop-btn, #msg-btn, #crew-btn, #tr-btn, #goals-btn, #menu-btn, .gad { transition: transform 0.08s, box-shadow 0.08s, filter 0.15s; }
 @media (hover: hover) { #shop-btn:hover, #msg-btn:hover, #crew-btn:hover, #tr-btn:hover, #goals-btn:hover, #menu-btn:hover { filter: brightness(1.06); transform: translateY(-1px); } }
+
+/* ---------- title screen, pause menu, settings ---------- */
+#title {
+  position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.15), rgba(40, 90, 150, 0.55));
+  transition: opacity .45s ease;
+}
+#title.out { opacity: 0; pointer-events: none; }
+#title[hidden] { display: none; }
+.title-box { text-align: center; width: min(420px, 100%); animation: pop 0.6s cubic-bezier(.3, 1.6, .5, 1); }
+.logo { display: flex; flex-direction: column; line-height: 0.9; margin-bottom: 8px; font-weight: 700; letter-spacing: 0.02em; }
+.logo span { display: block; color: #fff; -webkit-text-stroke: 3px var(--blue-dk); paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--blue-dk), 0 14px 26px rgba(0, 30, 80, 0.35); }
+.logo .l1 { font-size: clamp(46px, 13vw, 84px); animation: bob 3s ease-in-out infinite; }
+.logo .l2 { font-size: clamp(54px, 16vw, 104px); color: var(--gold); -webkit-text-stroke-color: var(--gold-dk);
+  text-shadow: 0 7px 0 var(--gold-dk), 0 16px 28px rgba(80, 40, 0, 0.35); animation: bob 3s ease-in-out -1.5s infinite; }
+@keyframes bob { 50% { transform: translateY(-6px) rotate(-1deg); } }
+.tagline { color: #fff; font-size: 19px; margin: 6px 0 20px; text-shadow: 0 2px 6px rgba(0, 40, 90, 0.5); }
+.title-save { color: #fff; font-size: 15px; margin-top: 14px; text-shadow: 0 2px 6px rgba(0, 40, 90, 0.5); min-height: 1em; }
+.title-flakes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.title-flakes i { position: absolute; top: -40px; color: #fff; opacity: 0.85; animation: tfall linear infinite; }
+@keyframes tfall { to { transform: translateY(110vh) rotate(360deg); } }
+
+.menu-col { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 8px; }
+.menu-col .big {
+  --edge: var(--grey-dk); min-height: 58px; border-radius: 20px; font-size: 21px; font-weight: 700;
+  background: #fff; color: var(--ink);
+}
+.menu-col .big.go { --edge: var(--green-dk); background: var(--green); color: #fff; font-size: 26px; min-height: 68px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+#title .menu-col .big.go { animation: pulseGo 1.6s ease-in-out infinite; }
+@keyframes pulseGo { 50% { transform: scale(1.04); } }
+.menu-col .big.soft { background: var(--grey); color: var(--ink-soft); }
+#menu .menu-col .big { background: var(--grey); }
+#menu .menu-col .big.go { background: var(--green); }
+.center { text-align: center; }
+
+#settings, #help { z-index: 14; }
+.slider { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 700; font-size: 16px; }
+.slider span { flex: 0 0 130px; }
+.slider input { flex: 1; accent-color: var(--blue); height: 28px; }
+.slider b { flex: 0 0 44px; text-align: right; color: var(--ink-soft); font-size: 15px; }
+.quality.opt span { font-size: 16px; }
+.help-list { margin: 4px 0 0; padding-left: 20px; line-height: 1.55; }
+
+body.on-title #hud-top, body.on-title #goal, body.on-title #dock-left, body.on-title #dock-right,
+body.on-title #notify, body.on-title #tut, body.on-title #quest-arrows, body.on-title #hint,
+body.on-title #zone-banner, body.on-title #toast { visibility: hidden; }
+body.is-paused #tut, body.is-paused #toast, body.is-paused #notify { visibility: hidden; }
+
+/* larger text: scales the HUD and panels */
+body.big-text #hud-top, body.big-text #goal, body.big-text #dock-left, body.big-text #dock-right,
+body.big-text #notify, body.big-text #toast, body.big-text #tut, body.big-text .panel { zoom: 1.15; }
+@media (max-width: 520px) {
+  .slider span { flex-basis: 104px; font-size: 15px; }
+  .quality.opt { flex-wrap: wrap; }
+  .quality.opt span { flex-basis: 100%; }
+}

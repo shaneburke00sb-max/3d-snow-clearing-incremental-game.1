@@ -3,12 +3,17 @@
 // switched off in the menu; the choice is remembered. Everything goes quiet while the tab is hidden.
 (function () {
   let ctx = null, master = null, sfx = null, musicBus = null, noiseBuf = null;
-  const prefs = { sound: true, music: true };
+  // volumes 0..1 (master, effects, music); sound/music are the on/off switches
+  const prefs = { sound: true, music: true, master: 0.8, sfxVol: 1, musVol: 1 };
   try {
     const p = JSON.parse(localStorage.getItem('snowday.audio') || '{}');
     if (p.sound === false) prefs.sound = false;
     if (p.music === false) prefs.music = false;
+    ['master', 'sfxVol', 'musVol'].forEach(k => { if (typeof p[k] === 'number') prefs[k] = Math.max(0, Math.min(1, p[k])); });
   } catch (e) { /* ignore */ }
+  const MUSIC = 0.16;
+  function sfxGain() { return prefs.sound ? prefs.sfxVol : 0; }
+  function musGain() { return prefs.music ? MUSIC * prefs.musVol : 0; }
   function savePrefs() { try { localStorage.setItem('snowday.audio', JSON.stringify(prefs)); } catch (e) { /* ignore */ } }
 
   function start() {
@@ -16,11 +21,11 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    master = ctx.createGain(); master.gain.value = 0.8;
+    master = ctx.createGain(); master.gain.value = prefs.master;
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp); comp.connect(ctx.destination);
-    sfx = ctx.createGain(); sfx.gain.value = prefs.sound ? 1 : 0; sfx.connect(master);
-    musicBus = ctx.createGain(); musicBus.gain.value = prefs.music ? 0.16 : 0; musicBus.connect(master);
+    sfx = ctx.createGain(); sfx.gain.value = sfxGain(); sfx.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = musGain(); musicBus.connect(master);
     // one second of white noise, reused for crunches and whooshes
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -226,11 +231,24 @@
     const t = ctx.currentTime;
     [0, 7, 12, 16, 19].forEach((n, i) => tone(587 * Math.pow(2, n / 12), t + i * 0.07, 0.45, 'triangle', 0.08));
   }
-  function setSound(on) { prefs.sound = on; savePrefs(); if (sfx) sfx.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05); }
-  function setMusic(on) { prefs.music = on; savePrefs(); if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.1); }
+  function applyGains() {
+    if (!ctx) return;
+    master.gain.setTargetAtTime(prefs.master, ctx.currentTime, 0.05);
+    sfx.gain.setTargetAtTime(sfxGain(), ctx.currentTime, 0.05);
+    musicBus.gain.setTargetAtTime(musGain(), ctx.currentTime, 0.1);
+  }
+  function setSound(on) { prefs.sound = on; savePrefs(); applyGains(); }
+  function setMusic(on) { prefs.music = on; savePrefs(); applyGains(); }
+  // kind: 'master' | 'sfxVol' | 'musVol', v: 0..1 (moving a slider above 0 also switches that sound back on)
+  function setVolume(kind, v) {
+    prefs[kind] = Math.max(0, Math.min(1, v));
+    if (kind === 'sfxVol' && v > 0) prefs.sound = true;
+    if (kind === 'musVol' && v > 0) prefs.music = true;
+    savePrefs(); applyGains();
+  }
 
   SNOW.audio = {
-    start, clearing, thump, poof, flutter, honk, gadget, loop, fanfare, eventStart, eventHit, achievement, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic,
+    start, clearing, thump, poof, flutter, honk, gadget, loop, fanfare, eventStart, eventHit, achievement, coin, buy, chime, reward, click, comboUp, comboLost, treasure, engine, setSound, setMusic, setVolume, prefs,
     get sound() { return prefs.sound; }, get music() { return prefs.music; }, get running() { return ok(); }
   };
 })();

@@ -4,12 +4,12 @@
   const W = SNOW.world, state = SNOW.state;
   let shakeT = 0, shakeAmp = 0, slowT = 0, punchT = 0, punchAmt = 0;
 
-  function shake(amp) { shakeAmp = Math.max(shakeAmp * (shakeT > 0 ? 1 : 0), amp); shakeT = 0.45; }
+  function shake(amp) { amp *= SNOW.settings.motion(); if (amp <= 0) return; shakeAmp = Math.max(shakeAmp * (shakeT > 0 ? 1 : 0), amp); shakeT = 0.45; }
   function slowmo(sec) { slowT = Math.max(slowT, sec); }
-  function punch(amt) { punchAmt = amt; punchT = 1; }
+  function punch(amt) { punchAmt = amt * SNOW.settings.motion(); punchT = 1; }
   // a quick full-screen flash of light (gold, white, green) for big moments
   const flashEl = document.createElement('div'); flashEl.id = 'flash'; document.body.appendChild(flashEl);
-  function flash(color) { flashEl.style.setProperty('--fc', color || '#fff6d6'); SNOW.replay(flashEl, 'go'); }
+  function flash(color) { if (SNOW.settings.get('motion') === 'off') return; flashEl.style.setProperty('--fc', color || '#fff6d6'); SNOW.replay(flashEl, 'go'); }
   // a big moment: flash, a beat of slow motion, camera punch and confetti
   function moment(color, n) {
     const p = SNOW.player.pos;

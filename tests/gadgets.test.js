@@ -20,7 +20,7 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1100, height: 700 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto(GAME);
+  await p.goto(GAME + '?play');
   await p.waitForFunction(() => !document.getElementById('loading'));
   await p.evaluate(() => { SNOW.world.applyQuality('off', true); SNOW.state.tut = 99; document.getElementById('tut').hidden = true; });
   await p.mouse.click(550, 350);
