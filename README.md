@@ -115,7 +115,7 @@ blender --background --python tools/blender/characters.py
 
 ## Speed meter
 
-Add `?fps` to the end of the game's address to show the frame rate and what the game is drawing:
+Add `?fps` to the end of the game's address (or turn on **Settings → Speed meter**) to show the frame rate and what the game is drawing:
 https://shaneburke00sb-max.github.io/3d-snow-clearing-incremental-game.1/?fps
 
 ## Tests
