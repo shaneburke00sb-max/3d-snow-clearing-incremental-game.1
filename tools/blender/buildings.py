@@ -420,39 +420,10 @@ for bid in ORDER:
 lay_out_row([roots[b] for b in ORDER], gap=4.0)
 
 # ---------------------------------------------------------------- export (same format as the Kenney models in js/models.js)
-dg = bpy.context.evaluated_depsgraph_get()
 result, stats = {}, []
 for bid in ORDER:
-    root = roots[bid]
-    W, H, D = SIZE[bid]
-    rinv = root.matrix_world.inverted()
-    pal, palix, verts, vix, idx = [], {}, [], {}, []
-    for o in root.children_recursive:
-        if o.type != 'MESH': continue
-        ev = o.evaluated_get(dg)
-        me = ev.to_mesh(); me.calc_loop_triangles()
-        M = rinv @ o.matrix_world
-        for tri in me.loop_triangles:
-            mname = me.materials[tri.material_index].name
-            col, tint = int(mname[2:8], 16), 1 if mname.startswith('t_') else 0
-            key = (col, tint)
-            if key not in palix: palix[key] = len(pal); pal.append(key)
-            ci = palix[key]
-            for vi in tri.vertices:
-                p = M @ me.vertices[vi].co
-                v = (round(p.x / W, 5), round(max(0.0, p.y) / H, 5), round(p.z / D, 5), ci)
-                if v not in vix: vix[v] = len(verts); verts.append(v)
-                idx.append(vix[v])
-        ev.to_mesh_clear()
-    r = max(max(2 * abs(v[0]), v[1], 2 * abs(v[2])) for v in verts) * 1.0001
-    q = []
-    for v in verts:
-        q += [round((v[0] / r + 0.5) * 65535), round(v[1] / r * 65535), round((v[2] / r + 0.5) * 65535)]
-    w = 32 if len(verts) > 65535 else 16
-    result['b-' + bid] = {'d': [1, 1, 1], 'r': round(r, 5), 'v': len(verts), 't': len(idx) // 3,
-                          'pal': [x for (c, t) in pal for x in ((c >> 16) & 255, (c >> 8) & 255, c & 255, t)],
-                          'p': b64('H', q), 'c': b64('B', [v[3] for v in verts]), 'i': b64('I' if w == 32 else 'H', idx), 'w': w}
-    stats.append((bid, len(idx) // 3))
+    result['b-' + bid] = export_static(roots[bid], *SIZE[bid])
+    stats.append((bid, result['b-' + bid]['t']))
 
 out = os.path.join(REPO, 'js', 'buildings.js')
 with open(out, 'w') as f:

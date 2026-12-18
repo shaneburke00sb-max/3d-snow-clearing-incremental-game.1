@@ -413,3 +413,18 @@ Everything is in `js/config.js`:
   (school walls, supermarket awning, freight containers). All stay detailed at every zoom (`far: true`).
 - Re-run: `blender --background --python tools/blender/buildings.py`.
 - Perf (Pixel 5 emulation, CPU ×4): early 3.1 ms / 63 draws / 65k tris; mid 6.3 ms / 157 / 195k; late 8.0 ms / 201 / 156k.
+
+## Depot, campus, gadgets, treasures, yeti and props designed in Blender
+- `tools/blender/objects.py` builds them all and saves `tools/blender/objects.blend`, baking `js/objects.js`
+  (~710 KB, static models added to `SNOW.MODELS`, the yeti in `SNOW.RIGS`). The exporters now live in `tools/blender/kit.py`
+  (`export_static`, `export_parts`), shared by machines.py and buildings.py (their output is unchanged).
+- `depot-0..6`: the 7 depot stages, in the depot group's own space (street side -z). depot.js keeps the painted signs,
+  the extra colliders, the see-through fade (its own material) and the grow animation.
+- `fac-<id>` (8 campus facilities) and `branch`, front +z; facilities.js keeps the floating icon signs (heights per building).
+- `g-flamer` (backpack + gun, the fire jet is still drawn in JS), `g-horn`, `g-boots`, `g-magnet`, `g-dryer` (shown in your
+  hands/on your feet while in use, only when you're on foot), `g-bomb` (thrown). The tornado stays an effect.
+- `t-<kind>`: each treasure pops out as its own model instead of a gift box.
+- `SNOW.RIGS.yeti`: parts format with `pivot` parts (arms, legs) that events.js swings; `SNOW.player.buildRig(def)` builds it.
+- `x-barricade` (boards, drawn per 64 m patch so off-screen ones are skipped), `x-stake` (flag tinted per district),
+  `x-deadtree`: world.js `KEN` entries / permits.js.
+- Perf (Pixel 5 emulation, CPU ×4): early 4.0 ms / 62 draws / 63k tris; mid 7.6 ms / 153 / 190k; late 8.5 ms / 194 / 148k.

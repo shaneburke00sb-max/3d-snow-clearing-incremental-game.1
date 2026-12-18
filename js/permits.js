@@ -42,21 +42,12 @@
 
   // ---------- barricades along every border between an open and a closed district ----------
   let posts = null, boards = null;
-  const boardMat = (() => {
-    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 16);
-    g.fillStyle = '#ff4b4b';
-    for (let x = -16; x < 144; x += 24) { g.beginPath(); g.moveTo(x, 16); g.lineTo(x + 12, 16); g.lineTo(x + 24, 0); g.lineTo(x + 12, 0); g.fill(); }
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshLambertMaterial({ map: tex });
-  })();
   const postMat = new THREE.MeshLambertMaterial({ color: 0xff9b2f });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd23c });
   let lamps = null;
   function buildBarriers() {
-    [posts, boards, lamps].forEach(m => { if (m) { W.scene.remove(m); m.dispose(); } });
+    [posts, lamps].forEach(m => { if (m) { W.scene.remove(m); m.dispose(); } });
+    if (boards) { W.scene.remove(boards); boards.children.forEach(m => m.dispose()); }
     posts = boards = lamps = null;
     if (state.open >= ZN) return;
     const T = SNOW.terrain, za = T.zoneAt, M = T.M, STEP = 2, SP = 3.4;
@@ -91,7 +82,10 @@
     }
     if (!pts.length) return;
     posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 1, 0.22), postMat, pts.length * 2);
-    boards = new THREE.InstancedMesh(new THREE.BoxGeometry(3.3, 0.42, 0.12), boardMat, pts.length * 2);
+    // the striped boards (and the lamp housing) are designed in Blender: tools/blender/objects.py -> 'x-barricade'
+    // one instanced mesh per 64 m patch so only the patches on screen are drawn
+    boards = new THREE.Group();
+    const patches = new Map();
     lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 8, 6), lampMat, pts.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     pts.forEach((p, i) => {
@@ -101,13 +95,23 @@
         const side = k ? 1.45 : -1.45;
         m.compose(v.set(p.x + tx * side, p.h / 2, p.z + tz * side), q, s.set(1, p.h, 1));
         posts.setMatrixAt(i * 2 + k, m);
-        m.compose(v.set(p.x, p.h - 0.3 - k * 0.75, p.z), q, s.set(1, 1, 1));
-        boards.setMatrixAt(i * 2 + k, m);
       }
+      m.compose(v.set(p.x, p.h - 1.35, p.z), q, s.set(1, 1, 1));
+      const key = Math.floor(p.x / 64) * 64 + Math.floor(p.z / 64);
+      if (!patches.has(key)) patches.set(key, []);
+      patches.get(key).push(m.clone());
       m.compose(v.set(p.x + tx * 1.45, p.h + 0.12, p.z + tz * 1.45), q, s.set(1, 1, 1));
       lamps.setMatrixAt(i, m);
     });
-    [posts, boards, lamps].forEach(o => { o.frustumCulled = false; o.castShadow = o !== lamps; W.scene.add(o); });
+    const geo = W.model('x-barricade').geo;
+    patches.forEach(list => {
+      const im = new THREE.InstancedMesh(geo, W.kenMat, list.length);
+      list.forEach((mm, i) => im.setMatrixAt(i, mm));
+      im.computeBoundingSphere(); im.castShadow = true;
+      boards.add(im);
+    });
+    W.scene.add(boards);
+    [posts, lamps].forEach(o => { o.frustumCulled = false; o.castShadow = o !== lamps; W.scene.add(o); });
     SNOW.barrierCount = pts.length;
   }
 

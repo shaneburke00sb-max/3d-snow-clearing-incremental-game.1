@@ -471,96 +471,11 @@ for mid in ORDER:
 lay_out_row([roots[m] for m in ORDER])
 
 # ---------------------------------------------------------------- export to the game
-dg = bpy.context.evaluated_depsgraph_get()
-
-def role_of(o, root):
-    p = o.parent
-    while p is not None and p != root:
-        if p.get('role') in ('spin', 'flash', 'chute', 'pilot'): return p
-        p = p.parent
-    return None
-
-def pack_part(tris):
-    """tris: list of (p0, p1, p2, colour, glow) in part space -> compact encoded geometry."""
-    pal, palix, verts, vix, idx = [], {}, [], {}, []
-    for (a, b, c, col) in tris:
-        if col not in palix:
-            palix[col] = len(pal); pal.append(col)
-        ci = palix[col]
-        for p in (a, b, c):
-            key = (round(p[0], 4), round(p[1], 4), round(p[2], 4), ci)
-            if key not in vix:
-                vix[key] = len(verts); verts.append(key)
-            idx.append(vix[key])
-    rng = max(1e-3, max(abs(v[k]) for v in verts for k in range(3)) * 2.0 * 1.0001)
-    q = []
-    for v in verts:
-        for k in range(3): q.append(max(0, min(65535, round((v[k] / rng + 0.5) * 65535))))
-    w = 32 if len(verts) > 65535 else 16
-    out = {'r': round(rng, 4), 'v': len(verts), 't': len(idx) // 3,
-           'pal': [x for col in pal for x in ((col >> 16) & 255, (col >> 8) & 255, col & 255)],
-           'p': b64('H', q), 'c': b64('B', [v[3] for v in verts]), 'i': b64('I' if w == 32 else 'H', idx)}
-    if w == 32: out['w'] = 32
-    return out
-
 result = {}
 stats = []
 for mid in ORDER:
-    root = roots[mid]
-    rinv = root.matrix_world.inverted()
-    parts = {}          # key -> {'info':..., 'pv':Vector, 'tris':[]}
-    exhaust, fire = [], None
-    order = []
-    for o in root.children_recursive:
-        if o.type == 'EMPTY':
-            rl = o.get('role')
-            if rl == 'exhaust':
-                p = rinv @ o.matrix_world.translation
-                exhaust.append([round(p.x, 3), round(p.y, 3), round(p.z, 3), float(o.get('shade', 0.42))])
-            elif rl == 'fire':
-                p = rinv @ o.matrix_world.translation
-                rx = (rinv @ o.matrix_world).to_euler('XYZ').x
-                fire = [round(p.x, 3), round(p.y, 3), round(p.z, 3), round(rx, 4)]
-            continue
-        if o.type != 'MESH': continue
-        holder = role_of(o, root)
-        ev = o.evaluated_get(dg)
-        me = ev.to_mesh()
-        me.calc_loop_triangles()
-        M = rinv @ o.matrix_world
-        if holder is not None:
-            pv = rinv @ holder.matrix_world.translation
-            key = holder.name
-            info = {'role': holder['role']}
-            for k in ('axis', 'rate', 'when'):
-                if k in holder: info[k] = holder[k]
-        else:
-            pv = Vector((0, 0, 0)); key = None; info = None
-        for tri in me.loop_triangles:
-            mname = me.materials[tri.material_index].name if me.materials else 'c_ffffff'
-            glow = mname.startswith('g_')
-            col = int(mname[2:8], 16)
-            k = (key or 'body') + ('|g' if glow else '')          # glowing faces go in their own part
-            if k not in parts:
-                parts[k] = {'info': info or {'role': 'static'}, 'pv': pv, 'tris': [], 'glow': glow, 'n': key or 'body'}
-                order.append(k)
-            P = [M @ me.vertices[vi].co - pv for vi in tri.vertices]
-            parts[k]['tris'].append((tuple(P[0]), tuple(P[1]), tuple(P[2]), col))
-        ev.to_mesh_clear()
-    plist = []
-    ntri = 0
-    for k in order:
-        pt = parts[k]
-        enc = pack_part(pt['tris'])
-        enc.update(pt['info'])
-        enc['n'] = pt['n']
-        enc['pv'] = [round(pt['pv'].x, 4), round(pt['pv'].y, 4), round(pt['pv'].z, 4)]
-        if pt['glow']: enc['g'] = 1
-        ntri += enc['t']
-        plist.append(enc)
-    result[mid] = {'parts': plist, 'exhaust': exhaust}
-    if fire: result[mid]['fire'] = fire
-    stats.append((mid, ntri, len(plist)))
+    result[mid] = export_parts(roots[mid])
+    stats.append((mid, sum(p['t'] for p in result[mid]['parts']), len(result[mid]['parts'])))
 
 out = os.path.join(REPO, 'js', 'machines.js')
 with open(out, 'w') as f:

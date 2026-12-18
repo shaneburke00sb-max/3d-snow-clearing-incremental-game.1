@@ -44,20 +44,24 @@
 
   // ---------- meshes: hand flamethrower, bomb, tornado ----------
   const fm = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  // The gadgets themselves are designed in Blender (tools/blender/objects.py -> 'g-<id>', in the player's space)
+  const gMesh = key => { const m = new THREE.Mesh(W.model(key).geo, W.kenMat); m.castShadow = true; return m; };
   const flamer = new THREE.Group();
   (() => {
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 10), W.mat(0xe74c3c)); tank.position.set(0, 1.2, -0.35);
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.9), W.mat(0x4a4a4a)); gun.position.set(0.3, 0.95, 0.55);
+    const pack = gMesh('g-flamer');
     const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 14, 1, true), fm(0xff6a1a, 0.5));
     cone.rotation.x = -Math.PI / 2; cone.position.z = 0.5;
     const core = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.85, 10, 1, true), fm(0xffe27a, 0.6));
     core.rotation.x = -Math.PI / 2; core.position.z = 0.42;
-    const jet = new THREE.Group(); jet.add(cone, core); jet.position.set(0.3, 0.95, 1.0);
-    flamer.add(tank, gun, jet); flamer.userData.jet = jet;
+    const jet = new THREE.Group(); jet.add(cone, core); jet.position.set(0.3, 0.95, 1.38);
+    flamer.add(pack, jet); flamer.userData.jet = jet; flamer.userData.pack = pack;
     flamer.visible = false; W.scene.add(flamer);
   })();
   const bombs = [];
-  const bombGeo = new THREE.SphereGeometry(0.45, 12, 10), bombMat = W.mat(0x2c2c2c);
+  // Held/worn while in use (only when you're on foot): air horn, rocket boots, magnet, hairdryer
+  const held = {};
+  ['horn', 'boots', 'magnet', 'dryer'].forEach(id => { const m = gMesh('g-' + id); m.visible = false; W.scene.add(m); held[id] = m; });
+  let hornT = 0;
   const tornado = new THREE.Group();
   (() => {
     for (let i = 0; i < 6; i++) {
@@ -80,12 +84,12 @@
     if (id === 'bomb') setTimeout(() => SNOW.feel.shake(0.6), 450);
     SNOW.audio.gadget(id);
     if (id === 'horn') {
-      bubble('HONK!', p.x, 2.5, p.z, 'big');
+      bubble('HONK!', p.x, 2.5, p.z, 'big'); hornT = 0.9;
       blast(p.x, p.z, 3 * k);
       for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; W.spawnColor(p.x, 1, p.z, Math.cos(a) * 9, 1, Math.sin(a) * 9, 0.5, 0, 1, 0.9, 0.4); }
     } else if (id === 'bomb') {
       const d = 9 * k;
-      const m = new THREE.Mesh(bombGeo, bombMat); m.scale.setScalar(Math.sqrt(k));
+      const m = new THREE.Group(), b = gMesh('g-bomb'); b.position.y = -0.45; m.add(b); m.scale.setScalar(Math.sqrt(k));
       W.scene.add(m);
       bombs.push({ m, x0: p.x, z0: p.z, x1: p.x + hx * d, z1: p.z + hz * d, t: 0, T: 0.45, r: 4 * k });
     } else if (id === 'tornado') {
@@ -111,10 +115,24 @@
     loopT -= dt;
     const loud = loopT <= 0; if (loud) loopT = 0.25;
 
+    // Held gadgets follow you (hidden while you drive a machine)
+    hornT = Math.max(0, hornT - dt);
+    const onFoot = SNOW.tool().kind === 'walk';
+    Object.keys(held).forEach(id => {
+      const m = held[id], on = onFoot && (id === 'horn' ? hornT > 0 : act[id] > 0);
+      m.visible = on;
+      if (on) {
+        m.position.set(p.x, p.y, p.z); m.rotation.y = h;
+        if (id === 'dryer') m.position.y += Math.sin(t * 50) * 0.02;              // it rattles
+        if (id === 'horn') m.position.y += Math.sin(Math.min(1, (0.9 - hornT) * 6) * Math.PI) * 0.15;
+      }
+    });
     // Flamethrower: a long strip of fire ahead of you
     flamer.visible = act.flamer > 0;
     if (act.flamer > 0) {
-      const tl = SNOW.tool(), front = SNOW.player.BODY[tl.id] * (tl.kind === 'walk' ? 0 : 1.2);
+      const tl = SNOW.tool();
+      flamer.userData.pack.visible = tl.kind === 'walk';
+      const front = SNOW.player.BODY[tl.id] * (tl.kind === 'walk' ? 0 : 1.2);
       const L = 6 * k, wid = 2.6 * k;
       flamer.position.set(p.x + hx * front, p.y + (tl.kind === 'vehicle' ? 1.2 : 0), p.z + hz * front);
       flamer.rotation.y = h;

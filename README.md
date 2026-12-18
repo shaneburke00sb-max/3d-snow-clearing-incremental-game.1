@@ -99,6 +99,14 @@ the same way in `tools/blender/buildings.py`, saved as `tools/blender/buildings.
 blender --background --python tools/blender/buildings.py
 ```
 
+Everything else designed in Blender is in `tools/blender/objects.py` (saved as `tools/blender/objects.blend`): your
+company depot at each of its 7 stages, the campus buildings and branch offices, the gadgets, the 12 treasures, the yeti,
+the district barricades, border poles and dead trees:
+
+```bash
+blender --background --python tools/blender/objects.py
+```
+
 ## Speed meter
 
 Add `?fps` to the end of the game's address to show the frame rate and what the game is drawing:

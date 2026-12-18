@@ -478,6 +478,9 @@
     barn: { far: true, unit: true, keys: ['b-barn'] }, silo: { far: true, unit: true, keys: ['b-silo'] },
     watertower: { far: true, unit: true, keys: ['b-watertower'] }, fence: { far: true, unit: true, keys: ['b-fence'] },
     lamp: { far: true, unit: true, keys: ['b-lamp'] },
+    // designed in Blender: tools/blender/objects.py (the stake's flag is tinted with the colour of the district beyond)
+    stake: { far: true, unit: true, keys: ['x-stake'], tint: C.zones.map(z => z.map) },
+    deadtree: { far: true, unit: true, keys: ['x-deadtree'] },
     freight: { far: true, unit: true, keys: ['b-freight'], tint: [0xe0603c, 0x3f8fe0, 0x5cc05a, 0xf0b62c, 0xa86ee0, 0xe04848, 0x2f6fd0, 0xf2c94c] }
   };
   const modelCache = {};

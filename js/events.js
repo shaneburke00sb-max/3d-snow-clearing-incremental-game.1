@@ -57,19 +57,10 @@
     for (let i = 0; i < 7; i++) { const d = new THREE.Mesh(dotGeo, dotMat); d.position.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); m.add(d); }
     return m;
   }
+  // The yeti is designed in Blender (tools/blender/objects.py -> SNOW.RIGS.yeti); its arms and legs swing
   function makeYeti() {
-    const g = new THREE.Group(), fur = W.mat(0xf2f6ff), face = W.mat(0x7a8ea8), dark = W.mat(0x23344d);
-    const bodyM = new THREE.Mesh(W.roundBox(1.4, 1.6, 1.1, 0.45), fur); bodyM.position.y = 1.3; g.add(bodyM);
-    const head = new THREE.Mesh(W.roundBox(0.9, 0.8, 0.8, 0.3), fur); head.position.set(0, 2.4, 0.05); g.add(head);
-    const fc = new THREE.Mesh(W.roundBox(0.6, 0.45, 0.1, 0.08), face); fc.position.set(0, 2.35, 0.44); g.add(fc);
-    [-0.15, 0.15].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), dark); e.position.set(x, 2.42, 0.5); g.add(e); });
-    const arms = [-0.85, 0.85].map(x => { const a = new THREE.Group(); a.position.set(x, 1.9, 0); const m = new THREE.Mesh(W.roundBox(0.42, 1.2, 0.42, 0.18), fur); m.position.y = -0.55; a.add(m); g.add(a); return a; });
-    const legs = [-0.35, 0.35].map(x => { const a = new THREE.Group(); a.position.set(x, 0.65, 0); const m = new THREE.Mesh(W.roundBox(0.5, 0.7, 0.55, 0.2), fur); m.position.y = -0.3; a.add(m); g.add(a); return a; });
-    const bag = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), W.mat(0xb07a3a)); bag.position.set(0, 1.7, -0.75); g.add(bag);
-    const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.25, 8), W.mat(0x8a5a2a)); tie.position.set(0, 2.15, -0.75); g.add(tie);
-    const sign = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), new THREE.MeshBasicMaterial({ color: 0xffd23c })); sign.position.set(0, 1.75, -1.19); sign.rotation.y = Math.PI; g.add(sign);
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    g.userData = { arms, legs };
+    const g = SNOW.player.buildRig(SNOW.RIGS.yeti), pv = g.userData.pivots;
+    g.userData.arms = [pv.armL, pv.armR]; g.userData.legs = [pv.legL, pv.legR];
     g.visible = false; W.scene.add(g);
     return g;
   }

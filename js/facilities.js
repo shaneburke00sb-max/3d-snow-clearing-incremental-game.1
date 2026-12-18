@@ -26,33 +26,19 @@
     return (iconTex[key] = t);
   }
   const built = new Map();    // plot index -> { group, collider }
+  // Buildings designed in Blender (tools/blender/objects.py -> 'fac-<id>', 'branch'), front +z
+  function modelMesh(key) {
+    const m = new THREE.Mesh(W.model(key).geo, W.kenMat);
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+  const SIGN_Y = { saltbarn: 11.8, lab: 12.8, fueldepot: 11.8, marketing: 14.6, office: 10.6, training: 7.6, breakroom: 8.2, garage: 7.6 };
   function buildModel(f) {
-    const g = new THREE.Group(), box = W.box, col = f.color;
-    const h = f.id === 'lab' ? 6 : f.id === 'office' || f.id === 'marketing' ? 7.5 : 5;
-    box(10, h, 11, col, 0, 0, 0, g);
-    box(10.4, 0.5, 11.4, 0xf3f7fd, 0, h, 0, g);
-    if (f.id === 'garage') { box(7, 3.6, 0.3, 0xf2f2f2, 0, 0, 5.5, g); for (let i = 0; i < 4; i++) box(6.8, 0.12, 0.35, 0xb0b8c4, 0, 0.6 + i * 0.8, 5.6, g); }
-    else if (f.id === 'fueldepot') {
-      [-2.4, 2.4].forEach(x => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 6, 14), W.mat(0xf2f2f2)); m.rotation.x = Math.PI / 2; m.position.set(x, h + 2.1, 0); g.add(m); });
-      box(2, 1.8, 1, 0xff4b3b, 3.2, 0, 6.2, g);
-    } else if (f.id === 'lab') {
-      const d = new THREE.Mesh(new THREE.SphereGeometry(3.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), W.mat(0xdff6f2)); d.position.set(0, h + 0.4, -1); g.add(d);
-      box(0.3, 3, 0.3, 0x9aa6b8, 3.5, h, 3.5, g);
-    } else if (f.id === 'saltbarn') {
-      const d = new THREE.Mesh(new THREE.ConeGeometry(5.6, 6, 10), W.mat(0xeee6d8)); d.position.set(0, h + 3, 0); g.add(d);
-    } else if (f.id === 'training') {
-      box(8, 0.2, 3, 0xffd43a, 0, 0, 7.2, g); [-3, 0, 3].forEach(x => box(0.5, 1.2, 0.5, 0xff7a3c, x, 0, 7.2, g));
-    } else if (f.id === 'breakroom') {
-      box(3, 2, 0.2, 0x8fd8ff, -2.5, 1.5, 5.5, g); box(3, 2, 0.2, 0x8fd8ff, 2.5, 1.5, 5.5, g);
-      const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 2.4, 8), W.mat(0x9aa6b8)); ch.position.set(3, h + 1.2, -3); g.add(ch);
-    } else {
-      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) box(2, 1.4, 0.2, 0x8fd8ff, -3 + c * 3, 1.6 + r * 2.6, 5.5, g);
-    }
-    box(1.6, 2.6, 0.3, 0x5b4636, f.id === 'garage' ? 4.2 : 0, 0, 5.55, g);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: signTex(f.icon, col), transparent: true }));
-    sign.position.set(0, h + (f.id === 'saltbarn' || f.id === 'lab' || f.id === 'fueldepot' ? 6.8 : 2.6), 0);
+    const g = new THREE.Group();
+    g.add(modelMesh('fac-' + f.id));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: signTex(f.icon, f.color), transparent: true }));
+    sign.position.set(0, SIGN_Y[f.id] || 7.6, 0);
     g.add(sign); g.userData.sign = sign;
-    g.traverse(o => { if (o.isMesh && o !== sign) { o.castShadow = true; o.receiveShadow = true; } });
     return g;
   }
   function place(i, f, animate) {
@@ -79,13 +65,11 @@
   function placeBranch(zi, animate) {
     if (branchBuilt.has(zi)) return;
     const s = branchSpot(zi); if (!s) return;
-    const g = new THREE.Group(), box = W.box;
-    box(9, 4.5, 7, 0x2f6fd0, 0, 0, 0, g); box(9.4, 0.5, 7.4, 0xf3f7fd, 0, 4.5, 0, g); box(7, 1.2, 0.3, 0xffffff, 0, 3, 3.6, g);
-    box(1.4, 2.4, 0.3, 0x22324f, -2.5, 0, 3.55, g); box(3, 1.4, 0.2, 0x8fd8ff, 1.5, 1.2, 3.55, g);
+    const g = new THREE.Group();
+    g.add(modelMesh('branch'));
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: signTex('❄', 0x2f6fd0), transparent: true }));
-    sign.position.set(0, 7, 0); g.add(sign); g.userData.sign = sign;
+    sign.position.set(0, 8.6, 0); g.add(sign); g.userData.sign = sign;
     g.position.set(s.x, 0, s.z);
-    g.traverse(o => { if (o.isMesh && o !== sign) o.castShadow = true; });
     W.scene.add(g);
     const col = { x: s.x, z: s.z, hw: 4.5, hd: 3.5, solid: true };
     SNOW.terrain.addCollider(col);

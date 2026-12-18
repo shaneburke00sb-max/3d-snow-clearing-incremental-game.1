@@ -71,16 +71,11 @@
 
   // ---------- digging up ----------
   const pops = [];  // the little 3D gift that pops out of the snow
+  // Each kind is its own little model, designed in Blender (tools/blender/objects.py -> 't-<id>')
   function popModel(kind) {
-    const k = KINDS[kind], g = new THREE.Group();
-    const box = new THREE.Mesh(W.roundBox(1, 0.8, 1, 0.12), new THREE.MeshLambertMaterial({ color: k.color, emissive: k.rare ? 0x553300 : 0x111111 }));
-    box.position.y = 0.4;
-    const rib = W.mat(k.rare ? 0xffffff : 0xffe066);
-    const r1 = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.84, 0.2), rib), r2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.84, 1.04), rib);
-    r1.position.y = r2.position.y = 0.4;
-    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.07, 6, 10), rib);
-    bow.position.y = 0.88; bow.rotation.y = Math.PI / 4;
-    g.add(box, r1, r2, bow);
+    const g = new THREE.Group(), m = new THREE.Mesh(W.model('t-' + KINDS[kind].id).geo, W.kenMat);
+    m.scale.setScalar(1.3); m.castShadow = true;
+    g.add(m);
     return g;
   }
   const v3 = new THREE.Vector3(), scr = { x: 0, y: 0 };

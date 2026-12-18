@@ -95,8 +95,9 @@
     geo.computeVertexNormals(); geo.computeBoundingSphere();
     return geo;
   }
-  function buildMachine(id) {
-    const d = SNOW.MACHINES[id], m = g(), ud = m.userData, pivots = {};
+  // Builds a model with moving parts from its baked parts (machines, and the event yeti in SNOW.RIGS)
+  function buildMachine(id, def) {
+    const d = def || SNOW.MACHINES[id], m = g(), ud = m.userData, pivots = ud.pivots = {};
     d.parts.forEach(pt => {
       const mesh = new THREE.Mesh(machGeo(pt), pt.g ? machGlow : machLit);
       if (!pt.g) mesh.castShadow = true;
@@ -106,11 +107,11 @@
         pv = pivots[pt.n] = new THREE.Group(); pv.position.fromArray(pt.pv); m.add(pv);
         if (pt.role === 'spin') ud.spin.push({ o: pv, axis: pt.axis, rate: pt.rate, when: pt.when });
         else if (pt.role === 'flash') ud.flash.push(pv);
-        else ud[pt.role] = pv;                                          // chute, pilot
+        else if (pt.role !== 'pivot') ud[pt.role] = pv;                // chute, pilot (pivots: ud.pivots[name])
       }
       pv.add(mesh);
     });
-    d.exhaust.forEach(e => ud.exhaust.push({ x: e[0], y: e[1], z: e[2], shade: e[3] }));
+    (d.exhaust || []).forEach(e => ud.exhaust.push({ x: e[0], y: e[1], z: e[2], shade: e[3] }));
     if (d.fire) {
       // the jet of fire: two glowing cones from the nozzle out over the snow (shown while working)
       const fire = new THREE.Group(); fire.position.set(d.fire[0], d.fire[1], d.fire[2]); fire.rotation.x = d.fire[3]; m.add(fire);
@@ -336,5 +337,5 @@
     }
     return new THREE.Mesh(mergedCache[id], workerMat);
   }
-  SNOW.player = { init, update, equipVisuals, pop, setHat, pos, makePerson, cloneModel, models, BODY, BLADE, get zone() { return zoneIdx; }, get heading() { return heading; } };
+  SNOW.player = { init, update, equipVisuals, pop, setHat, pos, makePerson, cloneModel, buildRig: d => buildMachine(null, d), models, BODY, BLADE, get zone() { return zoneIdx; }, get heading() { return heading; } };
 })();
